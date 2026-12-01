@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Fenix",
+  "short_name": "Fenix",
+  "version": "0.1.0",
+  "description": "Fenix: gerenciador avançado de favoritos com tags, busca, verificações e sincronização bidirecional com o Chrome.",
+  "minimum_chrome_version": "116",
+  "permissions": ["bookmarks", "storage", "unlimitedStorage", "favicon", "alarms", "activeTab", "contextMenus", "scripting"],
+  "optional_permissions": ["topSites", "tabs", "history"],
+  "optional_host_permissions": ["<all_urls>"],
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'" },
+  "background": { "service_worker": "service-worker.js", "type": "module" },
+  "action": { "default_title": "Abrir o Fenix", "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png" } },
+  "chrome_url_overrides": { "newtab": "app.html" },
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "commands": {
+    "open-dashboard": { "suggested_key": { "default": "Alt+Shift+B" }, "description": "Abrir o painel do Fenix" }
+  }
+}

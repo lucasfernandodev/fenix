@@ -1,0 +1,13 @@
+const P: Record<string, string> = {
+  bookmark: 'M6 3h12v18l-6-4-6 4z', folder: 'M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  tag: 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01', columns: 'M4 5h16v14H4zM12 5v14', layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+  x: 'M6 6l12 12M18 6L6 18', chevronDown: 'M6 9l6 6 6-6', chevronRight: 'M9 6l6 6-6 6', plus: 'M12 5v14M5 12h14',
+  check: 'M5 13l4 4L19 7', external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+};
+export type IconName = keyof typeof P;
+export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[name]} /></svg>;
+}

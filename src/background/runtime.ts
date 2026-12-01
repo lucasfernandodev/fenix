@@ -1,0 +1,177 @@
+import { APP_VERSION, MESSAGE_TAG } from '@/core/constants';
+import { ChangeBus } from '@/core/change-bus';
+import { AppError, serializeError, type SerializedError } from '@/core/errors';
+import { ChromeBookmarksAdapter, type BookmarksApi } from '@/integrations/chrome-bookmarks/adapter';
+import { metaRepo } from '@/database/repositories';
+import { SafetyService } from '@/modules/data-safety/service';
+import type { MarkerStore } from '@/modules/data-safety/markers';
+import { SettingsService } from '@/modules/settings/service';
+import { FolderService } from '@/modules/folders/service';
+import { BookmarkService, type BookmarkInput, type BookmarkPatch } from '@/modules/bookmarks/service';
+import { TagService } from '@/modules/tags/service';
+import { TrashService } from '@/modules/trash/service';
+import { SyncEngine, type NativeEventKind } from '@/modules/sync/engine';
+import { deleteDatabase } from '@/database/db';
+
+export interface RuntimeDeps {
+  bookmarks: BookmarksApi;
+  markers: MarkerStore;
+  origin?: string;
+  manifestPermissions?: string[];
+  grantedPermissions?: () => Promise<string[]>;
+  now?: () => number;
+  /** Atraso para agrupar eventos do Chrome (testes usam 0). */
+  debounceMs?: number;
+}
+
+export type RpcResult = { ok: true; value: unknown } | { ok: false; error: SerializedError };
+
+/** Liga as peças e expõe a fachada `api.<namespace>.<método>`. O worker é efêmero: nada importante só em memória. */
+export class Runtime {
+  readonly bus = new ChangeBus();
+  readonly safety: SafetyService;
+  readonly settings = new SettingsService(this.bus);
+  readonly engine: SyncEngine;
+  readonly folders: FolderService;
+  readonly bookmarks: BookmarkService;
+  readonly tags: TagService;
+  readonly trash: TrashService;
+  private booting: Promise<void> | null = null;
+
+  constructor(private deps: RuntimeDeps) {
+    const now = deps.now ?? Date.now;
+    this.safety = new SafetyService({ markers: deps.markers, version: APP_VERSION, origin: deps.origin, now, manifestPermissions: deps.manifestPermissions, grantedPermissions: deps.grantedPermissions });
+    const chrome = new ChromeBookmarksAdapter(deps.bookmarks);
+    this.engine = new SyncEngine({
+      chrome, bus: this.bus, meta: metaRepo, now, debounceMs: deps.debounceMs,
+      settings: () => this.settings.get(),
+      ready: async () => { await this.boot(); return !this.safety.blocked; },
+    });
+    const ctx = { engine: this.engine, chrome, bus: this.bus, settings: () => this.settings.get(), now };
+    this.folders = new FolderService(ctx);
+    this.bookmarks = new BookmarkService(ctx);
+    this.tags = new TagService(ctx);
+    this.trash = new TrashService(ctx);
+  }
+
+  /** Eventos do Chrome (registrados de forma síncrona pelo service worker). */
+  onNativeEvent(kind: NativeEventKind, id: string): void { this.engine.onNativeEvent(kind, id); }
+
+  /** Inicialização segura: decide o estado do armazenamento ANTES de qualquer escrita. */
+  boot(force = false): Promise<void> {
+    if (force) this.booting = null;
+    this.booting ??= (async () => {
+      const st = await this.safety.preflight();
+      if (st.blocking) return;
+      if (!(await metaRepo.get<boolean>('initialImportDone'))) {
+        await this.engine.reconcileNow(); // a leitura inicial é a própria reconciliação (uma só implementação)
+        await metaRepo.put('initialImportDone', true);
+      } else {
+        await this.engine.recover();
+      }
+      await this.safety.afterBoot();
+      this.bus.emit('bookmark', 'folder');
+    })().catch((e) => { this.booting = null; throw e; });
+    return this.booting;
+  }
+
+  private guard(): void {
+    if (this.safety.blocked) {
+      const s = this.safety.status();
+      throw new AppError('DATA_GUARD', s.message, { title: s.title, actions: s.actions, state: s.state });
+    }
+  }
+  private async ready(): Promise<void> { await this.boot(); this.guard(); }
+
+  /** Rotina periódica (alarme): reconcilia com o Chrome e esvazia a lixeira vencida. */
+  async maintenance(): Promise<void> {
+    await this.ready();
+    await this.engine.reconcile();
+    await this.trash.autoPurge();
+    await this.safety.touch();
+  }
+
+  readonly api = {
+    app: { status: async () => ({ version: APP_VERSION }) },
+    safety: {
+      status: async () => { await this.boot(); return this.safety.refresh(); },
+      retry: async () => { await this.boot(true); return this.safety.status(); },
+      accept: async (word: string) => { await this.boot(); const s = await this.safety.accept(word); this.booting = null; await this.boot(); return s; },
+      diagnostics: async () => { await this.boot(); return this.safety.diagnostics(); },
+      verifyIntegrity: async () => { await this.boot(); return this.safety.verifyIntegrity(); },
+      notePersistence: async (granted: boolean | null) => { await this.boot(); await this.safety.notePersistence(granted); },
+    },
+    settings: {
+      get: async () => { await this.ready(); return this.settings.get(); },
+      update: async (patch: unknown) => { await this.ready(); return this.settings.update(patch); },
+    },
+    sync: { now: async () => { await this.ready(); return this.engine.reconcile(); } },
+    folders: {
+      tree: async () => { await this.ready(); return this.folders.tree(); },
+      create: async (name: string, parentId: string, excluded?: boolean) => { await this.ready(); return this.folders.create(name, parentId, excluded === true); },
+      rename: async (id: string, name: string) => { await this.ready(); return this.folders.rename(id, name); },
+      move: async (id: string, parentId: string, index?: number) => { await this.ready(); return this.folders.move(id, parentId, index); },
+      delete: async (id: string) => { await this.ready(); return this.folders.delete(id); },
+      setExcluded: async (id: string, value: boolean) => { await this.ready(); return this.folders.setExcluded(id, value === true); },
+    },
+    bookmarks: {
+      get: async (id: string) => { await this.ready(); return this.bookmarks.get(id); },
+      inFolder: async (folderId: string) => { await this.ready(); return this.bookmarks.inFolder(String(folderId)); },
+      count: async () => { await this.ready(); return this.bookmarks.count(); },
+      create: async (input: BookmarkInput) => { await this.ready(); return this.bookmarks.create(input); },
+      update: async (id: string, patch: BookmarkPatch) => { await this.ready(); return this.bookmarks.update(id, patch); },
+      move: async (ids: string[], folderId: string, index?: number) => { await this.ready(); return this.bookmarks.move(ids, folderId, index); },
+      delete: async (ids: string[]) => { await this.ready(); return this.bookmarks.delete(ids); },
+    },
+    tags: {
+      list: async () => { await this.ready(); return this.tags.list(); },
+      create: async (name: string, color?: string, description?: string) => { await this.ready(); return this.tags.create(name, color, description); },
+      update: async (id: string, patch: { name?: string; color?: string; description?: string }) => { await this.ready(); return this.tags.update(id, patch); },
+      delete: async (id: string) => { await this.ready(); return this.tags.delete(id); },
+      apply: async (bookmarkIds: string[], add: string[], remove?: string[]) => { await this.ready(); return this.tags.apply(bookmarkIds, add, remove); },
+    },
+    trash: {
+      list: async () => { await this.ready(); return this.trash.list(); },
+      count: async () => { await this.ready(); return this.trash.count(); },
+      restore: async (id: string, targetFolderId?: string) => { await this.ready(); return this.trash.restore(id, targetFolderId); },
+      purge: async (ids: string[]) => { await this.ready(); return this.trash.purge(ids); },
+      empty: async () => { await this.ready(); return this.trash.empty(); },
+    },
+    data: {
+      /** Apaga TUDO. A interface exige digitar APAGAR; a guarda é avisada antes. */
+      clear: async (word: string) => {
+        await this.ready();
+        if (word !== 'APAGAR') throw new AppError('INVALID', 'Digite APAGAR para confirmar.');
+        await this.safety.acknowledgeReset();
+        await deleteDatabase();
+        this.settings.invalidate();
+        this.booting = null;
+        await this.boot();
+        this.bus.emit('bookmark', 'folder', 'tag', 'settings', 'trash');
+        return true;
+      },
+    },
+  };
+
+  /** Despacha uma chamada RPC já validada pelo listener. */
+  async handle(msg: { method: string; args?: unknown[] }): Promise<RpcResult> {
+    try {
+      const parts = String(msg.method).split('.');
+      const [ns, fn] = parts;
+      if (parts.length !== 2) throw new AppError('UNKNOWN_METHOD', `Método inválido: ${msg.method}`);
+      if (!/^[a-z][A-Za-z0-9]*$/.test(ns ?? '') || !/^[a-z][A-Za-z0-9]*$/.test(fn ?? '')) throw new AppError('UNKNOWN_METHOD', `Método inválido: ${msg.method}`);
+      const group = (this.api as Record<string, Record<string, unknown>>)[ns];
+      const method = group && Object.prototype.hasOwnProperty.call(group, fn) ? group[fn] : undefined;
+      if (typeof method !== 'function') throw new AppError('UNKNOWN_METHOD', `Método desconhecido: ${msg.method}`);
+      return { ok: true, value: await (method as (...a: unknown[]) => unknown)(...(Array.isArray(msg.args) ? msg.args : [])) };
+    } catch (e) {
+      // Banco recusado no meio da vida do worker: reavalia o estado e responde com a guarda, sem criar nada.
+      if (e instanceof AppError && e.code === 'STORAGE' && (e.details as { reason?: string } | undefined)?.reason === 'create-refused') {
+        try { await this.safety.refresh(); this.guard(); } catch (g) { return { ok: false, error: serializeError(g) }; }
+      }
+      return { ok: false, error: serializeError(e) };
+    }
+  }
+}
+
+export { MESSAGE_TAG };

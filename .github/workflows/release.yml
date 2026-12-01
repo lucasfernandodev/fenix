@@ -1,0 +1,63 @@
+name: Release
+
+# Gera os zips (extensão + código-fonte) a cada nova versão.
+# Uma versão nova = APP_VERSION em package.json ainda sem tag vX.Y.Z no repositório.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npx vitest run
+
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - id: ver
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if git rev-parse "v$V" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Empacotar
+        if: steps.ver.outputs.exists == 'false' || github.event_name == 'workflow_dispatch'
+        run: |
+          npm ci
+          npm run package
+          ls -la *.zip
+      - name: Publicar release
+        if: steps.ver.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.ver.outputs.version }}
+          gh release create "v$V" fenix-extension.zip fenix-source.zip \
+            --target "$GITHUB_SHA" --title "Fenix $V" --generate-notes
+      - name: Artefatos (execução manual)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fenix-${{ steps.ver.outputs.version }}
+          path: |
+            fenix-extension.zip
+            fenix-source.zip
