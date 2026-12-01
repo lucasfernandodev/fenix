@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
@@ -11,7 +12,7 @@ import { APP_VERSION } from '@/core/constants';
 export const SETTINGS_NAV: NavGroup[] = [
   { id: 'general', label: 'Geral', items: [{ id: 'general', label: 'Geral' }] },
   { id: 'look', label: 'Aparência e layout', items: [{ id: 'appearance', label: 'Aparência' }] },
-  { id: 'data', label: 'Dados e proteção', items: [{ id: 'safety', label: 'Dados e segurança' }] },
+  { id: 'data', label: 'Dados e proteção', items: [{ id: 'safety', label: 'Dados e segurança' }, { id: 'sync', label: 'Sincronização' }, { id: 'trash', label: 'Lixeira' }] },
   { id: 'about', label: 'Sobre', items: [{ id: 'news', label: 'Novidades' }] },
 ];
 
@@ -81,6 +82,45 @@ function Safety() {
   );
 }
 
+function NumberField({ label, value, min, max, hint, onCommit }: { label: string; value: number; min: number; max: number; hint?: string; onCommit: (v: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const commit = () => { const n = Math.round(Number(text)); if (Number.isFinite(n)) onCommit(Math.min(max, Math.max(min, n))); else setText(String(value)); };
+  return <Field label={label} hint={hint ?? `Entre ${min} e ${max}.`}>{(id) => <Input id={id} type="number" min={min} max={max} value={text} style={{ width: 120 }} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />}</Field>;
+}
+
+function Sync() {
+  const { settings, updateSettings, attempt, toast } = useApp();
+  if (!settings) return null;
+  const s = settings.sync;
+  return (
+    <div className="stack">
+      <h2>Sincronização com o Chrome</h2>
+      <div className="card stack">
+        <Field label="Quando um favorito é excluído no Chrome">{() => <Segmented label="Exclusão no Chrome" value={s.onNativeDelete} onChange={(v) => void updateSettings({ sync: { onNativeDelete: v } })} options={[{ value: 'remove', label: 'Enviar à lixeira' }, { value: 'keep', label: 'Manter na lixeira (nunca apagar sozinho)' }]} />}</Field>
+        <NumberField label="Conferência periódica (minutos)" value={s.reconcileMinutes} min={5} max={1440} hint="Rede de segurança caso o Chrome perca algum evento. Entre 5 e 1440." onCommit={(v) => void updateSettings({ sync: { reconcileMinutes: v } })} />
+        <div><Button icon="refresh" onClick={() => void attempt(async () => { await api.sync.now(); toast('Sincronizado com o Chrome.', 'success'); })}>Sincronizar agora</Button></div>
+      </div>
+    </div>
+  );
+}
+
+function TrashSettings() {
+  const { settings, updateSettings } = useApp();
+  if (!settings) return null;
+  const t = settings.trash;
+  return (
+    <div className="stack">
+      <h2>Lixeira</h2>
+      <div className="card stack">
+        <SwitchRow title="Usar lixeira" help="Desligada: excluir apaga de vez." checked={t.enabled} onChange={(v) => void updateSettings({ trash: { enabled: v } })} />
+        <SwitchRow title="Apagar itens antigos automaticamente" checked={t.autoPurge} onChange={(v) => void updateSettings({ trash: { autoPurge: v } })} />
+        <NumberField label="Guardar por (dias)" value={t.retentionDays} min={1} max={365} onCommit={(v) => void updateSettings({ trash: { retentionDays: v } })} />
+      </div>
+    </div>
+  );
+}
+
 function News() {
   return (
     <div className="stack">
@@ -96,7 +136,7 @@ function News() {
   );
 }
 
-const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, safety: Safety, news: News };
+const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, safety: Safety, sync: Sync, trash: TrashSettings, news: News };
 
 export function SettingsPage() {
   const route = useRoute();

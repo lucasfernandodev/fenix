@@ -4,7 +4,7 @@ import { decideState } from '@/modules/data-safety/state';
 import { newMarker } from '@/modules/data-safety/markers';
 import type { InitMarker } from '@/modules/data-safety/types';
 import { makeRuntime } from './helpers/env';
-import { DB_NAME } from '@/core/constants';
+import { DB_NAME, DB_VERSION } from '@/core/constants';
 
 const withData = (): InitMarker => ({ ...newMarker('o', 1, '0.1.0', 1), hadData: true, counts: { bookmarks: 5, folders: 2, tags: 0 } });
 beforeEach(async () => { await deleteDatabase(); });
@@ -35,7 +35,7 @@ describe('inicialização segura', () => {
     expect(m.hadData).toBe(true);
     expect(m.counts).toEqual({ bookmarks: 3, folders: 3, tags: 0 });
     expect(m.events.map((e) => e.type)).toContain('init');
-    expect(m.lastMigration?.to).toBe(1);
+    expect(m.lastMigration?.to).toBe(DB_VERSION);
   });
 
   it('banco SUMIU depois de ter dados: não recria, bloqueia, e nada é criado', async () => {
@@ -80,8 +80,8 @@ describe('inicialização segura', () => {
 
   it('estrutura inconsistente (índice ausente) bloqueia', async () => {
     await new Promise<void>((res, rej) => {
-      const r = indexedDB.open(DB_NAME, 1);
-      r.onupgradeneeded = () => { for (const s of ['bookmarks', 'folders', 'tags', 'settings', 'meta']) r.result.createObjectStore(s, { keyPath: s === 'settings' || s === 'meta' ? 'key' : 'id' }); };
+      const r = indexedDB.open(DB_NAME, DB_VERSION);
+      r.onupgradeneeded = () => { for (const s of ['bookmarks', 'folders', 'tags', 'trash', 'settings', 'meta']) r.result.createObjectStore(s, { keyPath: s === 'settings' || s === 'meta' ? 'key' : 'id' }); };
       r.onsuccess = () => { r.result.close(); res(); }; r.onerror = () => rej(r.error);
     });
     const { rt } = await makeRuntime({ fresh: false });

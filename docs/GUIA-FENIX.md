@@ -461,3 +461,9 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 3. "Ignorar assets" virou a propriedade `excluded` por favorito/pasta (edição individual e em lote nas Verificações) + `automation.skipAssets` global para assets.
 4. Nova aba única: não é possível impedir a criação da aba; o Fenix foca na aba vazia e remove a nova.
 5. (Resolvido) Backups da ABM não são importados; o Fenix só garante compatibilidade entre as próprias versões.
+
+## Decisões tomadas na F1 (0.2.0)
+- Sincronização: cada lote de eventos nativos dispara uma reconciliação com debounce (`planReconcile` puro); `position` é o índice nativo (compartilhado por pastas e favoritos), por isso pode ter lacunas.
+- Lixeira: entradas `keep` (exclusão no Chrome com `sync.onNativeDelete = keep`) nunca são apagadas pela limpeza automática; restaurar preserva UUIDs/metadados.
+- Banco v2 (store `trash`); a migração é idempotente e também recria índices ausentes de bancos antigos.
+- Código-fonte e releases: repositório GitHub `lucasfernandodev/fenix`; a Action `.github/workflows/release.yml` roda tsc + testes e, ao subir uma versão nova no `package.json`, publica uma Release com `fenix-extension.zip` e `fenix-source.zip`.

@@ -7,6 +7,8 @@ import { Icon, Spinner, Toasts, type IconName } from '@/components/ui';
 import { DataGuardScreen } from '@/pages/safety/DataGuardScreen';
 import { HomePage } from '@/pages/home/HomePage';
 import { ManagerPage } from '@/pages/manager/ManagerPage';
+import { TagsPage } from '@/pages/tags/TagsPage';
+import { TrashPage } from '@/pages/trash/TrashPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
 import { PlaceholderPage } from '@/pages/placeholder/PlaceholderPage';
 import { t, type MsgKey } from '@/core/i18n';
@@ -34,10 +36,10 @@ function Shell() {
         {!settings ? <div className="center" style={{ padding: 48 }}><Spinner /></div>
           : top === '/manager' ? <ManagerPage />
           : top === '/settings' ? <SettingsPage />
-          : top === '/tags' ? <PlaceholderPage title={t('nav.tags')} phase="1" icon="tag" />
+          : top === '/tags' ? <TagsPage />
           : top === '/checks' ? <PlaceholderPage title={t('nav.checks')} phase="6" icon="layers" />
           : top === '/groups' ? <PlaceholderPage title={t('nav.groups')} phase="7" icon="grid" />
-          : top === '/trash' ? <PlaceholderPage title={t('nav.trash')} phase="1" icon="trash" />
+          : top === '/trash' ? <TrashPage />
           : <HomePage />}
       </main>
       <Toasts />
