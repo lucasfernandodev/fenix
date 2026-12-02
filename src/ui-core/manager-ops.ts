@@ -15,6 +15,20 @@ export function useItemOps() {
   return useMemo(() => {
     const word = (n: number, one: string, many: string) => plural(n, one, many);
     return {
+      /** Exclui favoritos e pastas (lixeira se ligada) com aviso e "Desfazer" que restaura tudo. */
+      async remove(items: ItemRef[], trashOn: boolean): Promise<boolean> {
+        const r = await attempt(async () => {
+          const entries: string[] = [];
+          const bs = items.filter((i) => i.kind === 'bookmark').map((i) => i.id);
+          if (bs.length) entries.push(...(await api.bookmarks.delete(bs)).entryIds);
+          for (const f of items.filter((i) => i.kind === 'folder')) { const e = (await api.folders.delete(f.id)).entryId; if (e) entries.push(e); }
+          return entries;
+        });
+        if (!r) return false;
+        toast(trashOn ? `${word(items.length, 'item enviado', 'itens enviados')} à lixeira.` : `${word(items.length, 'item excluído', 'itens excluídos')}.`, 'success',
+          r.length ? { label: 'Desfazer', run: () => { void attempt(async () => { for (const e of r) await api.trash.restore(e); }); } } : undefined);
+        return true;
+      },
       /** `index` = posição final do primeiro item (ver ItemsService). */
       async move(items: ItemRef[], destId: string, destName: string, index?: number): Promise<boolean> {
         const r = await attempt(() => api.items.move(items, destId, index));

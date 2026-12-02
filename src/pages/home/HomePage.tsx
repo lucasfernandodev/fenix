@@ -1,19 +1,113 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
-import { EmptyState, Spinner } from '@/components/ui';
+import { useItemOps } from '@/ui-core/manager-ops';
+import { Button, EmptyState, Spinner } from '@/components/ui';
+import { BatchTagsModal, BookmarkDialog } from '@/components/dialogs/EditDialogs';
+import { FolderPickerModal } from '@/components/dialogs/FolderPicker';
+import { DetailsModal } from '@/components/dialogs/DetailsModal';
+import { SearchView } from '@/pages/search/SearchPage';
+import { joinPath } from '@/core/paths';
+import { pathTo } from '@/pages/manager/location';
+import type { FolderNode } from '@/core/types';
 import { plural } from '@/core/i18n';
+import type { Bookmark } from '@/core/types';
+import type { CarouselConfig, CarouselView } from '@/modules/home/service';
+import { Carousel, type CardActions } from './Carousel';
+import { TopSites } from './TopSites';
 
-/** F0: resumo. A homepage de verdade (pesquisa central, Mais visitados, carrosséis) chega na fase F4. */
+const namesOf = (t: FolderNode[], id: string): string[] => pathTo(t, id).map((n) => n.name);
+
+type Dialog =
+  | { t: 'add'; folderId: string } | { t: 'edit'; b: Bookmark } | { t: 'details'; b: Bookmark } | { t: 'move'; ids: string[] }
+  | { t: 'pick'; index: number | 'new' } | { t: 'tags' };
+
+/** Homepage: campo de pesquisa central, Mais visitados e carrosséis de pastas, sobre uma imagem de fundo opcional (local ao dispositivo). */
 export function HomePage() {
-  const { rev } = useApp();
-  const n = useAsync(() => api.bookmarks.count(), [rev.bookmark]);
+  const { rev, settings, updateSettings, attempt, toast } = useApp();
+  const ops = useItemOps();
+  const [searching, setSearching] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const items = (settings?.carousels.items ?? []) as CarouselConfig[];
+  const cars = useAsync(() => api.home.carousels(), [rev.bookmark, rev.folder, rev.tag, rev.settings]);
   const tree = useAsync(() => api.folders.tree(), [rev.folder, rev.bookmark]);
-  if (n.loading && n.data === undefined) return <div className="center" style={{ padding: 48 }}><Spinner /></div>;
+  const tags = useAsync(() => api.tags.list(), [rev.tag]);
+  const bg = useAsync(() => api.home.background(), [settings?.homepage.backgroundVersion]);
+  const trashOn = settings?.trash.enabled ?? true;
+  const tagList = tags.data ?? [];
+  const views: CarouselView[] = cars.data ?? [];
+
+  useEffect(() => { if (searching) setSelected(new Set()); }, [searching]);
+  const setItems = useCallback((next: CarouselConfig[]) => updateSettings({ carousels: { items: next } }), [updateSettings]);
+  const patch = (i: number, p: Partial<CarouselConfig>) => void setItems(items.map((c, k) => (k === i ? { ...c, ...p } : c)));
+
+  const actions: CardActions = useMemo(() => ({
+    select: (id, on) => setSelected((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; }),
+    edit: (b) => setDialog({ t: 'edit', b }), details: (b) => setDialog({ t: 'details', b }), moveTo: (b) => setDialog({ t: 'move', ids: [b.id] }),
+    remove: (b) => void ops.remove([{ kind: 'bookmark', id: b.id }], trashOn),
+    drop: (its, folderId, name, copy) => void (copy ? ops.copy : ops.move)(its, folderId, name),
+  }), [ops, trashOn]);
+
+  const reorderDrop = (to: number) => {
+    const from = dragIdx; setDragIdx(null);
+    if (from === null || from < 0 || from === to) return;
+    const next = [...items]; const [m] = next.splice(from, 1); next.splice(to, 0, m); void setItems(next);
+  };
+  const pick = (folderId: string) => {
+    const d = dialog; setDialog(null);
+    if (d?.t !== 'pick') return;
+    const path = joinPath(namesOf(tree.data ?? [], folderId));
+    if (d.index === 'new') void setItems([...items, { folderPath: path, hidden: false, layout: settings!.carousels.defaultLayout, itemsVisible: settings!.carousels.defaultVisible, thumbs: false, sort: 'default' }]);
+    else patch(d.index, { folderPath: path });
+  };
+
+  if (!settings) return <div className="center" style={{ padding: 48 }}><Spinner /></div>;
+  const h = settings.homepage;
+  const all = views.flatMap((v) => v.items.flatMap((it) => (it.kind === 'bookmark' ? [it.bookmark] : [])));
+  const selBookmarks = all.filter((b) => selected.has(b.id));
+  const clear = () => setSelected(new Set());
+  const detailsPath = (b: Bookmark) => namesOf(tree.data ?? [], b.folderId);
+
   return (
-    <section>
-      <div className="page-head"><h1>Fenix</h1><p className="muted">{plural(n.data ?? 0, 'favorito lido', 'favoritos lidos')} do Chrome em {plural(tree.data?.length ?? 0, 'pasta de topo', 'pastas de topo')}.</p></div>
-      <EmptyState icon="columns" title="A homepage completa chega na fase 4">Pesquisa central, “Mais visitados” e carrosséis. Por enquanto, use “Gerenciar” para navegar pelos favoritos.</EmptyState>
-    </section>
+    <div className="home" data-searching={searching || undefined}
+      style={{ ['--search-opacity' as string]: h.searchOpacity / 100, ['--search-blur' as string]: `${h.searchBlur}px` } as React.CSSProperties}>
+      {h.background && bg.data && <div className="home-bg" aria-hidden="true" style={{ backgroundImage: `url(${bg.data})`, opacity: h.backgroundOpacity / 100 }} />}
+      <div className="home-search"><SearchView hero onActive={setSearching} /></div>
+      {!searching && (
+        <div className="home-body">
+          {h.topSites && <TopSites />}
+          {views.length === 0 && !cars.loading && (
+            <EmptyState icon="folder" title="Nenhum carrossel ainda">Carrosséis mostram o conteúdo de uma pasta direto na Homepage.
+              <div style={{ marginTop: 12 }}><Button variant="primary" icon="plus" onClick={() => setDialog({ t: 'pick', index: 'new' })}>Adicionar carrossel</Button></div></EmptyState>
+          )}
+          {views.map((v) => (
+            <Carousel key={v.index} view={v} tags={tagList} selected={selected} actions={actions} openInBackground={settings.general.openInBackground} priorities={settings.priorities.domains}
+              onConfig={(p) => patch(v.index, p)} onAdd={() => v.folder && setDialog({ t: 'add', folderId: v.folder.id })} onChangeFolder={() => setDialog({ t: 'pick', index: v.index })}
+              onRemove={() => { const prev = items; void setItems(items.filter((_, k) => k !== v.index)); toast('Carrossel removido (a pasta continua intacta).', 'success', { label: 'Desfazer', run: () => { void setItems(prev); } }); }}
+              reorder={{ onStart: setDragIdx, onDrop: reorderDrop, draggingIndex: dragIdx }} />
+          ))}
+          {views.length > 0 && <div className="home-add"><Button size="sm" icon="plus" onClick={() => setDialog({ t: 'pick', index: 'new' })}>Adicionar carrossel</Button></div>}
+        </div>
+      )}
+      {selected.size > 0 && !searching && (
+        <div className="selbar selbar--float" role="toolbar" aria-label="Seleção">
+          <span>{plural(selected.size, 'selecionado', 'selecionados')}</span>
+          <Button size="sm" onClick={() => setDialog({ t: 'move', ids: [...selected] })}>Mover para…</Button>
+          <Button size="sm" onClick={() => setDialog({ t: 'tags' })}>Tags</Button>
+          <Button size="sm" variant="danger" onClick={() => void ops.remove([...selected].map((id) => ({ kind: 'bookmark' as const, id })), trashOn).then((ok) => ok && clear())}>Excluir</Button>
+          <Button size="sm" variant="ghost" onClick={clear}>Limpar</Button>
+        </div>
+      )}
+      {dialog?.t === 'add' && <BookmarkDialog tags={tagList} onClose={() => setDialog(null)} onSave={async (f) => !!(await attempt(() => api.bookmarks.create({ ...f, folderId: dialog.folderId })))} />}
+      {dialog?.t === 'edit' && <BookmarkDialog initial={dialog.b} tags={tagList} onClose={() => setDialog(null)} onSave={async (f) => !!(await attempt(() => api.bookmarks.update(dialog.b.id, f)))} />}
+      {dialog?.t === 'details' && <DetailsModal bookmark={dialog.b} folderPath={detailsPath(dialog.b)} tags={tagList} onEdit={() => setDialog({ t: 'edit', b: dialog.b })} onClose={() => setDialog(null)} />}
+      {dialog?.t === 'move' && <FolderPickerModal title="Mover para…" tree={tree.data ?? []} onClose={() => setDialog(null)}
+        onPick={(id) => { const ids = dialog.ids; setDialog(null); const name = namesOf(tree.data ?? [], id).slice(-1)[0] ?? ''; void ops.move(ids.map((i) => ({ kind: 'bookmark' as const, id: i })), id, name).then((ok) => ok && clear()); }} />}
+      {dialog?.t === 'pick' && <FolderPickerModal title={dialog.index === 'new' ? 'Pasta do novo carrossel' : 'Alterar pasta do carrossel'} confirmLabel="Usar esta pasta" tree={tree.data ?? []} onClose={() => setDialog(null)} onPick={pick} />}
+      {dialog?.t === 'tags' && <BatchTagsModal tags={tagList} onClose={() => setDialog(null)} onApply={(add, remove) => void attempt(async () => { await api.tags.apply(selBookmarks.map((b) => b.id), add, remove); toast('Tags atualizadas.', 'success'); })} />}
+    </div>
   );
 }

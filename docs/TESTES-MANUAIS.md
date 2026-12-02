@@ -61,3 +61,21 @@ Como testar: `chrome://extensions` → modo desenvolvedor → "Carregar sem comp
 ### Pendências conhecidas da 0.4.0
 - Sugestões/autocompletar de filtros enquanto digita (ex.: listar tags ao digitar `tag:`) — não previsto para esta fase.
 - O índice não é incremental por favorito (reconstrução sob demanda após mudanças).
+
+## 0.5.0 — Homepage, Mais visitados, carrosséis
+- [ ] **Permissão topSites de verdade**: clicar em "Permitir Mais visitados" no Chrome comum e aceitar o diálogo (no teste automático a permissão foi declarada no manifesto e a lista simulada).
+- [ ] Mais visitados com **dados reais** do Chrome: favicons, títulos longos, 9–16 sites e **segunda linha incompleta** centralizada (testado só com 16).
+- [ ] **Imagem de fundo** real grande (foto 4K): redução, desempenho, legibilidade e opacidade; trocar/remover; que **não** entra no backup/exportação.
+- [ ] Opacidade/desfoque do campo sobre fundos claros e escuros; lupa visível em todos os valores.
+- [ ] Carrosséis com **muitos itens** (centenas): rolagem, setas e arrastar.
+- [ ] Layouts **tile** e **compacto** com títulos/tags longos; tooltips (title nativo) e menus não cortados em janela pequena.
+- [ ] Menu do carrossel/cartão em **janela baixa** (rolagem) e perto das bordas.
+- [ ] Clique com **Ctrl, Shift e botão do meio** nos cartões e em Mais visitados; opção "Abrir em segundo plano".
+- [ ] Arrastar **entre carrosséis** com Ctrl (copiar) e soltar na própria pasta (não move); mesma pasta em dois carrosséis.
+- [ ] Pasta do carrossel **renomeada/movida/excluída**: aviso e "Escolher outra pasta" (o vínculo é pelo caminho por nome).
+- [ ] "Ver todos"/"Ver local do favorito" no modo **Reorganizar** (abre no painel esquerdo).
+- [ ] Prioridade de domínios: ordenar por "Prioridade do domínio" e editor nas Configurações.
+
+### Pendências conhecidas da 0.5.0
+- Miniaturas de imagem nos cartões (opção `thumbs`) ficam para a F7.
+- "Detalhes" no aviso de mover continua pendente (ver 0.3.0).

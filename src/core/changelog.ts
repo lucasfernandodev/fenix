@@ -2,6 +2,18 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.5.0', date: '2026-12-02',
+    added: [
+      'Homepage: campo de pesquisa central (a busca agora vive aqui; a página Busca e os atalhos / e Ctrl+K continuam), que sobe e esconde o resto ao pesquisar. Opacidade e desfoque configuráveis, com “Restaurar padrão”.',
+      'Mais visitados: até 16 sites (8 por linha, centralizados), ocultar com Desfazer e mostrar todos de novo; permissão “topSites” pedida por clique.',
+      'Carrosséis de pastas: adicionar, alterar pasta, ocultar/mostrar, remover e reordenar arrastando; layouts confortável, compacto e lado a lado; itens visíveis (0–12), ordenação (inclui prioridade do domínio), “Ver todos” e “+ Favorito”.',
+      'Cartões com abrir (própria aba; Ctrl nova aba; Shift/botão do meio segundo plano), editar, mover, excluir, detalhes, seleção em lote (mover, tags, excluir) e arrastar entre carrosséis (Ctrl copia). “Ver local do favorito” abre a pasta no Gerenciar.',
+      'Imagem de fundo opcional (só neste dispositivo, não entra em backups) com opacidade configurável.',
+      'Configurações › Homepage e prioridade de domínios.',
+    ],
+    improved: ['Menus em portal (nunca cortados), com submenus e rolagem.'],
+  },
+  {
     version: '0.4.0', date: '2026-12-02',
     added: [
       'Página Busca (atalho / ou Ctrl+K em qualquer página): busca automática com 3+ caracteres (ou Enter), vários termos (E), sem diferenciar maiúsculas ou acentos.',

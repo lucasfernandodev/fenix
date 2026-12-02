@@ -4,6 +4,7 @@ import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
 import { dragging, wantsCopy } from '@/ui-core/dnd';
 import { useItemOps } from '@/ui-core/manager-ops';
+import { useRoute } from '@/ui-core/router';
 import { Button, EmptyState, Icon, Segmented, Spinner } from '@/components/ui';
 import type { FolderNode } from '@/core/types';
 import { descendantIdsOf, findNode, pathTo, type PaneState } from './location';
@@ -35,6 +36,9 @@ function TreeRows({ nodes, depth, sel, onSelect, hint, setHint, onDropOn, open, 
 export function ManagerPage() {
   const { rev, settings, updateSettings, toast } = useApp();
   const ops = useItemOps();
+  const route = useRoute();
+  const wanted = route.path.startsWith('/manager') ? route.query.get('folder') : null;
+  const appliedFolder = useRef<string | null>(null);
   const tree = useAsync(() => api.folders.tree(), [rev.folder, rev.bookmark]);
   const tags = useAsync(() => api.tags.list(), [rev.tag]);
   const mode = (settings?.manager.viewMode ?? 'list') as ViewMode;
@@ -55,6 +59,17 @@ export function ManagerPage() {
     const t = setTimeout(() => { saved.current = s; void updateSettings({ manager: { reorganize: reorg } }); }, 400);
     return () => clearTimeout(t);
   }, [reorg, updateSettings]);
+
+  // "Ver todos" / "Ver local do favorito": ?folder=<id> abre essa pasta (no Reorganizar, no painel esquerdo)
+  useEffect(() => {
+    if (!wanted) { appliedFolder.current = null; return; }
+    if (appliedFolder.current === wanted || !tree.data || !findNode(tree.data, wanted) || !settings) return;
+    if (mode === 'reorganize') {
+      if (!reorg) return;
+      appliedFolder.current = wanted;
+      setReorg({ ...reorg, activePane: 'left', left: { tabs: [...reorg.left.tabs.slice(0, reorg.left.active), { kind: 'folder', ref: wanted }, ...reorg.left.tabs.slice(reorg.left.active + 1)], active: reorg.left.active } });
+    } else { appliedFolder.current = wanted; setSingle({ tabs: [{ kind: 'folder', ref: wanted }], active: 0 }); }
+  }, [wanted, tree.data, settings, mode, reorg]);
 
   const setMode = (m: ViewMode) => void updateSettings({ manager: { viewMode: m } });
   const active = reorg?.activePane ?? 'left';

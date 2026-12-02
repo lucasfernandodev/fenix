@@ -7,6 +7,8 @@ import { SafetyService } from '@/modules/data-safety/service';
 import type { MarkerStore } from '@/modules/data-safety/markers';
 import { SettingsService } from '@/modules/settings/service';
 import { ItemsService, type ItemRef } from '@/modules/items/service';
+import { HomeService } from '@/modules/home/service';
+import { ChromeTopSitesAdapter } from '@/integrations/chrome-topsites/adapter';
 import { SearchService } from '@/modules/search/service';
 import { ChromeHistoryAdapter, mergeHistory, type HistoryApi } from '@/integrations/chrome-history/adapter';
 import { FolderService } from '@/modules/folders/service';
@@ -41,6 +43,7 @@ export class Runtime {
   readonly trash: TrashService;
   readonly items: ItemsService;
   readonly search: SearchService;
+  readonly home = new HomeService(new ChromeTopSitesAdapter());
   private history: HistoryApi = new ChromeHistoryAdapter();
   private booting: Promise<void> | null = null;
 
@@ -137,6 +140,13 @@ export class Runtime {
       update: async (id: string, patch: BookmarkPatch) => { await this.ready(); return this.bookmarks.update(id, patch); },
       move: async (ids: string[], folderId: string, index?: number) => { await this.ready(); return this.bookmarks.move(ids, folderId, index); },
       delete: async (ids: string[]) => { await this.ready(); return this.bookmarks.delete(ids); },
+    },
+    home: {
+      carousels: async () => { await this.ready(); return this.home.carousels(await this.settings.get()); },
+      topSites: async () => { await this.ready(); return this.home.topSites(await this.settings.get()); },
+      background: async () => { await this.ready(); return this.home.background(); },
+      setBackground: async (dataUrl: string) => { await this.ready(); await this.home.setBackground(dataUrl); const st = await this.settings.get(); await this.settings.update({ homepage: { background: true, backgroundVersion: Math.min(st.homepage.backgroundVersion + 1, 1_000_000) } }); },
+      clearBackground: async () => { await this.ready(); await this.home.clearBackground(); await this.settings.update({ homepage: { background: false } }); },
     },
     search: {
       run: async (text: string) => { await this.ready(); const st = await this.settings.get(); return this.search.run(String(text ?? ''), st.search.maxResults); },

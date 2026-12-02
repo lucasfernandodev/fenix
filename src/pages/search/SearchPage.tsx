@@ -38,7 +38,8 @@ function readyToSearch(q: ParsedQuery): boolean {
   return filters > 0 || q.terms.join('').length >= MIN_CHARS;
 }
 
-export function SearchPage() {
+/** Campo de busca + resultados. `hero`: versão da Homepage (campo central, sem título); `onActive` avisa quando há texto (a Homepage esconde o resto). */
+export function SearchView({ hero = false, onActive }: { hero?: boolean; onActive?: (active: boolean) => void }) {
   const route = useRoute();
   const { settings, rev, attempt, toast } = useApp();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -52,6 +53,7 @@ export function SearchPage() {
   const tags = useAsync(() => api.tags.list(), [rev.tag]);
   const recent = useAsync(() => api.search.recent(), [committed]);
 
+  useEffect(() => { onActive?.(text.trim().length > 0); }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
   const parsed = useMemo(() => parseQuery(text), [text]);
   const cparsed = useMemo(() => parseQuery(committed), [committed]);
 
@@ -93,8 +95,7 @@ export function SearchPage() {
   const external = parsed.prefix === 'g' ? 'Google' : parsed.prefix === 'd' ? 'DuckDuckGo' : null;
 
   return (
-    <section>
-      <div className="page-head"><h1>Busca</h1></div>
+    <div className={`search-view ${hero ? 'search-view--hero' : ''}`}>
       <div className="searchbar">
         <Icon name="search" size={18} />
         <input ref={inputRef} className="searchbar-input" type="text" role="searchbox" aria-label="Buscar favoritos" autoComplete="off" spellCheck={false} placeholder="Buscar favoritos…  ( :h histórico · :g Google · :d DuckDuckGo )" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
@@ -149,6 +150,10 @@ export function SearchPage() {
         </>
       )}
       {help && <SyntaxHelp onClose={() => setHelp(false)} />}
-    </section>
+    </div>
   );
+}
+
+export function SearchPage() {
+  return <section><div className="page-head"><h1>Busca</h1></div><SearchView /></section>;
 }

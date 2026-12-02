@@ -473,3 +473,9 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Motor: `modules/search/query.ts` (parser puro, registro de filtros extensível) + `SearchService` (índice em memória reconstruído sob demanda após mudanças; relacionados; recentes em `meta`).
 - `bookmarks.find({query})` usa o mesmo motor, então os painéis do Gerenciar entendem a sintaxe.
 - `:h` passa por `integrations/chrome-history` (permissão opcional `history`, nada é guardado); `:g`/`:d` só abrem uma aba.
+
+## Decisões tomadas na F4 (0.5.0)
+- A busca vive na Homepage (campo central, `SearchView hero`); a página Busca e `/`/Ctrl+K permanecem.
+- Carrossel referencia a pasta por caminho de nomes unidos por `' / '` (`core/paths.ts`); renomear/mover a pasta quebra o vínculo e a UI oferece escolher outra.
+- Fundo da Homepage fica em `meta` como data URL (≤1920px JPEG), local ao dispositivo, nunca em backup/exportação.
+- Miniaturas de imagem nos cartões ficam para a F7.

@@ -6,12 +6,14 @@ import { navigate, useRoute } from '@/ui-core/router';
 import { ensurePersistence } from '@/ui-core/persistence';
 import { Button, Field, Input, Segmented, Spinner, SwitchRow } from '@/components/ui';
 import { SideNav, type NavGroup } from '@/components/layout/SideNav';
+import { getDomain } from '@/core/utils/url';
+import { plural } from '@/core/i18n';
 import { CHANGELOG } from '@/core/changelog';
 import { APP_VERSION } from '@/core/constants';
 
 export const SETTINGS_NAV: NavGroup[] = [
   { id: 'general', label: 'Geral', items: [{ id: 'general', label: 'Geral' }] },
-  { id: 'look', label: 'Aparência e layout', items: [{ id: 'appearance', label: 'Aparência' }, { id: 'manager', label: 'Gerenciar' }] },
+  { id: 'look', label: 'Aparência e layout', items: [{ id: 'appearance', label: 'Aparência' }, { id: 'homepage', label: 'Homepage' }, { id: 'manager', label: 'Gerenciar' }] },
   { id: 'find', label: 'Busca e organização', items: [{ id: 'search', label: 'Busca' }] },
   { id: 'data', label: 'Dados e proteção', items: [{ id: 'safety', label: 'Dados e segurança' }, { id: 'sync', label: 'Sincronização' }, { id: 'trash', label: 'Lixeira' }] },
   { id: 'about', label: 'Sobre', items: [{ id: 'news', label: 'Novidades' }] },
@@ -44,6 +46,82 @@ function Appearance() {
         <Field label="Tema">{() => <Segmented label="Tema" value={a.theme} onChange={(v) => void updateSettings({ appearance: { theme: v } })} options={[{ value: 'dark', label: 'Escuro' }, { value: 'light', label: 'Claro' }, { value: 'system', label: 'Sistema' }]} />}</Field>
         <Field label="Densidade">{() => <Segmented label="Densidade" value={a.density} onChange={(v) => void updateSettings({ appearance: { density: v } })} options={[{ value: 'comfortable', label: 'Confortável' }, { value: 'compact', label: 'Compacta' }]} />}</Field>
         <Field label="Cor de destaque">{(id) => <Input id={id} type="color" value={a.accent} style={{ width: 64, padding: 2 }} onChange={(e) => void updateSettings({ appearance: { accent: e.target.value } })} />}</Field>
+      </div>
+    </div>
+  );
+}
+
+/** Reduz a imagem (≤1920px, JPEG) antes de guardar: o fundo é local ao dispositivo e tem limite de tamanho. */
+function downscale(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1920 / Math.max(img.width, img.height)); const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Não foi possível ler a imagem.')); };
+    img.src = url;
+  });
+}
+
+function Slider({ label, value, min, max, unit, onChange }: { label: string; value: number; min: number; max: number; unit: string; onChange: (v: number) => void }) {
+  return <Field label={`${label}: ${value}${unit}`}>{(id) => <input id={id} type="range" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} />}</Field>;
+}
+
+function HomepageSettings() {
+  const { settings, updateSettings, attempt, toast, rev } = useApp();
+  const [domain, setDomain] = useState('');
+  const bg = useAsync(() => api.home.background(), [settings?.homepage.backgroundVersion, rev.settings]);
+  if (!settings) return null;
+  const h = settings.homepage; const pri = settings.priorities.domains;
+  const upload = async (f: File | undefined) => {
+    if (!f) return;
+    try { const data = await downscale(f); await attempt(() => api.home.setBackground(data)); toast('Imagem de fundo definida (fica só neste dispositivo).', 'success'); }
+    catch (e) { toast((e as Error).message, 'error'); }
+  };
+  const addDomain = (rank: 'medium' | 'high') => {
+    const d = getDomain(/^https?:\/\//i.test(domain.trim()) ? domain.trim() : `https://${domain.trim()}`);
+    if (!d) { toast('Informe um domínio válido, como github.com.', 'error'); return; }
+    void updateSettings({ priorities: { domains: { ...pri, [d]: rank } } }); setDomain('');
+  };
+  return (
+    <div className="stack">
+      <h2>Homepage</h2>
+      <div className="card stack">
+        <h3>Mais visitados</h3>
+        <SwitchRow title="Mostrar “Mais visitados”" help="Até 16 sites do Chrome. Pede a permissão “topSites” na Homepage, ao clicar." checked={h.topSites} onChange={(v) => void updateSettings({ homepage: { topSites: v } })} />
+        <div className="row"><span className="muted small grow">{plural(h.hiddenTopSites.length, 'site oculto', 'sites ocultos')}</span><Button size="sm" disabled={!h.hiddenTopSites.length} onClick={() => void updateSettings({ homepage: { hiddenTopSites: [] } })}>Mostrar todos de novo</Button></div>
+      </div>
+      <div className="card stack">
+        <h3>Campo de pesquisa</h3>
+        <Slider label="Opacidade" value={h.searchOpacity} min={10} max={100} unit="%" onChange={(v) => void updateSettings({ homepage: { searchOpacity: v } })} />
+        <Slider label="Desfoque" value={h.searchBlur} min={0} max={24} unit="px" onChange={(v) => void updateSettings({ homepage: { searchBlur: v } })} />
+        <div><Button size="sm" onClick={() => void updateSettings({ homepage: { searchOpacity: 100, searchBlur: 0 } })}>Restaurar padrão</Button></div>
+      </div>
+      <div className="card stack">
+        <h3>Imagem de fundo</h3>
+        <p className="muted small">Fica só neste dispositivo: não entra em backups nem na exportação.</p>
+        {h.background && bg.data && <img src={bg.data} alt="Pré-visualização do fundo" style={{ maxWidth: 240, borderRadius: 8 }} />}
+        <div className="row">
+          <label className="btn btn--sm">Escolher imagem…<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
+          <Button size="sm" disabled={!h.background} onClick={() => void attempt(() => api.home.clearBackground())}>Remover</Button>
+        </div>
+        <Slider label="Opacidade da imagem" value={h.backgroundOpacity} min={5} max={100} unit="%" onChange={(v) => void updateSettings({ homepage: { backgroundOpacity: v } })} />
+      </div>
+      <div className="card stack">
+        <h3>Carrosséis (padrões para novos)</h3>
+        <Field label="Layout">{() => <Segmented label="Layout padrão" value={settings.carousels.defaultLayout} onChange={(v) => void updateSettings({ carousels: { defaultLayout: v } })} options={[{ value: 'comfortable', label: 'Confortável' }, { value: 'compact', label: 'Compacto' }, { value: 'tile', label: 'Lado a lado' }]} />}</Field>
+        <NumberField label="Itens visíveis (0 = automático)" value={settings.carousels.defaultVisible} min={0} max={12} onCommit={(v) => void updateSettings({ carousels: { defaultVisible: v } })} />
+      </div>
+      <div className="card stack">
+        <h3>Prioridade de domínios</h3>
+        <p className="muted small">Usada ao ordenar carrosséis por “Prioridade do domínio”.</p>
+        <div className="row"><Input aria-label="Domínio" placeholder="github.com" value={domain} onChange={(e) => setDomain(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addDomain('high'); }} /><Button size="sm" onClick={() => addDomain('medium')}>Média</Button><Button size="sm" variant="primary" onClick={() => addDomain('high')}>Alta</Button></div>
+        {Object.entries(pri).map(([d, r]) => (
+          <div key={d} className="row"><span className="grow">{d}</span><span className="badge">{r === 'high' ? 'Alta' : 'Média'}</span>
+            <Button size="sm" variant="ghost" onClick={() => { const { [d]: _x, ...rest } = pri; void updateSettings({ priorities: { domains: rest } }); }}>Remover</Button></div>
+        ))}
       </div>
     </div>
   );
@@ -177,7 +255,7 @@ function News() {
   );
 }
 
-const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, manager: ManagerSettings, search: SearchSettings, safety: Safety, sync: Sync, trash: TrashSettings, news: News };
+const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, homepage: HomepageSettings, manager: ManagerSettings, search: SearchSettings, safety: Safety, sync: Sync, trash: TrashSettings, news: News };
 
 export function SettingsPage() {
   const route = useRoute();

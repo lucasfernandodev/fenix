@@ -112,15 +112,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   };
 
   // ---- exclusão
-  const deleteItems = (items: ItemRef[]) => void attempt(async () => {
-    const entries: string[] = [];  
-    const bs = items.filter((i) => i.kind === 'bookmark').map((i) => i.id);
-    if (bs.length) { const r = await api.bookmarks.delete(bs); entries.push(...r.entryIds); }
-    for (const f of items.filter((i) => i.kind === 'folder')) { const r = await api.folders.delete(f.id); if (r.entryId) entries.push(r.entryId); }
-    toast(settings?.trash.enabled ? `${plural(items.length, 'item enviado', 'itens enviados')} à lixeira.` : `${plural(items.length, 'item excluído', 'itens excluídos')}.`, 'success',
-      entries.length ? { label: 'Desfazer', run: () => { void attempt(async () => { for (const e of entries) await api.trash.restore(e); }); } } : undefined);
-    setSel(new Set());
-  });
+  const deleteItems = (items: ItemRef[]) => void ops.remove(items, !!settings?.trash.enabled).then((ok) => { if (ok) setSel(new Set()); });
   const requestDelete = (items: ItemRef[]) => {
     if (!items.length) return;
     if (items.length > 1 || items.some((i) => i.kind === 'folder') || settings?.general.confirmSingleDelete) setDialog({ t: 'del', items }); else deleteItems(items);
