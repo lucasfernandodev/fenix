@@ -8,13 +8,13 @@ import type { Ctx } from '../shared-context';
 export function buildTree(folders: Folder[], bookmarks: Bookmark[]): FolderNode[] {
   const counts = new Map<string, number>();
   for (const b of bookmarks) counts.set(b.folderId, (counts.get(b.folderId) ?? 0) + 1);
-  const nodes = new Map<string, FolderNode>(folders.map((f) => [f.id, { ...f, bookmarkCount: counts.get(f.id) ?? 0, children: [] }]));
+  const nodes = new Map<string, FolderNode>(folders.map((f) => [f.id, { ...f, bookmarkCount: counts.get(f.id) ?? 0, totalCount: 0, children: [] }]));
   const roots: FolderNode[] = [];
   for (const n of nodes.values()) {
     const parent = n.parentId ? nodes.get(n.parentId) : undefined;
     (parent ? parent.children : roots).push(n);
   }
-  const sort = (xs: FolderNode[]) => { xs.sort((a, b) => a.position - b.position); xs.forEach((x) => sort(x.children)); };
+  const sort = (xs: FolderNode[]): void => { xs.sort((a, b) => a.position - b.position); xs.forEach((x) => { sort(x.children); x.totalCount = x.bookmarkCount + x.children.reduce((n, c) => n + c.totalCount, 0); }); };
   sort(roots);
   return roots;
 }

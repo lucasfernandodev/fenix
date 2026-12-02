@@ -148,3 +148,21 @@ describe('bookmarks.find', () => {
   });
 });
 void ({} as Folder);
+
+describe('contagem de favoritos da pasta', () => {
+  it('totalCount inclui as subpastas em qualquer profundidade; bookmarkCount só a própria', async () => {
+    const { rt, bar } = await setup();
+    const docs = find(await call<FolderNode[]>(rt, 'folders.tree'), 'Docs') as FolderNode;
+    const sub = await call<{ id: string }>(rt, 'folders.create', 'Sub', docs.id);
+    const sub2 = await call<{ id: string }>(rt, 'folders.create', 'Sub2', sub.id);
+    await call(rt, 'bookmarks.create', { title: 'x', url: 'https://x.com/', folderId: sub2.id });
+    await call(rt, 'bookmarks.create', { title: 'y', url: 'https://y.com/', folderId: sub.id });
+    const t = await call<FolderNode[]>(rt, 'folders.tree');
+    const d = find(t, 'Docs') as FolderNode;
+    expect(d.bookmarkCount).toBe(1);
+    expect(d.totalCount).toBe(3);
+    expect((find(t, 'Sub') as FolderNode).totalCount).toBe(2);
+    expect((find(t, 'Barra de favoritos') as FolderNode).totalCount).toBe((find(t, 'Barra de favoritos') as FolderNode).bookmarkCount + 3);
+    void bar;
+  });
+});

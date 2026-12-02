@@ -2,6 +2,11 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.1', date: '2026-12-02',
+    added: ['Botão Voltar (e Subir um nível) em cada painel e em cada aba de local; Shift+Backspace também volta.', 'Árvore de pastas do Gerenciar recolhível como no VS Code (começa recolhida e expande até a pasta aberta).'],
+    fixed: ['A contagem de favoritos de pastas agora inclui as subpastas em qualquer profundidade.'],
+  },
+  {
     version: '0.3.0', date: '2026-12-02',
     added: [
       'Gerenciar com três modos: Lista, Miniaturas e Reorganizar (opção em Configurações › Gerenciar).',

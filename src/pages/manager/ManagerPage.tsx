@@ -6,23 +6,26 @@ import { dragging, wantsCopy } from '@/ui-core/dnd';
 import { useItemOps } from '@/ui-core/manager-ops';
 import { Button, EmptyState, Icon, Segmented, Spinner } from '@/components/ui';
 import type { FolderNode } from '@/core/types';
-import { descendantIdsOf, findNode, type PaneState } from './location';
+import { descendantIdsOf, findNode, pathTo, type PaneState } from './location';
 import { Pane, type PaneHandle } from './Pane';
 
 type ViewMode = 'list' | 'thumbs' | 'reorganize';
 interface Reorg { left: PaneState; right: PaneState; activePane: 'left' | 'right' }
 
-function TreeRows({ nodes, depth, sel, onSelect, hint, setHint, onDropOn }: { nodes: FolderNode[]; depth: number; sel: string | null; onSelect: (id: string) => void; hint: string | null; setHint: (id: string | null) => void; onDropOn: (ev: React.DragEvent, n: FolderNode) => void }) {
+function TreeRows({ nodes, depth, sel, onSelect, hint, setHint, onDropOn, open, toggle, root }: { root: FolderNode[]; open: Set<string>; toggle: (id: string) => void; nodes: FolderNode[]; depth: number; sel: string | null; onSelect: (id: string) => void; hint: string | null; setHint: (id: string | null) => void; onDropOn: (ev: React.DragEvent, n: FolderNode) => void }) {
   return (
     <>
       {nodes.map((n) => (
         <div key={n.id}>
-          <button type="button" className="tree-row" role="treeitem" aria-selected={sel === n.id} data-drop={hint === n.id ? 'inside' : undefined} style={{ paddingLeft: 8 + depth * 16 }} onClick={() => onSelect(n.id)}
-            onDragOver={(ev) => { const p = dragging(); if (!p) return; const ok = p.items.every((it) => it.kind !== 'folder' || !descendantIdsOf(findNode(nodes, it.id) ?? { ...n, id: '', children: [] }).has(n.id)) && !p.items.some((it) => it.kind === 'folder' && it.id === n.id); if (!ok) return; ev.preventDefault(); ev.dataTransfer.dropEffect = wantsCopy(ev) ? 'copy' : 'move'; setHint(n.id); }}
+          <div className="tree-line" style={{ paddingLeft: depth * 16 }}>
+          {n.children.length ? <button type="button" className="tree-twisty" aria-label={`${open.has(n.id) ? 'Recolher' : 'Expandir'} ${n.name}`} aria-expanded={open.has(n.id)} onClick={() => toggle(n.id)}><Icon name={open.has(n.id) ? 'chevronDown' : 'chevronRight'} size={14} /></button> : <span className="tree-twisty tree-twisty--none" />}
+          <button type="button" className="tree-row grow" role="treeitem" aria-expanded={n.children.length ? open.has(n.id) : undefined} aria-selected={sel === n.id} data-drop={hint === n.id ? 'inside' : undefined} onClick={() => onSelect(n.id)} onDoubleClick={() => n.children.length && toggle(n.id)}
+            onDragOver={(ev) => { const p = dragging(); if (!p) return; const ok = p.items.every((it) => it.kind !== 'folder' || !descendantIdsOf(findNode(root, it.id) ?? { ...n, id: '', children: [] }).has(n.id)) && !p.items.some((it) => it.kind === 'folder' && it.id === n.id); if (!ok) return; ev.preventDefault(); ev.dataTransfer.dropEffect = wantsCopy(ev) ? 'copy' : 'move'; setHint(n.id); }}
             onDragLeave={() => setHint(null)} onDrop={(ev) => { if (!dragging()) return; ev.preventDefault(); setHint(null); onDropOn(ev, n); }}>
-            <Icon name="folder" size={16} /><span className="grow truncate">{n.name}</span>{n.excluded && <span className="badge" title="Não verificar automaticamente">ignorada</span>}<span className="badge">{n.bookmarkCount}</span>
+            <Icon name="folder" size={16} /><span className="grow truncate">{n.name}</span>{n.excluded && <span className="badge" title="Não verificar automaticamente">ignorada</span>}<span className="badge" title="Favoritos na pasta e nas subpastas">{n.totalCount}</span>
           </button>
-          <TreeRows nodes={n.children} depth={depth + 1} sel={sel} onSelect={onSelect} hint={hint} setHint={setHint} onDropOn={onDropOn} />
+          </div>
+          {open.has(n.id) && <TreeRows root={root} open={open} toggle={toggle} nodes={n.children} depth={depth + 1} sel={sel} onSelect={onSelect} hint={hint} setHint={setHint} onDropOn={onDropOn} />}
         </div>
       ))}
     </>
@@ -40,6 +43,8 @@ export function ManagerPage() {
   const [treeHint, setTreeHint] = useState<string | null>(null);
   const left = useRef<PaneHandle>(null), right = useRef<PaneHandle>(null);
   const saved = useRef<string>('');
+  const [open, setOpen] = useState<Set<string>>(new Set()); // árvore começa recolhida
+  const toggle = useCallback((id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; }), []);
 
   // O estado do Reorganizar vem das configurações uma vez e é gravado (com atraso) a cada mudança.
   useEffect(() => { if (settings && !reorg) { const r = settings.manager.reorganize as Reorg; saved.current = JSON.stringify(r); setReorg(r); } }, [settings, reorg]);
@@ -61,6 +66,14 @@ export function ManagerPage() {
     void (kind === 'copy' ? ops.copy : ops.move)(items, dest.id, dest.name);
   }, [active, ops, toast]);
 
+  // a pasta aberta fica visível: expande os ancestrais (como no VS Code), sem recolher o resto
+  const openRef = single.tabs[0].ref;
+  useEffect(() => {
+    const nodes = tree.data; if (!nodes?.length || !openRef) return;
+    const anc = pathTo(nodes, openRef).slice(0, -1).map((n) => n.id);
+    setOpen((o) => (anc.every((id) => o.has(id)) ? o : new Set([...o, ...anc])));
+  }, [openRef, tree.data]);
+
   if (tree.loading && !tree.data) return <div className="center" style={{ padding: 48 }}><Spinner /></div>;
   const nodes = tree.data ?? [];
   if (!nodes.length) return <section><div className="page-head"><h1>Gerenciar</h1></div><EmptyState icon="folder" title="Nenhuma pasta encontrada">O Chrome não devolveu favoritos.</EmptyState></section>;
@@ -76,7 +89,7 @@ export function ManagerPage() {
       {mode !== 'reorganize' && (
         <div className="split">
           <div className="card" role="tree" aria-label="Pastas" style={{ padding: 'var(--sp-2)' }}>
-            <TreeRows nodes={nodes} depth={0} sel={selId} hint={treeHint} setHint={setTreeHint}
+            <TreeRows root={nodes} open={open} toggle={toggle} nodes={nodes} depth={0} sel={selId} hint={treeHint} setHint={setTreeHint}
               onSelect={(id) => setSingle({ tabs: [{ kind: 'folder', ref: id }], active: 0 })}
               onDropOn={(ev, n) => { const p = dragging(); if (!p) return; void (wantsCopy(ev) ? ops.copy : ops.move)(p.items, n.id, n.name); }} />
           </div>

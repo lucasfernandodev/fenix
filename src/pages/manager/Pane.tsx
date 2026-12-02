@@ -71,6 +71,26 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
     selection: () => selected.map(refOf), folder: () => node, clearSelection: () => setSel(new Set()), focus: () => rootRef.current?.focus(),
   }), [selected, node]);
 
+  // Histórico de locais por aba (botão Voltar). Qualquer mudança de local — duplo clique, caminho, árvore, seletor — entra nele.
+  const hist = useRef(new Map<number, Loc[]>());
+  const prev = useRef<{ tab: number; key: string; loc: Loc } | null>(null);
+  const backing = useRef(false);
+  const locKey = `${loc.kind}:${loc.ref ?? ''}`;
+  const [histLen, setHistLen] = useState(0);
+  useEffect(() => {
+    const p = prev.current;
+    if (p && p.tab === state.active && p.key !== locKey) {
+      if (backing.current) backing.current = false;
+      else { const h = hist.current.get(p.tab) ?? []; hist.current.set(p.tab, [...h, p.loc].slice(-50)); }
+    }
+    prev.current = { tab: state.active, key: locKey, loc };
+    setHistLen(hist.current.get(state.active)?.length ?? 0);
+  }, [locKey, state.active]); // eslint-disable-line react-hooks/exhaustive-deps
+  const goBack = () => {
+    const h = hist.current.get(state.active) ?? []; const last = h[h.length - 1]; if (!last) return;
+    hist.current.set(state.active, h.slice(0, -1)); backing.current = true;
+    onState({ ...state, tabs: state.tabs.map((t, i) => (i === state.active ? resolveLoc(last, tree, tags) : t)) });
+  };
   const setLoc = (l: Loc) => onState({ ...state, tabs: state.tabs.map((t, i) => (i === state.active ? l : t)) });
   const openEntry = (e: Entry) => { if (e.kind === 'folder') setLoc({ kind: 'folder', ref: e.node.id }); else window.open(e.bm.url, '_blank', 'noopener'); };
   const up = () => { if (node?.parentId) setLoc({ kind: 'folder', ref: node.parentId }); };
@@ -168,7 +188,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
     else if (ev.key === 'Home') go(0); else if (ev.key === 'End') go(keys.length - 1);
     else if (ev.key === 'Enter' && cursor) { ev.preventDefault(); const e = byKey.get(cursor); if (e) openEntry(e); }
     else if (ev.key === ' ' && cursor) { ev.preventDefault(); const e = byKey.get(cursor); if (e) pick(e, { ctrlKey: true, metaKey: false, shiftKey: false }); }
-    else if (ev.key === 'Backspace') { ev.preventDefault(); up(); }
+    else if (ev.key === 'Backspace') { ev.preventDefault(); if (ev.shiftKey) goBack(); else up(); }
     else if (ev.key === 'Delete') { ev.preventDefault(); requestDelete(selected.map(refOf)); }
     else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'a') { ev.preventDefault(); setSel(new Set(keys)); }
   };
@@ -202,7 +222,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
           <div className="card-item-top">{check}{actions}</div>
           <div className="card-item-img">{fav(e)}</div>
           <div className="card-item-title truncate">{titleOf(e)}{(e.kind === 'folder' ? e.node.excluded : e.bm.excluded) && <span className="badge" style={{ marginLeft: 6 }}>ignorado</span>}</div>
-          <div className="bm-url truncate">{e.kind === 'folder' ? plural(e.node.bookmarkCount, 'favorito', 'favoritos') : e.bm.domain}</div>
+          <div className="bm-url truncate">{e.kind === 'folder' ? plural(e.node.totalCount, 'favorito', 'favoritos') : e.bm.domain}</div>
         </div>
       );
     }
@@ -211,7 +231,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
         {check}{fav(e)}
         <div className="grow">
           <div className="bm-title truncate">{titleOf(e)}{(e.kind === 'folder' ? e.node.excluded : e.bm.excluded) && <span className="badge" style={{ marginLeft: 8 }}>ignorado</span>}</div>
-          <div className="bm-url truncate">{e.kind === 'folder' ? `${plural(e.node.bookmarkCount, 'favorito', 'favoritos')}${e.node.children.length ? ` · ${plural(e.node.children.length, 'subpasta', 'subpastas')}` : ''}` : e.bm.url}</div>
+          <div className="bm-url truncate">{e.kind === 'folder' ? `${plural(e.node.totalCount, 'favorito', 'favoritos')}${e.node.children.length ? ` · ${plural(e.node.children.length, 'subpasta', 'subpastas')}` : ''}` : e.bm.url}</div>
           {tagsLine}
         </div>
         {actions}
@@ -241,6 +261,8 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
         </div>
       )}
       <div className="toolbar toolbar--wrap">
+        <Button size="sm" variant="ghost" icon="back" aria-label="Voltar para o local anterior" title="Voltar (Shift+Backspace)" disabled={histLen === 0} onClick={goBack} />
+        {node?.parentId != null && <Button size="sm" variant="ghost" icon="up" aria-label="Subir um nível" title="Subir um nível (Backspace)" onClick={up} />}
         {dual && (
           <>
             <select className="input input--sm" aria-label="Tipo de local" value={loc.kind} onChange={(ev) => { const k = ev.target.value as Loc['kind']; setLoc(k === 'folder' ? { kind: 'folder', ref: tree[0]?.id ?? null } : k === 'tag' ? { kind: 'tag', ref: tags[0]?.id ?? null } : { kind: 'search', ref: null }); }}>

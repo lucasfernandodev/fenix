@@ -39,3 +39,9 @@ Como testar: `chrome://extensions` → modo desenvolvedor → "Carregar sem comp
 - Confirmação ao copiar mais de 50 itens para a mesma pasta.
 - Aviso com "Detalhes" (caminho completo da origem) depois de mover/copiar.
 - Indicador do cursor "Mover"/"Copiar" no ponteiro (hoje há a etiqueta "Mover/Copiar" no cabeçalho do painel).
+
+## 0.3.1 — Voltar, árvore recolhível, contagem recursiva
+- [ ] Voltar depois de **trocar de aba** de local e voltar à aba (o histórico é por aba, não persiste ao recarregar).
+- [ ] Árvore: setas do teclado (esquerda/direita para recolher/expandir) **não existem ainda**; só clique na seta e duplo clique.
+- [ ] Árvore com **centenas de pastas**: velocidade ao expandir.
+- [ ] Soltar um item em pasta **recolhida** da árvore (o alvo é a linha; a pasta não expande sozinha ao passar por cima).

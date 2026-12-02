@@ -42,7 +42,8 @@ export interface Tag {
   updatedAt: number;
 }
 
-export interface FolderNode extends Folder { bookmarkCount: number; children: FolderNode[] }
+/** `bookmarkCount` = só desta pasta; `totalCount` = com todas as subpastas. */
+export interface FolderNode extends Folder { bookmarkCount: number; totalCount: number; children: FolderNode[] }
 
 export interface TrashTree { folder: Folder; bookmarks: Bookmark[]; children: TrashTree[] }
 
