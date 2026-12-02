@@ -1,6 +1,6 @@
 /** Catálogo de textos (pt-BR). Mantê-los aqui permite traduzir depois sem caçar strings pela interface. */
 const PT = {
-  'nav.home': 'Homepage', 'nav.manager': 'Gerenciar', 'nav.tags': 'Tags', 'nav.checks': 'Verificações',
+  'nav.home': 'Homepage', 'nav.search': 'Busca', 'nav.manager': 'Gerenciar', 'nav.tags': 'Tags', 'nav.checks': 'Verificações',
   'nav.groups': 'Grupos', 'nav.trash': 'Lixeira', 'nav.settings': 'Configurações',
   'common.cancel': 'Cancelar', 'common.close': 'Fechar', 'common.retry': 'Tentar de novo', 'common.loading': 'Carregando…',
   'soon.title': 'Em desenvolvimento', 'soon.body': 'Esta área chega na fase {phase} do roteiro.',

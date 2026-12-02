@@ -7,6 +7,7 @@ import { useItemOps } from '@/ui-core/manager-ops';
 import { faviconUrl } from '@/ui-core/favicon';
 import { Button, EmptyState, Icon, Input, Spinner } from '@/components/ui';
 import { BatchTagsModal, BookmarkDialog, FolderDialog } from '@/components/dialogs/EditDialogs';
+import { DetailsModal } from '@/components/dialogs/DetailsModal';
 import { ConfirmModal } from '@/components/dialogs/ConfirmModal';
 import { FolderPickerModal } from '@/components/dialogs/FolderPicker';
 import { plural } from '@/core/i18n';
@@ -24,14 +25,16 @@ interface Props {
   tree: FolderNode[]; tags: Tag[]; view: 'list' | 'thumbs';
   /** Painel do Reorganizar: abas de local, seletor de local, estado ativo. */
   dual: boolean; active: boolean; onActivate: () => void;
+  /** Sem a barra de local (usado pela página Busca). */
+  bare?: boolean;
 }
 type Dialog =
   | { t: 'bookmark'; edit?: Bookmark } | { t: 'folder'; edit?: FolderNode }
   | { t: 'move'; items: ItemRef[]; disabled?: Set<string> } | { t: 'copy'; items: ItemRef[] } | { t: 'jump' }
-  | { t: 'del'; items: ItemRef[] } | { t: 'tags' };
+  | { t: 'del'; items: ItemRef[] } | { t: 'tags' } | { t: 'details'; bm: Bookmark };
 type Hint = { key: string; zone: 'before' | 'inside' | 'after'; copy: boolean } | { key: 'pane'; zone: 'pane'; copy: boolean } | { key: string; zone: 'tab'; copy: boolean };
 
-export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onState, tree, tags, view, dual, active, onActivate }, ref) {
+export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onState, tree, tags, view, dual, active, onActivate, bare }, ref) {
   const { rev, settings, toast, attempt } = useApp();
   const ops = useItemOps();
   const drag = useDragging();
@@ -208,6 +211,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
     const bm = e.kind === 'bookmark' ? e.bm : null;
     const actions = (
       <div className="item-actions">
+        {e.kind === 'bookmark' && <Button size="sm" variant="ghost" icon="info" aria-label={`Detalhes de ${titleOf(e)}`} title="Detalhes e relacionados" onClick={(ev) => { ev.stopPropagation(); setDialog({ t: 'details', bm: e.bm }); }} />}
         <Button size="sm" variant="ghost" icon="edit" aria-label={`Editar ${titleOf(e)}`} title="Editar" onClick={(ev) => { ev.stopPropagation(); setDialog(e.kind === 'folder' ? { t: 'folder', edit: e.node } : { t: 'bookmark', edit: e.bm }); }} />
         <Button size="sm" variant="ghost" icon="move" aria-label={`Mover ${titleOf(e)}`} title="Mover para…" onClick={(ev) => { ev.stopPropagation(); setDialog({ t: 'move', items: [refOf(e)], disabled: e.kind === 'folder' ? descendantIdsOf(e.node) : undefined }); }} />
         <Button size="sm" variant="ghost" icon="trash" aria-label={`Excluir ${titleOf(e)}`} title="Excluir" onClick={(ev) => { ev.stopPropagation(); requestDelete([refOf(e)]); }} />
@@ -260,7 +264,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
           <button type="button" className="pane-tab-add" aria-label="Nova aba de local" title="Nova aba (copia o local atual)" onClick={addTab}><Icon name="plus" size={14} /></button>
         </div>
       )}
-      <div className="toolbar toolbar--wrap">
+      {!bare && <div className="toolbar toolbar--wrap">
         <Button size="sm" variant="ghost" icon="back" aria-label="Voltar para o local anterior" title="Voltar (Shift+Backspace)" disabled={histLen === 0} onClick={goBack} />
         {node?.parentId != null && <Button size="sm" variant="ghost" icon="up" aria-label="Subir um nível" title="Subir um nível (Backspace)" onClick={up} />}
         {dual && (
@@ -289,7 +293,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
             <Button size="sm" variant="ghost" icon="trash" aria-label="Excluir pasta atual" title="Excluir pasta" onClick={() => requestDelete([{ kind: 'folder', id: node.id }])} />
           </>}
         </>}
-      </div>
+      </div>}
       <div className="toolbar toolbar--filter">
         <Input aria-label="Filtrar neste painel" className="input--sm" placeholder="Filtrar aqui…" value={filter} onChange={(ev) => setFilter(ev.target.value)} />
         <span className="small muted nowrap">{plural(entries.length, 'item', 'itens')}</span>
@@ -309,7 +313,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
           : entries.map(renderEntry)}
       </div>
 
-      {dialog?.t === 'bookmark' && node && <BookmarkDialog initial={dialog.edit} tags={tags} onClose={() => setDialog(null)} onSave={async (f) => !!(await attempt(() => dialog.edit ? api.bookmarks.update(dialog.edit.id, f) : api.bookmarks.create({ ...f, folderId: node.id })))} />}
+      {dialog?.t === 'bookmark' && (node || dialog.edit) && <BookmarkDialog initial={dialog.edit} tags={tags} onClose={() => setDialog(null)} onSave={async (f) => !!(await attempt(() => dialog.edit ? api.bookmarks.update(dialog.edit.id, f) : api.bookmarks.create({ ...f, folderId: (node as FolderNode).id })))} />}
       {dialog?.t === 'folder' && node && <FolderDialog initial={dialog.edit} onClose={() => setDialog(null)} onSave={async (name, excluded) => !!(await attempt(async () => {
         if (!dialog.edit) return api.folders.create(name, node.id, excluded);
         if (name.trim() !== dialog.edit.name) await api.folders.rename(dialog.edit.id, name);
@@ -321,6 +325,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
       {dialog?.t === 'copy' && <FolderPickerModal title="Copiar para…" confirmLabel="Copiar aqui" tree={tree} onClose={() => setDialog(null)} onPick={(fid) => { setDialog(null); const d = findNode(tree, fid); if (d) void ops.copy(dialog.items, fid, d.name); }} />}
       {dialog?.t === 'del' && <ConfirmModal danger title="Excluir" confirmLabel="Excluir" onClose={() => setDialog(null)} onConfirm={() => deleteItems(dialog.items)}
         text={`${plural(dialog.items.length, 'item será excluído', 'itens serão excluídos')}${dialog.items.some((i) => i.kind === 'folder') ? ', incluindo tudo dentro das pastas' : ''}.${settings?.trash.enabled ? ' Ficam na lixeira e podem ser restaurados.' : ' Isso não pode ser desfeito.'}`} />}
+      {dialog?.t === 'details' && <DetailsModal bookmark={dialog.bm} tags={tags} folderPath={pathTo(tree, dialog.bm.folderId).map((n) => n.name)} onClose={() => setDialog(null)} onEdit={() => setDialog({ t: 'bookmark', edit: dialog.bm })} />}
       {dialog?.t === 'tags' && <BatchTagsModal tags={tags} onClose={() => setDialog(null)} onApply={(add, remove) => void attempt(async () => { await api.tags.apply(selected.filter((e) => e.kind === 'bookmark').map((e) => (e as { bm: Bookmark }).bm.id), add, remove); toast('Tags atualizadas.', 'success'); })} />}
     </div>
   );

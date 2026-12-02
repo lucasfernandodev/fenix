@@ -2,6 +2,19 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.4.0', date: '2026-12-02',
+    added: [
+      'Página Busca (atalho / ou Ctrl+K em qualquer página): busca automática com 3+ caracteres (ou Enter), vários termos (E), sem diferenciar maiúsculas ou acentos.',
+      'Filtros combináveis: tag:, pasta:/folder:, dominio:/domain:, recente: — com aviso quando a tag ou pasta não existe e ajuda da sintaxe (botão ?).',
+      'Pesquisas recentes (opcional), com remover e limpar.',
+      ':h busca no histórico do Chrome (permissão opcional pedida na hora; ↑ ↓ Enter; Ctrl/Shift+Enter abre em segundo plano; ordenação configurável); :g e :d pesquisam no Google e no DuckDuckGo em nova aba.',
+      'Resultados da busca permitem abrir, editar, mover, copiar, selecionar, excluir e arrastar sem sair da página.',
+      'Detalhes do favorito (botão ⓘ) com todos os campos e favoritos relacionados (mesmo domínio e/ou tags em comum).',
+      'Configurações › Busca: pesquisas recentes, máximo de resultados, histórico (ligar e ordenar) e critérios de relacionados.',
+      'Nos painéis do Gerenciar, “Busca” como local agora aceita a mesma sintaxe.',
+    ],
+  },
+  {
     version: '0.3.1', date: '2026-12-02',
     added: ['Botão Voltar (e Subir um nível) em cada painel e em cada aba de local; Shift+Backspace também volta.', 'Árvore de pastas do Gerenciar recolhível como no VS Code (começa recolhida e expande até a pasta aberta).'],
     fixed: ['A contagem de favoritos de pastas agora inclui as subpastas em qualquer profundidade.'],

@@ -7,6 +7,8 @@ import { SafetyService } from '@/modules/data-safety/service';
 import type { MarkerStore } from '@/modules/data-safety/markers';
 import { SettingsService } from '@/modules/settings/service';
 import { ItemsService, type ItemRef } from '@/modules/items/service';
+import { SearchService } from '@/modules/search/service';
+import { ChromeHistoryAdapter, mergeHistory, type HistoryApi } from '@/integrations/chrome-history/adapter';
 import { FolderService } from '@/modules/folders/service';
 import { BookmarkService, type BookmarkInput, type BookmarkPatch } from '@/modules/bookmarks/service';
 import { TagService } from '@/modules/tags/service';
@@ -38,6 +40,8 @@ export class Runtime {
   readonly tags: TagService;
   readonly trash: TrashService;
   readonly items: ItemsService;
+  readonly search: SearchService;
+  private history: HistoryApi = new ChromeHistoryAdapter();
   private booting: Promise<void> | null = null;
 
   constructor(private deps: RuntimeDeps) {
@@ -53,6 +57,7 @@ export class Runtime {
     this.folders = new FolderService(ctx);
     this.bookmarks = new BookmarkService(ctx);
     this.items = new ItemsService(ctx);
+    this.search = new SearchService(this.bus, now);
     this.tags = new TagService(ctx);
     this.trash = new TrashService(ctx);
   }
@@ -121,11 +126,36 @@ export class Runtime {
       get: async (id: string) => { await this.ready(); return this.bookmarks.get(id); },
       inFolder: async (folderId: string) => { await this.ready(); return this.bookmarks.inFolder(String(folderId)); },
       count: async () => { await this.ready(); return this.bookmarks.count(); },
-      find: async (filter: { tagId?: string; query?: string; limit?: number }) => { await this.ready(); return this.bookmarks.find(filter ?? {}); },
+      find: async (filter: { tagId?: string; query?: string; limit?: number }) => {
+        await this.ready();
+        const f = filter ?? {};
+        if (typeof f.query === 'string' && f.query.trim() && !f.tagId) { const st = await this.settings.get(); return (await this.search.run(f.query, f.limit ?? st.search.maxResults)).items; }
+        return this.bookmarks.find(f);
+      },
+      related: async (id: string) => { await this.ready(); const st = await this.settings.get(); return this.search.related(String(id), { criteria: st.related.criteria as Array<'domain' | 'sharedTags'> }); },
       create: async (input: BookmarkInput) => { await this.ready(); return this.bookmarks.create(input); },
       update: async (id: string, patch: BookmarkPatch) => { await this.ready(); return this.bookmarks.update(id, patch); },
       move: async (ids: string[], folderId: string, index?: number) => { await this.ready(); return this.bookmarks.move(ids, folderId, index); },
       delete: async (ids: string[]) => { await this.ready(); return this.bookmarks.delete(ids); },
+    },
+    search: {
+      run: async (text: string) => { await this.ready(); const st = await this.settings.get(); return this.search.run(String(text ?? ''), st.search.maxResults); },
+      recent: async () => { await this.ready(); return this.search.recent(); },
+      addRecent: async (text: string) => { await this.ready(); const st = await this.settings.get(); return st.search.saveRecent ? this.search.addRecent(text) : this.search.recent(); },
+      removeRecent: async (text: string) => { await this.ready(); return this.search.removeRecent(String(text)); },
+      clearRecent: async () => { await this.ready(); await this.search.clearRecent(); },
+    },
+    history: {
+      /** `granted:false` quando falta a permissão opcional: a interface pede (com clique) e repete. */
+      search: async (text: string) => {
+        await this.ready();
+        const st = await this.settings.get();
+        const q = String(text ?? '').trim().slice(0, 200);
+        if (!st.search.history) return { enabled: false, granted: false, items: [] };
+        if (!(await this.history.has())) return { enabled: true, granted: false, items: [] };
+        if (!q) return { enabled: true, granted: true, items: [] };
+        return { enabled: true, granted: true, items: mergeHistory(await this.history.search(q, 400), st.search.historySort, q, 50) };
+      },
     },
     items: {
       move: async (items: ItemRef[], folderId: string, index?: number) => { await this.ready(); return this.items.move(items, String(folderId), index); },

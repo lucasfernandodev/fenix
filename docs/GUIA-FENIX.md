@@ -467,3 +467,9 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Lixeira: entradas `keep` (exclusão no Chrome com `sync.onNativeDelete = keep`) nunca são apagadas pela limpeza automática; restaurar preserva UUIDs/metadados.
 - Banco v2 (store `trash`); a migração é idempotente e também recria índices ausentes de bancos antigos.
 - Código-fonte e releases: repositório GitHub `lucasfernandodev/fenix`; a Action `.github/workflows/release.yml` roda tsc + testes e, ao subir uma versão nova no `package.json`, publica uma Release com `fenix-extension.zip` e `fenix-source.zip`.
+
+## Decisões tomadas na F3 (0.4.0)
+- Busca é uma página própria (`/search`), com atalho `/` ou Ctrl+K; a Homepage (F4) reutilizará o mesmo campo e motor.
+- Motor: `modules/search/query.ts` (parser puro, registro de filtros extensível) + `SearchService` (índice em memória reconstruído sob demanda após mudanças; relacionados; recentes em `meta`).
+- `bookmarks.find({query})` usa o mesmo motor, então os painéis do Gerenciar entendem a sintaxe.
+- `:h` passa por `integrations/chrome-history` (permissão opcional `history`, nada é guardado); `:g`/`:d` só abrem uma aba.

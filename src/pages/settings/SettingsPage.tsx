@@ -12,6 +12,7 @@ import { APP_VERSION } from '@/core/constants';
 export const SETTINGS_NAV: NavGroup[] = [
   { id: 'general', label: 'Geral', items: [{ id: 'general', label: 'Geral' }] },
   { id: 'look', label: 'Aparência e layout', items: [{ id: 'appearance', label: 'Aparência' }, { id: 'manager', label: 'Gerenciar' }] },
+  { id: 'find', label: 'Busca e organização', items: [{ id: 'search', label: 'Busca' }] },
   { id: 'data', label: 'Dados e proteção', items: [{ id: 'safety', label: 'Dados e segurança' }, { id: 'sync', label: 'Sincronização' }, { id: 'trash', label: 'Lixeira' }] },
   { id: 'about', label: 'Sobre', items: [{ id: 'news', label: 'Novidades' }] },
 ];
@@ -56,6 +57,33 @@ function ManagerSettings() {
       <h2>Gerenciar</h2>
       <div className="card stack">
         <Field label="Modo de exibição" hint="Também pode ser trocado no topo da página Gerenciar. “Reorganizar” mostra dois painéis lado a lado.">{() => <Segmented label="Modo de exibição" value={settings.manager.viewMode} onChange={(v) => void updateSettings({ manager: { viewMode: v } })} options={[{ value: 'list', label: 'Lista' }, { value: 'thumbs', label: 'Miniaturas' }, { value: 'reorganize', label: 'Reorganizar' }]} />}</Field>
+      </div>
+    </div>
+  );
+}
+
+function SearchSettings() {
+  const { settings, updateSettings, attempt, toast } = useApp();
+  if (!settings) return null;
+  const s = settings.search; const crit = settings.related.criteria as string[];
+  const toggleCrit = (k: string, on: boolean) => void updateSettings({ related: { criteria: on ? [...new Set([...crit, k])] : crit.filter((x) => x !== k) } });
+  return (
+    <div className="stack">
+      <h2>Busca</h2>
+      <div className="card stack">
+        <SwitchRow title="Guardar pesquisas recentes" help="Só os textos da busca local; pesquisas :g e :d nunca são guardadas." checked={s.saveRecent} onChange={(v) => void updateSettings({ search: { saveRecent: v } })} />
+        <div><Button onClick={() => void attempt(async () => { await api.search.clearRecent(); toast('Pesquisas recentes apagadas.', 'success'); })}>Apagar pesquisas recentes</Button></div>
+        <NumberField label="Máximo de resultados" value={s.maxResults} min={20} max={1000} onCommit={(v) => void updateSettings({ search: { maxResults: v } })} />
+      </div>
+      <h2>Histórico (:h)</h2>
+      <div className="card stack">
+        <SwitchRow title="Permitir buscar no histórico do Chrome com :h" help="A permissão “history” é pedida na primeira vez. Nada do histórico é guardado." checked={s.history} onChange={(v) => void updateSettings({ search: { history: v } })} />
+        <Field label="Ordenar o histórico por">{() => <Segmented label="Ordem do histórico" value={s.historySort} onChange={(v) => void updateSettings({ search: { historySort: v } })} options={[{ value: 'recent', label: 'Recentes' }, { value: 'relevance', label: 'Relevância' }, { value: 'visits', label: 'Mais visitadas' }, { value: 'alpha', label: 'A–Z' }]} />}</Field>
+      </div>
+      <h2>Relacionados</h2>
+      <div className="card stack">
+        <SwitchRow title="Mesmo domínio" checked={crit.includes('domain')} onChange={(v) => toggleCrit('domain', v)} />
+        <SwitchRow title="Tags em comum" checked={crit.includes('sharedTags')} onChange={(v) => toggleCrit('sharedTags', v)} />
       </div>
     </div>
   );
@@ -149,7 +177,7 @@ function News() {
   );
 }
 
-const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, manager: ManagerSettings, safety: Safety, sync: Sync, trash: TrashSettings, news: News };
+const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, manager: ManagerSettings, search: SearchSettings, safety: Safety, sync: Sync, trash: TrashSettings, news: News };
 
 export function SettingsPage() {
   const route = useRoute();

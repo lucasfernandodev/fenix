@@ -7,6 +7,7 @@ import { Icon, Spinner, Toasts, type IconName } from '@/components/ui';
 import { DataGuardScreen } from '@/pages/safety/DataGuardScreen';
 import { HomePage } from '@/pages/home/HomePage';
 import { ManagerPage } from '@/pages/manager/ManagerPage';
+import { SearchPage } from '@/pages/search/SearchPage';
 import { TagsPage } from '@/pages/tags/TagsPage';
 import { TrashPage } from '@/pages/trash/TrashPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
@@ -15,7 +16,7 @@ import { t, type MsgKey } from '@/core/i18n';
 import type { StorageStatus } from '@/modules/data-safety/types';
 
 const NAV: Array<{ to: string; key: MsgKey; icon: IconName }> = [
-  { to: '/', key: 'nav.home', icon: 'columns' }, { to: '/manager', key: 'nav.manager', icon: 'folder' }, { to: '/tags', key: 'nav.tags', icon: 'tag' },
+  { to: '/', key: 'nav.home', icon: 'columns' }, { to: '/search', key: 'nav.search', icon: 'search' }, { to: '/manager', key: 'nav.manager', icon: 'folder' }, { to: '/tags', key: 'nav.tags', icon: 'tag' },
   { to: '/checks', key: 'nav.checks', icon: 'shield' }, { to: '/groups', key: 'nav.groups', icon: 'grid' }, { to: '/trash', key: 'nav.trash', icon: 'trash' },
   { to: '/settings', key: 'nav.settings', icon: 'settings' },
 ];
@@ -24,6 +25,19 @@ function Shell() {
   const route = useRoute();
   const { settings } = useApp();
   const top = '/' + (route.path.split('/')[1] ?? '');
+  // `/` ou Ctrl+K abrem a busca de qualquer página (a menos que se esteja digitando)
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing = !!el && (el.matches('input,textarea,select') || el.isContentEditable);
+      const hit = (e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey);
+      if (!hit || e.defaultPrevented) return;
+      e.preventDefault();
+      if (window.location.hash.startsWith('#/search')) window.dispatchEvent(new Event('fenix:focus-search')); else navigate('/search');
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
   return (
     <div className="app">
       <header className="topbar">
@@ -36,6 +50,7 @@ function Shell() {
         {!settings ? <div className="center" style={{ padding: 48 }}><Spinner /></div>
           : top === '/manager' ? <ManagerPage />
           : top === '/settings' ? <SettingsPage />
+          : top === '/search' ? <SearchPage />
           : top === '/tags' ? <TagsPage />
           : top === '/checks' ? <PlaceholderPage title={t('nav.checks')} phase="6" icon="layers" />
           : top === '/groups' ? <PlaceholderPage title={t('nav.groups')} phase="7" icon="grid" />

@@ -45,3 +45,19 @@ Como testar: `chrome://extensions` → modo desenvolvedor → "Carregar sem comp
 - [ ] Árvore: setas do teclado (esquerda/direita para recolher/expandir) **não existem ainda**; só clique na seta e duplo clique.
 - [ ] Árvore com **centenas de pastas**: velocidade ao expandir.
 - [ ] Soltar um item em pasta **recolhida** da árvore (o alvo é a linha; a pasta não expande sozinha ao passar por cima).
+
+## 0.4.0 — Busca, filtros, histórico, relacionados, detalhes
+- [ ] **Permissão do histórico de verdade**: clicar em "Permitir acesso ao histórico" no Chrome comum e aceitar o diálogo do navegador (no teste automático a permissão foi simulada declarando-a no manifesto de teste). Também: recusar o diálogo e revogar depois em chrome://extensions.
+- [ ] `:h` com **histórico grande** (milhares de páginas) — tempo de resposta; ordenações Recentes / Relevância / Mais visitadas / A–Z.
+- [ ] Ctrl/Shift+Enter abrindo em **segundo plano** (histórico e `:g`/`:d`) — só o clique/Enter normal foi exercitado.
+- [ ] `/` e Ctrl+K em **todas** as páginas (testado a partir do Gerenciar) e que `/` não dispara ao digitar em campos e diálogos.
+- [ ] Busca com **muitos favoritos** (5–10 mil): tempo da primeira busca após uma mudança (o índice é reconstruído sob demanda, não incrementalmente).
+- [ ] Filtros com **aspas** e acentos (`pasta:"Leitura rápida"`), `recente:` com `w`, `m`, `y`, e vários filtros do mesmo tipo.
+- [ ] Detalhes: favorito **sem descrição/anotações longas** (anotações grandes quebram linha?) e muitos relacionados (rolagem da lista).
+- [ ] Tela de ajuda da sintaxe (`?`) em janela estreita.
+- [ ] Pesquisas recentes: salvas só quando há resultado ou Enter; confirmar se o comportamento agrada.
+- [ ] Busca como local de painel no Reorganizar (aba "Busca") com a sintaxe nova.
+
+### Pendências conhecidas da 0.4.0
+- Sugestões/autocompletar de filtros enquanto digita (ex.: listar tags ao digitar `tag:`) — não previsto para esta fase.
+- O índice não é incremental por favorito (reconstrução sob demanda após mudanças).
