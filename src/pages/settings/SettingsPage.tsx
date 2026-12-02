@@ -11,7 +11,7 @@ import { APP_VERSION } from '@/core/constants';
 
 export const SETTINGS_NAV: NavGroup[] = [
   { id: 'general', label: 'Geral', items: [{ id: 'general', label: 'Geral' }] },
-  { id: 'look', label: 'Aparência e layout', items: [{ id: 'appearance', label: 'Aparência' }] },
+  { id: 'look', label: 'Aparência e layout', items: [{ id: 'appearance', label: 'Aparência' }, { id: 'manager', label: 'Gerenciar' }] },
   { id: 'data', label: 'Dados e proteção', items: [{ id: 'safety', label: 'Dados e segurança' }, { id: 'sync', label: 'Sincronização' }, { id: 'trash', label: 'Lixeira' }] },
   { id: 'about', label: 'Sobre', items: [{ id: 'news', label: 'Novidades' }] },
 ];
@@ -43,6 +43,19 @@ function Appearance() {
         <Field label="Tema">{() => <Segmented label="Tema" value={a.theme} onChange={(v) => void updateSettings({ appearance: { theme: v } })} options={[{ value: 'dark', label: 'Escuro' }, { value: 'light', label: 'Claro' }, { value: 'system', label: 'Sistema' }]} />}</Field>
         <Field label="Densidade">{() => <Segmented label="Densidade" value={a.density} onChange={(v) => void updateSettings({ appearance: { density: v } })} options={[{ value: 'comfortable', label: 'Confortável' }, { value: 'compact', label: 'Compacta' }]} />}</Field>
         <Field label="Cor de destaque">{(id) => <Input id={id} type="color" value={a.accent} style={{ width: 64, padding: 2 }} onChange={(e) => void updateSettings({ appearance: { accent: e.target.value } })} />}</Field>
+      </div>
+    </div>
+  );
+}
+
+function ManagerSettings() {
+  const { settings, updateSettings } = useApp();
+  if (!settings) return null;
+  return (
+    <div className="stack">
+      <h2>Gerenciar</h2>
+      <div className="card stack">
+        <Field label="Modo de exibição" hint="Também pode ser trocado no topo da página Gerenciar. “Reorganizar” mostra dois painéis lado a lado.">{() => <Segmented label="Modo de exibição" value={settings.manager.viewMode} onChange={(v) => void updateSettings({ manager: { viewMode: v } })} options={[{ value: 'list', label: 'Lista' }, { value: 'thumbs', label: 'Miniaturas' }, { value: 'reorganize', label: 'Reorganizar' }]} />}</Field>
       </div>
     </div>
   );
@@ -136,7 +149,7 @@ function News() {
   );
 }
 
-const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, safety: Safety, sync: Sync, trash: TrashSettings, news: News };
+const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, manager: ManagerSettings, safety: Safety, sync: Sync, trash: TrashSettings, news: News };
 
 export function SettingsPage() {
   const route = useRoute();

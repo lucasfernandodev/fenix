@@ -2,6 +2,18 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.0', date: '2026-12-02',
+    added: [
+      'Gerenciar com três modos: Lista, Miniaturas e Reorganizar (opção em Configurações › Gerenciar).',
+      'Reorganizar: dois painéis lado a lado, cada um com abas de local (pasta, tag ou busca), caminho clicável e filtro próprio.',
+      'Arrastar e soltar em todo o Gerenciar: arrastar move, Ctrl (ou Alt) copia; reordenar dentro da pasta; soltar em pasta, aba ou painel; pastas inteiras e seleção múltipla.',
+      'Teclado: setas, Enter, Espaço, Backspace/Alt+↑ (subir), Delete, Ctrl+A; F5 copia e F6 move para o outro painel (também há botões).',
+      'Copiar favoritos e pastas (subárvore) com tags, anotações e “não verificar”; cópia na mesma pasta é numerada. “Desfazer” em mover e copiar, inclusive restaurando a ordem.',
+      'Seleção ganha “Copiar para…”; a barra de ações fica sempre visível (sem empurrar as linhas).',
+    ],
+    fixed: ['Cancelar um arraste (Esc ou soltar fora) limpa todos os destaques.'],
+  },
+  {
     version: '0.2.0', date: '2026-12-01',
     added: [
       'Sincronização completa com os favoritos do Chrome nos dois sentidos, sem laços: criar, editar, mover e excluir aqui reflete no Chrome e vice-versa.',

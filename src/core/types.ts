@@ -59,3 +59,5 @@ export interface TrashEntry {
   bookmark?: Bookmark;
   tree?: TrashTree;
 }
+
+export type ItemRef = { kind: 'bookmark' | 'folder'; id: string };

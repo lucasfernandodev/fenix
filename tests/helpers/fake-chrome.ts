@@ -41,7 +41,8 @@ export class FakeBookmarks implements BookmarksApi {
     const old = this.nodes.get(n.parentId as string) as NativeNode; const oldIndex = n.index ?? 0;
     const np = this.nodes.get(d.parentId ?? old.id) as NativeNode;
     old.children = old.children!.filter((c) => c.id !== id); this.reindex(old);
-    const at = Math.min(d.index ?? np.children!.length, np.children!.length); np.children!.splice(at, 0, n); this.reindex(np);
+    let want = d.index ?? np.children!.length; if (np === old && d.index !== undefined && want > oldIndex) want -= 1; // como o Chrome real: o índice conta a lista antes da remoção
+    const at = Math.min(want, np.children!.length); np.children!.splice(at, 0, n); this.reindex(np);
     this.onMoved.fire(id, { parentId: np.id, index: at, oldParentId: old.id, oldIndex }); return this.snap(n);
   }
   private drop(id: string) { const n = this.nodes.get(id)!; const p = this.nodes.get(n.parentId as string)!; p.children = p.children!.filter((c) => c.id !== id); this.reindex(p); const rm = (x: NativeNode) => { this.nodes.delete(x.id); x.children?.forEach(rm); }; const info = { parentId: p.id, index: n.index ?? 0, node: this.snap(n) }; rm(n); return info; }

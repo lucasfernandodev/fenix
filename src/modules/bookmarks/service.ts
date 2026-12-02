@@ -21,6 +21,14 @@ export class BookmarkService {
     return b;
   }
   async inFolder(folderId: string): Promise<Bookmark[]> { return (await bookmarksRepo.byIndex('folderId', folderId)).sort((a, b) => a.position - b.position); }
+  /** Busca simples para painéis (por tag e/ou texto em título, endereço, domínio, descrição). A busca completa vem na F3. */
+  async find(filter: { tagId?: string; query?: string; limit?: number }): Promise<Bookmark[]> {
+    const limit = Math.min(Math.max(Number(filter.limit) || 500, 1), 2000);
+    let list = typeof filter.tagId === 'string' ? await bookmarksRepo.byIndex('tags', filter.tagId) : await bookmarksRepo.all();
+    const q = typeof filter.query === 'string' ? filter.query.trim().toLowerCase() : '';
+    if (q) list = list.filter((b) => [b.title, b.url, b.domain, b.description ?? ''].some((x) => x.toLowerCase().includes(q)));
+    return list.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR')).slice(0, limit);
+  }
   count(): Promise<number> { return bookmarksRepo.count(); }
 
   private async folder(id: string): Promise<Folder> {

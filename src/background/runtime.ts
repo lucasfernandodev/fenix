@@ -6,6 +6,7 @@ import { metaRepo } from '@/database/repositories';
 import { SafetyService } from '@/modules/data-safety/service';
 import type { MarkerStore } from '@/modules/data-safety/markers';
 import { SettingsService } from '@/modules/settings/service';
+import { ItemsService, type ItemRef } from '@/modules/items/service';
 import { FolderService } from '@/modules/folders/service';
 import { BookmarkService, type BookmarkInput, type BookmarkPatch } from '@/modules/bookmarks/service';
 import { TagService } from '@/modules/tags/service';
@@ -36,6 +37,7 @@ export class Runtime {
   readonly bookmarks: BookmarkService;
   readonly tags: TagService;
   readonly trash: TrashService;
+  readonly items: ItemsService;
   private booting: Promise<void> | null = null;
 
   constructor(private deps: RuntimeDeps) {
@@ -50,6 +52,7 @@ export class Runtime {
     const ctx = { engine: this.engine, chrome, bus: this.bus, settings: () => this.settings.get(), now };
     this.folders = new FolderService(ctx);
     this.bookmarks = new BookmarkService(ctx);
+    this.items = new ItemsService(ctx);
     this.tags = new TagService(ctx);
     this.trash = new TrashService(ctx);
   }
@@ -118,10 +121,16 @@ export class Runtime {
       get: async (id: string) => { await this.ready(); return this.bookmarks.get(id); },
       inFolder: async (folderId: string) => { await this.ready(); return this.bookmarks.inFolder(String(folderId)); },
       count: async () => { await this.ready(); return this.bookmarks.count(); },
+      find: async (filter: { tagId?: string; query?: string; limit?: number }) => { await this.ready(); return this.bookmarks.find(filter ?? {}); },
       create: async (input: BookmarkInput) => { await this.ready(); return this.bookmarks.create(input); },
       update: async (id: string, patch: BookmarkPatch) => { await this.ready(); return this.bookmarks.update(id, patch); },
       move: async (ids: string[], folderId: string, index?: number) => { await this.ready(); return this.bookmarks.move(ids, folderId, index); },
       delete: async (ids: string[]) => { await this.ready(); return this.bookmarks.delete(ids); },
+    },
+    items: {
+      move: async (items: ItemRef[], folderId: string, index?: number) => { await this.ready(); return this.items.move(items, String(folderId), index); },
+      restore: async (moved: Array<ItemRef & { from: { folderId: string; position: number } }>) => { await this.ready(); return this.items.restore(moved); },
+      copy: async (items: ItemRef[], folderId: string, index?: number) => { await this.ready(); return this.items.copy(items, String(folderId), index); },
     },
     tags: {
       list: async () => { await this.ready(); return this.tags.list(); },

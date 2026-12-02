@@ -11,7 +11,8 @@ export class Repo<T extends object> {
     return tx ? req(tx.objectStore(this.store).getAll()) : withTx([this.store], 'readonly', (t) => req(t.objectStore(this.store).getAll()));
   }
   count(): Promise<number> { return withTx([this.store], 'readonly', (t) => req(t.objectStore(this.store).count())); }
-  byIndex(index: string, value: IDBValidKey): Promise<T[]> {
+  byIndex(index: string, value: IDBValidKey, tx?: IDBTransaction): Promise<T[]> {
+    if (tx) return req(tx.objectStore(this.store).index(index).getAll(value));
     return withTx([this.store], 'readonly', (t) => req(t.objectStore(this.store).index(index).getAll(value)));
   }
   put(tx: IDBTransaction, v: T): Promise<unknown> { return req(tx.objectStore(this.store).put(v)); }
