@@ -87,3 +87,20 @@ Como testar: `chrome://extensions` → modo desenvolvedor → "Carregar sem comp
 - [ ] `/` e Ctrl+K a partir de **todas** as páginas (agora vão para a Homepage).
 - [ ] Antigo link `#/search?q=` abre a Homepage (a consulta `q` ainda é lida pelo campo).
 - [ ] A verificação automática antiga da Busca (`e2e/f3.cjs`) não vale mais para a UI (a página foi removida).
+
+## 0.6.0 — Importar/exportar e backups
+- [ ] **Importar HTML exportado por outros navegadores** (Chrome, Firefox, Edge) de verdade: nomes das pastas de topo em outros idiomas ("Other bookmarks", "Favoritos pessoais"…) e favoritos soltos no topo (vão para "Importados").
+- [ ] Importação **grande** (milhares de favoritos): tempo, memória e se a interface continua responsiva; reconciliação única no final.
+- [ ] **Ordem** dos itens: pastas são criadas antes dos favoritos, então a ordem original misturada (pasta, favorito, pasta…) não é preservada.
+- [ ] Estratégias Mesclar/Atualizar com tags e anotações reais; "Importar para dentro de…" com pastas profundas.
+- [ ] Restaurar um backup **depois de apagar tudo no Chrome** e depois de **reinstalar a extensão** (fluxo real de recuperação).
+- [ ] Backup automático diário: confirmar que aparece sozinho após ~1 dia de uso (alarme do Chrome) e que a poda respeita o limite; manuais nunca somem.
+- [ ] Verificar backup com arquivo **corrompido de verdade** e backup de muitos MB (tempo da soma de verificação).
+- [ ] Importar configurações: impactos (carrosséis substituídos, lixeira desligada), "usar o padrão" para ausentes, reexportar e conferir opções desconhecidas preservadas.
+- [ ] Baixar arquivos com **nomes/acentos** e abrir o HTML exportado em outro navegador.
+- [ ] Backup de segurança "antes de importar" em perfil com muitos dados (custo de tempo).
+
+### Pendências conhecidas da 0.6.0
+- Grupos de sites e sessões ainda não existem (vêm nas fases 7 e 8); o backup já reserva `groups: []`.
+- Desfazer uma importação inteira não existe (use o backup "antes de importar").
+- Importar não filtra por tag nem por URL; só por pasta de topo do arquivo.

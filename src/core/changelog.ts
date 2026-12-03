@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.6.0', date: '2026-12-03',
+    added: [
+      'Configurações › Importar e exportar: backup completo (JSON), favoritos em HTML (Netscape, com tags e anotações do Fenix em comentários) e arquivo de configurações.',
+      'Importação com resumo antes de executar, relatório de erros/avisos, escolha das pastas e do destino, e estratégias para duplicatas (mesma URL na mesma pasta): Ignorar, Mesclar, Atualizar ou Importar tudo. Importar nunca apaga nada.',
+      'Importar configurações valida opção por opção, pede confirmação dos impactos (lixeira, retenção, carrosséis…), preserva opções desconhecidas e não toca em favoritos.',
+      'Configurações › Backups: backup automático diário (padrão ligado, guarda 30), criar agora, verificar integridade, baixar, restaurar e excluir. Importar cria antes um backup de segurança.',
+      'Arquivos exportados pelo Fenix continuam importáveis nas próximas versões: fixtures congeladas por formato nos testes.',
+    ],
+  },
+  {
     version: '0.5.1', date: '2026-12-03',
     improved: [
       'A busca agora é só da Homepage: o item “Busca” saiu do menu (/ e Ctrl+K levam à Homepage e focam o campo).',

@@ -479,3 +479,12 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Carrossel referencia a pasta por caminho de nomes unidos por `' / '` (`core/paths.ts`); renomear/mover a pasta quebra o vínculo e a UI oferece escolher outra.
 - Fundo da Homepage fica em `meta` como data URL (≤1920px JPEG), local ao dispositivo, nunca em backup/exportação.
 - Miniaturas de imagem nos cartões ficam para a F7.
+
+## Decisões tomadas na F5 (0.6.0)
+- Duplicata = mesma URL normalizada **na mesma pasta**; restaurar/importar nunca apaga.
+- Pastas de topo do arquivo mapeiam para as raízes do Chrome por id (`root`), `PERSONAL_TOOLBAR_FOLDER` ou nome (en/pt); sem correspondência vão para "Outros favoritos" (ou para a pasta de destino escolhida). Pastas com o mesmo nome são mescladas.
+- Importação cria tudo no Chrome sob `engine.exclusive`, faz **uma** reconciliação e grava metadados (tags, descrição, anotações, excluded, datas) numa única transação.
+- Backups ficam na store `backups` (DB v3, migração aditiva); automático no máximo 1/dia via rotina periódica; poda só automáticos e "antes de importar"; soma de verificação FNV-1a.
+- Tags do HTML vão por nome; backup referencia por id e importa por nome. Tag de sistema (assets) não é exportada.
+- RPC de backups é plano (`io.listBackups` etc.): o RPC só aceita `ns.fn`.
+- Fixtures congeladas em `tests/fixtures/` (backup-v2, settings-v1, bookmarks-html-v1): nunca editar, só adicionar.

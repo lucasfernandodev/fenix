@@ -1,0 +1,22 @@
+{
+  "format": "fenix-backup",
+  "formatVersion": 2,
+  "extension": { "name": "Fenix", "version": "0.6.0" },
+  "exportedAt": "2026-12-03T12:00:00.000Z",
+  "categories": { "included": ["favoritos", "pastas", "tags", "descrições", "anotações", "configurações", "grupos"], "excluded": ["miniaturas", "lixeira"] },
+  "data": {
+    "folders": [
+      { "id": "f-bar", "name": "Barra de favoritos", "parentId": null, "position": 0, "root": "1", "createdAt": 1700000000000, "updatedAt": 1700000000000 },
+      { "id": "f-docs", "name": "Docs", "parentId": "f-bar", "position": 1, "createdAt": 1700000000000, "updatedAt": 1700000000000 },
+      { "id": "f-other", "name": "Outros favoritos", "parentId": null, "position": 1, "root": "2", "createdAt": 1700000000000, "updatedAt": 1700000000000 }
+    ],
+    "bookmarks": [
+      { "id": "b1", "title": "MDN", "url": "https://developer.mozilla.org/", "folderId": "f-docs", "position": 0, "tags": ["t1"], "description": "Referência web", "notes": "Anotação longa", "createdAt": 1700000000000, "updatedAt": 1700000000000 },
+      { "id": "b2", "title": "Vitest", "url": "https://vitest.dev/guide", "folderId": "f-bar", "position": 0, "tags": [], "excluded": true, "createdAt": 1700000000000, "updatedAt": 1700000000000 },
+      { "id": "b3", "title": "Ruim", "url": "javascript:alert(1)", "folderId": "f-bar", "position": 2, "tags": [], "createdAt": 1700000000000, "updatedAt": 1700000000000 }
+    ],
+    "tags": [ { "id": "t1", "name": "Programação", "color": "#7ee0a8", "createdAt": 1700000000000, "updatedAt": 1700000000000 } ]
+  },
+  "preferences": { "appearance": { "theme": "light" }, "trash": { "retentionDays": 45 } },
+  "groups": []
+}

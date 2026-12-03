@@ -9,6 +9,7 @@ export const STORES: Record<string, StoreSpec> = {
   folders: { keyPath: 'id', indexes: [{ name: 'parentId', keyPath: 'parentId' }, { name: 'chromeFolderId', keyPath: 'chromeFolderId' }] },
   tags: { keyPath: 'id', indexes: [{ name: 'name', keyPath: 'name' }] },
   trash: { keyPath: 'id', indexes: [{ name: 'deletedAt', keyPath: 'deletedAt' }] },
+  backups: { keyPath: 'id', indexes: [{ name: 'createdAt', keyPath: 'createdAt' }] },
   settings: { keyPath: 'key', indexes: [] },
   meta: { keyPath: 'key', indexes: [] },
 };

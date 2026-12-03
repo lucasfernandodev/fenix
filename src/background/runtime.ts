@@ -7,6 +7,7 @@ import { SafetyService } from '@/modules/data-safety/service';
 import type { MarkerStore } from '@/modules/data-safety/markers';
 import { SettingsService } from '@/modules/settings/service';
 import { ItemsService, type ItemRef } from '@/modules/items/service';
+import { IoService, type ImportOptions } from '@/modules/io/service';
 import { HomeService } from '@/modules/home/service';
 import { ChromeTopSitesAdapter } from '@/integrations/chrome-topsites/adapter';
 import { SearchService } from '@/modules/search/service';
@@ -43,6 +44,7 @@ export class Runtime {
   readonly trash: TrashService;
   readonly items: ItemsService;
   readonly search: SearchService;
+  readonly io: IoService;
   readonly home = new HomeService(new ChromeTopSitesAdapter());
   private history: HistoryApi = new ChromeHistoryAdapter();
   private booting: Promise<void> | null = null;
@@ -63,6 +65,7 @@ export class Runtime {
     this.search = new SearchService(this.bus, now);
     this.tags = new TagService(ctx);
     this.trash = new TrashService(ctx);
+    this.io = new IoService({ ctx, settings: this.settings, noteExport: () => this.safety.noteExport() });
   }
 
   /** Eventos do Chrome (registrados de forma síncrona pelo service worker). */
@@ -99,6 +102,7 @@ export class Runtime {
     await this.ready();
     await this.engine.reconcile();
     await this.trash.autoPurge();
+    await this.io.autoBackupIfDue().catch(() => undefined); // um backup falho nunca derruba a rotina
     await this.safety.touch();
   }
 
@@ -185,6 +189,20 @@ export class Runtime {
       restore: async (id: string, targetFolderId?: string) => { await this.ready(); return this.trash.restore(id, targetFolderId); },
       purge: async (ids: string[]) => { await this.ready(); return this.trash.purge(ids); },
       empty: async () => { await this.ready(); return this.trash.empty(); },
+    },
+    io: {
+      exportBackup: async () => { await this.ready(); return this.io.exportBackup(); },
+      exportSettings: async () => { await this.ready(); return this.io.exportSettings(); },
+      exportHtml: async (only?: string[]) => { await this.ready(); return this.io.exportHtml(only); },
+      inspect: async (text: string) => { await this.ready(); return this.io.inspect(text); },
+      importBookmarks: async (text: string, o: ImportOptions) => { await this.ready(); return this.io.importBookmarks(text, o ?? {}); },
+      applySettings: async (text: string, o: ImportOptions) => { await this.ready(); return this.io.applySettings(text, o ?? {}); },
+      listBackups: async () => { await this.ready(); return this.io.backups.list(); },
+      createBackup: async () => { await this.ready(); return this.io.createBackup('manual'); },
+      verifyBackup: async (id: string) => { await this.ready(); return this.io.backups.verify(id); },
+      downloadBackup: async (id: string) => { await this.ready(); await this.safety.noteExport(); return { filename: `fenix-backup-${String(id).slice(0, 8)}.json`, text: await this.io.backups.text(id) }; },
+      restoreBackup: async (id: string, o: ImportOptions) => { await this.ready(); return this.io.restoreBackup(id, o ?? {}); },
+      removeBackup: async (id: string) => { await this.ready(); await this.io.backups.remove(id); this.bus.emit('backup'); },
     },
     data: {
       /** Apaga TUDO. A interface exige digitar APAGAR; a guarda é avisada antes. */

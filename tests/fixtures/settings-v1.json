@@ -1,0 +1,16 @@
+{
+  "format": "fenix-settings",
+  "formatVersion": 1,
+  "extension": { "name": "Fenix", "version": "0.6.0" },
+  "exportedAt": "2026-12-03T12:00:00.000Z",
+  "modules": ["appearance", "trash"],
+  "settings": {
+    "appearance.theme": "light",
+    "appearance.density": "ultra",
+    "trash.retentionDays": 10,
+    "homepage.background": true,
+    "futuro.opcaoNova": 42,
+    "__proto__.x": 1,
+    "carousels.items": [ { "folderPath": "Barra de favoritos / Docs", "layout": "tile", "itemsVisible": 4 } ]
+  }
+}

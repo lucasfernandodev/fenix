@@ -62,3 +62,15 @@ export interface TrashEntry {
 }
 
 export type ItemRef = { kind: 'bookmark' | 'folder'; id: string };
+
+/** Backup automático/manual guardado no banco. `text` é o JSON completo (esquema do backup). */
+export interface BackupRow {
+  id: string;
+  createdAt: number;
+  reason: 'auto' | 'manual' | 'pre-import';
+  counts: { folders: number; bookmarks: number; tags: number };
+  size: number;
+  checksum: string;
+  text: string;
+}
+export type BackupInfo = Omit<BackupRow, 'text'>;

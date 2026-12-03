@@ -1,5 +1,5 @@
 import { req, withTx } from '../db';
-import type { Bookmark, Folder, Tag, TrashEntry } from '@/core/types';
+import type { BackupRow, Bookmark, Folder, Tag, TrashEntry } from '@/core/types';
 
 /** Repositório genérico por store. Componentes nunca chegam aqui: só serviços. */
 export class Repo<T extends object> {
@@ -15,6 +15,14 @@ export class Repo<T extends object> {
     if (tx) return req(tx.objectStore(this.store).index(index).getAll(value));
     return withTx([this.store], 'readonly', (t) => req(t.objectStore(this.store).index(index).getAll(value)));
   }
+  /** Lê todos os registros projetando só o necessário (não carrega campos grandes na memória). */
+  projectAll<R>(fn: (v: T) => R): Promise<R[]> {
+    return withTx([this.store], 'readonly', (t) => new Promise<R[]>((resolve, reject) => {
+      const out: R[] = []; const c = t.objectStore(this.store).openCursor();
+      c.onsuccess = () => { const cur = c.result; if (cur) { out.push(fn(cur.value as T)); cur.continue(); } else resolve(out); };
+      c.onerror = () => reject(c.error);
+    }));
+  }
   put(tx: IDBTransaction, v: T): Promise<unknown> { return req(tx.objectStore(this.store).put(v)); }
   delete(tx: IDBTransaction, id: string): Promise<unknown> { return req(tx.objectStore(this.store).delete(id)); }
   clear(tx: IDBTransaction): Promise<unknown> { return req(tx.objectStore(this.store).clear()); }
@@ -24,6 +32,7 @@ export const bookmarksRepo = new Repo<Bookmark>('bookmarks');
 export const foldersRepo = new Repo<Folder>('folders');
 export const tagsRepo = new Repo<Tag>('tags');
 export const trashRepo = new Repo<TrashEntry>('trash');
+export const backupsRepo = new Repo<BackupRow>('backups');
 
 /** Chave-valor (settings e meta). */
 export class KvRepo {
