@@ -488,3 +488,9 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Tags do HTML vão por nome; backup referencia por id e importa por nome. Tag de sistema (assets) não é exportada.
 - RPC de backups é plano (`io.listBackups` etc.): o RPC só aceita `ns.fn`.
 - Fixtures congeladas em `tests/fixtures/` (backup-v2, settings-v1, bookmarks-html-v1): nunca editar, só adicionar.
+
+## Decisões da 0.6.1
+- Importar = **pasta nova "Importados em AAAA-MM-DD HH:mm"** (padrão); mesclar é opcional, faz backup antes. Estruturas do arquivo ficam dentro da pasta, como no Chrome.
+- Ordem: cada item importado tem `order` (posição entre irmãos); o aplicador percorre pastas e favoritos juntos nessa ordem e cria no Chrome em sequência.
+- Desfazer: registro `lastImport` em `meta` (ids criados, valores anteriores dos alterados, assinatura de todo o estado de favoritos/pastas). Qualquer divergência de assinatura descarta registro + backup "antes de importar". Desfazer usa a Lixeira (reversível).
+- Fixtures e e2e: `e2e/f3.cjs` agora testa a busca pela Homepage.

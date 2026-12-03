@@ -65,7 +65,7 @@ export class Runtime {
     this.search = new SearchService(this.bus, now);
     this.tags = new TagService(ctx);
     this.trash = new TrashService(ctx);
-    this.io = new IoService({ ctx, settings: this.settings, noteExport: () => this.safety.noteExport() });
+    this.io = new IoService({ removeFolder: (id) => this.folders.delete(id), removeBookmarks: (ids) => this.bookmarks.delete(ids), ctx, settings: this.settings, noteExport: () => this.safety.noteExport() });
   }
 
   /** Eventos do Chrome (registrados de forma síncrona pelo service worker). */
@@ -197,6 +197,8 @@ export class Runtime {
       inspect: async (text: string) => { await this.ready(); return this.io.inspect(text); },
       importBookmarks: async (text: string, o: ImportOptions) => { await this.ready(); return this.io.importBookmarks(text, o ?? {}); },
       applySettings: async (text: string, o: ImportOptions) => { await this.ready(); return this.io.applySettings(text, o ?? {}); },
+      lastImport: async () => { await this.ready(); return this.io.lastImport(); },
+      undoImport: async () => { await this.ready(); return this.io.undoImport(); },
       listBackups: async () => { await this.ready(); return this.io.backups.list(); },
       createBackup: async () => { await this.ready(); return this.io.createBackup('manual'); },
       verifyBackup: async (id: string) => { await this.ready(); return this.io.backups.verify(id); },

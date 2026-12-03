@@ -99,7 +99,7 @@ export function SearchView({ hero = false, onActive, renderResults }: { hero?: b
       <div className="searchbar">
         <Icon name="search" size={18} />
         <input ref={inputRef} className="searchbar-input" type="text" role="searchbox" aria-label="Buscar favoritos" autoComplete="off" spellCheck={false} placeholder="Buscar favoritos…  ( :h histórico · :g Google · :d DuckDuckGo )" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
-        {text && <button type="button" className="icon-btn" aria-label="Limpar busca" onClick={() => { setText(''); setCommitted(''); inputRef.current?.focus(); }}><Icon name="x" size={16} /></button>}
+        {text && <button type="button" className="icon-btn" aria-label="Limpar campo" onClick={() => { setText(''); setCommitted(''); inputRef.current?.focus(); }}><Icon name="x" size={16} /></button>}
         <button type="button" className="icon-btn" aria-label="Ajuda da sintaxe de busca" title="Sintaxe da busca" onClick={() => setHelp(true)}><Icon name="help" size={18} /></button>
       </div>
       <div className="search-hint small muted" role="status">

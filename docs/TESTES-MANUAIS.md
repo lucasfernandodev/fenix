@@ -91,7 +91,7 @@ Como testar: `chrome://extensions` → modo desenvolvedor → "Carregar sem comp
 ## 0.6.0 — Importar/exportar e backups
 - [ ] **Importar HTML exportado por outros navegadores** (Chrome, Firefox, Edge) de verdade: nomes das pastas de topo em outros idiomas ("Other bookmarks", "Favoritos pessoais"…) e favoritos soltos no topo (vão para "Importados").
 - [ ] Importação **grande** (milhares de favoritos): tempo, memória e se a interface continua responsiva; reconciliação única no final.
-- [ ] **Ordem** dos itens: pastas são criadas antes dos favoritos, então a ordem original misturada (pasta, favorito, pasta…) não é preservada.
+- ~~Ordem dos itens~~: corrigido na 0.6.1 (ver abaixo).
 - [ ] Estratégias Mesclar/Atualizar com tags e anotações reais; "Importar para dentro de…" com pastas profundas.
 - [ ] Restaurar um backup **depois de apagar tudo no Chrome** e depois de **reinstalar a extensão** (fluxo real de recuperação).
 - [ ] Backup automático diário: confirmar que aparece sozinho após ~1 dia de uso (alarme do Chrome) e que a poda respeita o limite; manuais nunca somem.
@@ -102,5 +102,15 @@ Como testar: `chrome://extensions` → modo desenvolvedor → "Carregar sem comp
 
 ### Pendências conhecidas da 0.6.0
 - Grupos de sites e sessões ainda não existem (vêm nas fases 7 e 8); o backup já reserva `groups: []`.
-- Desfazer uma importação inteira não existe (use o backup "antes de importar").
+- ~~Desfazer importação~~: existe desde a 0.6.1.
 - Importar não filtra por tag nem por URL; só por pasta de topo do arquivo.
+
+## 0.6.1 — Importação em pasta, ordem e desfazer
+- [ ] Importar um HTML **de outro navegador** (Chrome/Firefox/Edge) e comparar com a importação nativa do Chrome: nome e posição da pasta "Importados em …", ordem misturada de pastas e favoritos.
+- [ ] Desfazer logo após importar **milhares** de favoritos (tempo; itens vão para a Lixeira) e depois restaurar da Lixeira.
+- [ ] O desfazer some quando **outro dispositivo sincroniza** mudanças nos favoritos (isso conta como modificação); conferir se não some "sozinho" em uso normal (ex.: só abrir a Homepage, abrir links).
+- [ ] Modo **Mesclar** com Atualizar/Mesclar em dados reais: desfazer restaura título, descrição, anotações e tags; o backup de segurança some junto com o registro.
+- [ ] Importar duas vezes seguidas: a segunda substitui o desfazer da primeira (o backup da primeira é apagado).
+- [ ] Pasta de importação criada dentro de uma **pasta de destino** escolhida e com a **barra de favoritos** como destino.
+- [ ] Data de adição: o Chrome mostra a data da importação (a API não permite definir); o Fenix guarda a data original do arquivo.
+- [ ] A busca na Homepage foi coberta por `e2e/f3.cjs` (readaptado); conferir à mão o visual dos resultados em grade com muitos itens.

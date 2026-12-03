@@ -66,7 +66,7 @@ export function parseBackup(text: string, currentVersion: string): ParsedImport 
   rawFolders.sort((a, b) => folderPos(a) - folderPos(b));
   for (const o of rawFolders) {
     const parent = typeof o.parentId === 'string' && keys.has(o.parentId) ? o.parentId : null;
-    const folder: ImportFolder = { key: o.id as string, parentKey: parent, name: (o.name as string).trim() || 'Sem nome', excluded: o.excluded === true ? true : undefined, createdAt: num(o.createdAt) };
+    const folder: ImportFolder = { key: o.id as string, order: folderPos(o), parentKey: parent, name: (o.name as string).trim() || 'Sem nome', excluded: o.excluded === true ? true : undefined, createdAt: num(o.createdAt) };
     if (parent === null && typeof o.root === 'string' && /^[123]$/.test(o.root)) folder.root = o.root;
     out.folders.push(folder);
   }
@@ -77,7 +77,7 @@ export function parseBackup(text: string, currentVersion: string): ParsedImport 
     const fk = typeof o.folderId === 'string' ? o.folderId : '';
     if (!url || !keys.has(fk)) { report.dropped++; continue; }
     const tags = (Array.isArray(o.tags) ? o.tags : []).flatMap((t) => (typeof t === 'string' && tagName.has(t) ? [tagName.get(t) as string] : []));
-    out.bookmarks.push({ folderKey: fk, title: (str(o.title, 500) ?? '').trim() || url, url, tags: [...new Set(tags)], description: str(o.description, 2000) || undefined, notes: str(o.notes, 20000) || undefined, excluded: o.excluded === true ? true : undefined, createdAt: num(o.createdAt) } satisfies ImportBookmark);
+    out.bookmarks.push({ order: folderPos(o), folderKey: fk, title: (str(o.title, 500) ?? '').trim() || url, url, tags: [...new Set(tags)], description: str(o.description, 2000) || undefined, notes: str(o.notes, 20000) || undefined, excluded: o.excluded === true ? true : undefined, createdAt: num(o.createdAt) } satisfies ImportBookmark);
   }
   if (report.dropped) report.warnings.push(`${report.dropped} registro(s) inválido(s) foram descartados.`);
   out.preferences = root.preferences;

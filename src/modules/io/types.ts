@@ -1,6 +1,7 @@
 /** Formato comum a tudo que se importa (backup JSON e HTML): o aplicador só conhece isto. Dados não confiáveis já saneados. */
-export interface ImportFolder { key: string; parentKey: string | null; name: string; /** id nativo da raiz do Chrome ('1','2','3') quando é uma raiz */ root?: string; toolbar?: boolean; excluded?: boolean; createdAt?: number }
-export interface ImportBookmark { folderKey: string; title: string; url: string; tags: string[]; description?: string; notes?: string; excluded?: boolean; createdAt?: number }
+/** `order`: posição do item entre os irmãos (pastas e favoritos juntos), para respeitar a ordem do arquivo. */
+export interface ImportFolder { key: string; order: number; parentKey: string | null; name: string; /** id nativo da raiz do Chrome ('1','2','3') quando é uma raiz */ root?: string; toolbar?: boolean; excluded?: boolean; createdAt?: number }
+export interface ImportBookmark { order: number; folderKey: string; title: string; url: string; tags: string[]; description?: string; notes?: string; excluded?: boolean; createdAt?: number }
 export interface ImportTag { name: string; color: string; description?: string }
 export interface Report { errors: string[]; warnings: string[]; partial: boolean; dropped: number }
 export interface ParsedImport { kind: 'backup' | 'html'; folders: ImportFolder[]; bookmarks: ImportBookmark[]; tags: ImportTag[]; preferences?: unknown; report: Report }

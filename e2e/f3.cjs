@@ -1,4 +1,4 @@
-// Verificação em Chromium real da F3 (busca, recentes, detalhes/relacionados, :h/:g/:d, atalhos).
+// Verificação em Chromium real da busca (F3), agora no campo da Homepage (0.5.1+): recentes, detalhes/relacionados, :h/:g/:d, atalhos.
 const { chromium } = require('playwright');
 const { execSync } = require('node:child_process');
 const http = require('node:http'), fs = require('node:fs');
@@ -28,35 +28,36 @@ if (GRANT) { const m = JSON.parse(fs.readFileSync('/tmp/fenix-e2e/manifest.json'
   await wait(500);
   // atalho "/" a partir do Gerenciar
   await page.locator('body').click({ position: { x: 5, y: 400 } }); await page.keyboard.press('/'); await wait(500);
-  out.slashGoesToSearch = page.url().includes('#/search'); out.focused = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
-  await page.goto(app + '#/manager'); await wait(500); await page.keyboard.press('Control+k'); await wait(400); out.ctrlK = page.url().includes('#/search');
+  out.slashGoesToHome = !page.url().includes('#/manager'); out.navHasBusca = /Busca/.test(await page.locator('header, nav').first().innerText()); out.focused = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  await page.goto(app + '#/manager'); await wait(500); await page.keyboard.press('Control+k'); await wait(400); out.ctrlK = !page.url().includes('#/manager'); out.ctrlKFocused = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
   const box = page.getByRole('searchbox');
+  await page.goto(app + '#/search'); await wait(600); out.oldRouteHasSearch = await box.count(); out.oldRouteResultsGrid = await page.locator('.results-grid').count();
   out.clearButtons = await page.getByRole('button', { name: 'Limpar busca' }).count();
   // curto: não busca automático
-  await box.fill('re'); await wait(600); out.shortHint = await page.locator('.search-hint').innerText(); out.shortResults = await page.locator('.pane[data-pane=search]').count();
-  await box.press('Enter'); await wait(700); out.enterShort = await page.locator('.pane[data-pane=search] .bm-title').allInnerTexts();
+  await box.fill('re'); await wait(600); out.shortHint = await page.locator('.search-hint').innerText(); out.shortResults = await page.locator('.results-grid').count();
+  await box.press('Enter'); await wait(700); out.enterShort = await page.locator('.results-grid .ccard-title').allInnerTexts();
   // 3+ chars automático; acentos
-  await box.fill('acao'); await wait(900); out.accent = await page.locator('.pane[data-pane=search] .bm-title').allInnerTexts();
-  await box.fill('react'); await wait(900); out.react = await page.locator('.pane[data-pane=search] .bm-title').allInnerTexts();
-  out.count = await page.locator('p[role=status]').first().innerText();
-  await box.fill('tag:programacao pasta:leitura dominio:react.dev'); await wait(900); out.filters = await page.locator('.pane[data-pane=search] .bm-title').allInnerTexts();
+  await box.fill('acao'); await wait(900); out.accent = await page.locator('.results-grid .ccard-title').allInnerTexts();
+  await box.fill('react'); await wait(900); out.react = await page.locator('.results-grid .ccard-title').allInnerTexts();
+  out.count = await page.locator('.results-head [role=status]').first().innerText(); out.resultsHead = await page.locator('.results-head').innerText().then((t) => t.replace(/\n+/g, ' | '));
+  await box.fill('tag:programacao pasta:leitura dominio:react.dev'); await wait(900); out.filters = await page.locator('.results-grid .ccard-title').allInnerTexts();
   await shot('results');
   await box.fill('tag:naoexiste'); await wait(900); out.warning = await page.locator('.search-hint').innerText();
   // clear único
-  await box.fill('vitest'); await wait(900); out.clearButtonsWithText = await page.getByRole('button', { name: 'Limpar busca' }).count();
+  await box.fill('vitest'); await wait(900); out.clearButtonsWithText = await page.getByRole('button', { name: 'Limpar busca' }).count(); out.clearField = await page.getByRole('button', { name: 'Limpar campo' }).count();
   // detalhes + relacionados
   await box.fill('react'); await wait(900);
-  await page.getByRole('button', { name: /^Detalhes de Guia de React Hooks/ }).click(); await wait(600);
+  await page.locator('.results-grid .ccard', { hasText: 'Guia de React Hooks' }).click({ button: 'right' }); await page.getByRole('menuitem', { name: 'Detalhes e relacionados' }).click(); await wait(600);
   out.details = (await page.locator('.details').innerText()).replace(/\n+/g, ' | ');
   out.related = await page.locator('.related-item').allInnerTexts().then((a) => a.map((s) => s.replace(/\n+/g, ' ')));
   await shot('details');
   const modal = await page.locator('.modal').boundingBox(); out.detailsGeo = { x: Math.round(modal.x), w: Math.round(modal.width), h: Math.round(modal.height) };
   await page.getByRole('button', { name: 'Editar', exact: true }).click(); await page.getByLabel('Título').fill('Guia Hooks (editado)'); await page.getByRole('button', { name: 'Salvar' }).click(); await wait(900);
-  out.afterEdit = await page.locator('.pane[data-pane=search] .bm-title').allInnerTexts();
+  out.afterEdit = await page.locator('.results-grid .ccard-title').allInnerTexts();
   out.chromeEdit = await sw.evaluate(async () => (await chrome.bookmarks.search({ title: 'Guia Hooks (editado)' })).length);
   // excluir a partir da busca
-  await page.getByRole('button', { name: /^Excluir Referência/ }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Excluir' }).click(); await wait(900);
-  out.afterDelete = await page.locator('.pane[data-pane=search] .bm-title').allInnerTexts();
+  await page.locator('.results-grid .ccard', { hasText: 'Referência' }).click({ button: 'right' }); await page.getByRole('menuitem', { name: 'Excluir' }).click(); await wait(500); if (await page.getByRole('dialog').count()) await page.getByRole('dialog').getByRole('button', { name: 'Excluir' }).click(); await wait(900); out.deleteToast = await page.locator('.toast').last().innerText().catch(() => null);
+  out.afterDelete = await page.locator('.results-grid .ccard-title').allInnerTexts();
   // recentes
   await box.fill(''); await wait(600); out.recents = await page.locator('.list-row .recent-link').allInnerTexts(); await shot('recent');
   await page.locator('.recent-link', { hasText: 'react' }).first().click(); await wait(800); out.recentClick = await box.inputValue();
@@ -64,7 +65,7 @@ if (GRANT) { const m = JSON.parse(fs.readFileSync('/tmp/fenix-e2e/manifest.json'
   await page.getByRole('button', { name: /Remover “react”/ }).click(); await wait(500); out.afterRemoveRecent = await page.locator('.list-row .recent-link').allInnerTexts();
   await page.getByRole('button', { name: 'Limpar', exact: true }).click(); await wait(500); out.afterClearRecent = await page.locator('.list-row .recent-link').count();
   // :g abre nova aba
-  await box.fill(':g café com leite'); out.gHint = await page.locator('.search-hint').innerText(); out.gLocalPane = await page.locator('.pane[data-pane=search]').count();
+  await box.fill(':g café com leite'); out.gHint = await page.locator('.search-hint').innerText(); out.gLocalPane = await page.locator('.results-grid').count();
   const [np] = await Promise.all([ctx.waitForEvent('page', { timeout: 8000 }).catch(() => null), box.press('Enter')]);
   out.gUrl = np ? np.url() : null; if (np) await np.close().catch(() => undefined);
   await box.fill(':d vitest'); const [np2] = await Promise.all([ctx.waitForEvent('page', { timeout: 8000 }).catch(() => null), box.press('Enter')]); out.dUrl = np2 ? np2.url() : null; if (np2) await np2.close().catch(() => undefined);

@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.6.1', date: '2026-12-03',
+    improved: [
+      'Importar agora cria, por padrão, uma pasta nova “Importados em …” (como o Chrome) e não toca no que você já tem. O modo “Mesclar nas pastas existentes” continua disponível, com as estratégias para duplicatas.',
+      'A ordem do arquivo é respeitada: pastas e favoritos misturados entram na mesma ordem em que estavam.',
+      'Desfazer importação (aviso após importar e cartão em Importar e exportar): vale enquanto você não criar, editar, mover ou excluir nada nos favoritos; depois disso o registro e o backup de segurança são descartados. No modo mesclar, o backup é feito antes e o desfazer restaura o que foi alterado.',
+      'Mesclar/Atualizar não contam como alterados os favoritos que já estavam iguais.',
+      'O botão de limpar do campo de busca passou a se chamar “Limpar campo” (e “Limpar busca” fica no cabeçalho dos resultados).',
+    ],
+  },
+  {
     version: '0.6.0', date: '2026-12-03',
     added: [
       'Configurações › Importar e exportar: backup completo (JSON), favoritos em HTML (Netscape, com tags e anotações do Fenix em comentários) e arquivo de configurações.',

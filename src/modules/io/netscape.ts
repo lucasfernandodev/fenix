@@ -60,7 +60,7 @@ export function parseNetscapeHtml(text: string, currentVersion: string): ParsedI
   if (!/<DL/i.test(text) || !/<(A|H3)\b/i.test(text)) { report.errors.push('O arquivo não parece ser um HTML de favoritos (formato Netscape).'); return out; }
   const stack: Array<string | null> = [null]; let pending: ImportFolder | null = null;
   let last: { kind: 'folder'; f: ImportFolder } | { kind: 'bookmark'; b: ImportBookmark } | null = null;
-  let n = 0; const tagColors = new Map<string, string>(); let inDd = false; let desc = '';
+  let n = 0; let ord = 0; const tagColors = new Map<string, string>(); let inDd = false; let desc = '';
   const flushDd = () => { if (inDd && last?.kind === 'bookmark') { const d = unesc(desc).trim(); if (d) last.b.description = d.slice(0, 2000); } inDd = false; desc = ''; };
   const re = /<!--([\s\S]*?)-->|<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:[^>"']|"[^"]*"|'[^']*')*)>|([^<]+)/g;
   let m: RegExpExecArray | null;
@@ -93,7 +93,7 @@ export function parseNetscapeHtml(text: string, currentVersion: string): ParsedI
       flushDd();
       if (tag === 'H3' && !closing) {
         const { text: name, end } = textUntilClose('h3', re.lastIndex); re.lastIndex = end;
-        const f: ImportFolder = { key: `h${n++}`, parentKey: stack[stack.length - 1], name: name.slice(0, 500) || 'Sem nome', createdAt: dateMs(attr(m[4], 'add_date')), toolbar: /personal_toolbar_folder\s*=\s*["']?true/i.test(m[4]) || undefined };
+        const f: ImportFolder = { key: `h${n++}`, order: ord++, parentKey: stack[stack.length - 1], name: name.slice(0, 500) || 'Sem nome', createdAt: dateMs(attr(m[4], 'add_date')), toolbar: /personal_toolbar_folder\s*=\s*["']?true/i.test(m[4]) || undefined };
         out.folders.push(f); pending = f; last = { kind: 'folder', f };
       } else if (tag === 'DL' && !closing) { stack.push(pending ? pending.key : stack[stack.length - 1]); pending = null; }
       else if (tag === 'DL' && closing) { if (stack.length > 1) stack.pop(); }
@@ -102,10 +102,10 @@ export function parseNetscapeHtml(text: string, currentVersion: string): ParsedI
         const url = sanitizeUrl(attr(m[4], 'href') ?? ''); const fk = stack[stack.length - 1];
         if (!url) { report.dropped++; last = null; continue; }
         if (fk === null) { // favorito solto no topo (sem pasta): vai para uma pasta sintética
-          let loose = out.folders.find((f) => f.key === 'loose'); if (!loose) { loose = { key: 'loose', parentKey: null, name: 'Importados' }; out.folders.push(loose); }
-          const b: ImportBookmark = { folderKey: 'loose', title: title.slice(0, 500) || url, url, tags: [], createdAt: dateMs(attr(m[4], 'add_date')) }; out.bookmarks.push(b); last = { kind: 'bookmark', b }; continue;
+          let loose = out.folders.find((f) => f.key === 'loose'); if (!loose) { loose = { key: 'loose', order: -1, parentKey: null, name: 'Importados' }; out.folders.push(loose); }
+          const b: ImportBookmark = { order: ord++, folderKey: 'loose', title: title.slice(0, 500) || url, url, tags: [], createdAt: dateMs(attr(m[4], 'add_date')) }; out.bookmarks.push(b); last = { kind: 'bookmark', b }; continue;
         }
-        const b: ImportBookmark = { folderKey: fk, title: title.slice(0, 500) || url, url, tags: [], createdAt: dateMs(attr(m[4], 'add_date')) }; out.bookmarks.push(b); last = { kind: 'bookmark', b };
+        const b: ImportBookmark = { order: ord++, folderKey: fk, title: title.slice(0, 500) || url, url, tags: [], createdAt: dateMs(attr(m[4], 'add_date')) }; out.bookmarks.push(b); last = { kind: 'bookmark', b };
       }
     } else if (m[5] !== undefined && inDd) desc += m[5];
   }

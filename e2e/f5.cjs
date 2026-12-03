@@ -32,11 +32,18 @@ execSync('rm -rf /tmp/fenix-e2e /tmp/e2e-dl && cp -r dist /tmp/fenix-e2e && mkdi
   await page.goto(app + '#/settings/io'); await wait(800);
   await page.locator('input[type=file]').setInputFiles(htmlPath); await wait(900); await shot('import-html');
   out.modal = (await page.locator('.modal').innerText()).replace(/\n+/g, ' | ').slice(0, 400);
+  out.modalHasModes = await page.getByRole('radio', { name: /Em uma pasta nova/ }).count();
   await page.getByRole('button', { name: 'Importar', exact: true }).click(); await wait(1800);
-  out.afterHtml = await native();
-  const g2 = (await rpc('bookmarks.find', { query: 'hooks' }))[0]; out.restoredMeta = g2 && { notes: g2.notes, description: g2.description, tags: g2.tags.length };
+  out.afterHtml = await native(); out.lastCard = await page.getByRole('region', { name: 'Última importação' }).innerText().catch(() => null); await shot('last-import');
+  out.undoToast = await page.locator('.toast', { hasText: 'Desfazer' }).count();
+  // desfazer: some a pasta importada; refaz
+  await page.getByRole('button', { name: 'Desfazer importação' }).click(); await wait(1500); out.afterUndo = await native(); out.lastCardGone = await page.getByRole('region', { name: 'Última importação' }).count();
+  await page.locator('input[type=file]').setInputFiles(htmlPath); await wait(900); await page.getByRole('button', { name: 'Importar', exact: true }).click(); await wait(1800); out.afterHtml = await native();
+  const g2 = (await rpc('bookmarks.find', { query: 'hooks' }))[0]; // invalida o desfazer ao editar
+  await rpc('bookmarks.update', g2.id, { notes: 'mudei depois' }); await wait(2200); await page.reload(); await wait(900); out.undoAfterEdit = await page.getByRole('button', { name: 'Desfazer importação' }).count(); out.restoredMeta = g2 && { notes: g2.notes, description: g2.description, tags: g2.tags.length };
   // reimporta o JSON com Ignorar duplicatas: nada novo
   await page.locator('input[type=file]').setInputFiles(jsonPath); await wait(900);
+  await page.getByRole('radio', { name: 'Mesclar nas pastas existentes' }).click(); await shot('merge-mode'); out.modalGeo = await page.evaluate(() => { const m = document.querySelector('.modal').getBoundingClientRect(), f = document.querySelector('.modal-foot').getBoundingClientRect(), b = document.querySelector('.modal-body'); const seg = [...document.querySelectorAll('.modal .seg')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }); return { modal: [Math.round(m.top), Math.round(m.bottom)], foot: [Math.round(f.top), Math.round(f.bottom)], seg, bodyScroll: b ? [b.scrollHeight, b.clientHeight] : null }; }); await page.locator('.modal').getByRole('radio', { name: 'Ignorar duplicatas' }).click();
   await page.getByRole('button', { name: 'Importar', exact: true }).click(); await wait(1800);
   out.afterJsonSkip = (await native()).length; out.toast = await page.locator('.toast').last().innerText().catch(() => '');
   // arquivo ruim

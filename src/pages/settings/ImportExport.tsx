@@ -23,6 +23,7 @@ export function ImportFlow({ text, onDone, onCancel }: { text: string; onDone: (
   const { settings, attempt, toast, rev } = useApp();
   const insp = useAsync<Inspection>(() => api.io.inspect(text), [text]);
   const tree = useAsync(() => api.folders.tree(), [rev.folder]);
+  const [mode, setMode] = useState<'folder' | 'merge'>('folder');
   const [strategy, setStrategy] = useState<Strategy>((settings?.importExport.defaultStrategy as Strategy) ?? 'skip');
   const [off, setOff] = useState<Set<string>>(new Set());
   const [dest, setDest] = useState<{ id: string; name: string } | null>(null);
@@ -46,9 +47,10 @@ export function ImportFlow({ text, onDone, onCancel }: { text: string; onDone: (
         const r = await attempt(() => api.io.applySettings(text, { confirmed: [...confirmed], missing }));
         if (r) { toast(`${plural(r.applied, 'opção aplicada', 'opções aplicadas')}. Favoritos, pastas e tags não foram tocados.`, 'success'); onDone(); }
       } else {
-        const r = await attempt(() => api.io.importBookmarks(text, { strategy, only: off.size ? only : undefined, destFolderId: dest?.id, withPreferences: withPrefs }));
+        const r = await attempt(() => api.io.importBookmarks(text, { mode, strategy, only: off.size ? only : undefined, destFolderId: dest?.id, withPreferences: withPrefs }));
         if (r) {
-          toast(`Importação concluída: ${r.created} novo(s), ${r.skipped} pulado(s), ${r.merged} mesclado(s), ${r.updated} atualizado(s); ${plural(r.foldersCreated, 'pasta criada', 'pastas criadas')}.`, 'success');
+          toast(`Importação concluída: ${r.created} novo(s), ${r.skipped} pulado(s), ${r.merged} mesclado(s), ${r.updated} atualizado(s).`, 'success',
+            r.undoable ? { label: 'Desfazer', run: () => { void attempt(() => api.io.undoImport()).then((u) => { if (u) toast('Importação desfeita.', 'success'); }); } } : undefined);
           onDone();
         }
       }
@@ -63,13 +65,14 @@ export function ImportFlow({ text, onDone, onCancel }: { text: string; onDone: (
         {d.counts && !blocked && <p>{plural(d.counts.bookmarks, 'favorito', 'favoritos')}, {plural(d.counts.folders, 'pasta', 'pastas')} e {plural(d.counts.tags, 'tag', 'tags')} no arquivo. Nada será apagado.</p>}
         {!blocked && d.kind !== 'settings' && (
           <>
-            <Field label="Se o favorito já existir (mesma URL na mesma pasta)" hint={STRATEGY_HELP[strategy]}>{() => <Segmented<Strategy> label="Estratégia" value={strategy} onChange={setStrategy} options={STRATEGY_OPTIONS} />}</Field>
+            <Field label="Como importar" hint={mode === 'folder' ? 'Como o Chrome faz: tudo entra numa pasta nova “Importados em …”, sem tocar no que você já tem. Para desfazer, basta apagá-la (ou usar Desfazer).' : 'Entra nas pastas que já existem (as de mesmo nome são mescladas). O Fenix faz um backup antes e guarda o que mudou para você poder desfazer.'}>{() => <Segmented<'folder' | 'merge'> label="Modo" value={mode} onChange={setMode} options={[{ value: 'folder', label: 'Em uma pasta nova (recomendado)' }, { value: 'merge', label: 'Mesclar nas pastas existentes' }]} />}</Field>
+            {mode === 'merge' && <Field label="Se o favorito já existir (mesma URL na mesma pasta)" hint={STRATEGY_HELP[strategy]}>{() => <Segmented<Strategy> label="Estratégia" value={strategy} onChange={setStrategy} options={STRATEGY_OPTIONS} />}</Field>}
             {tops.length > 1 && (
               <fieldset className="stack"><legend className="small muted">Pastas a importar</legend>
                 {tops.map((t) => <label key={t.key} className="row"><input type="checkbox" checked={!off.has(t.key)} onChange={(e) => setOff((o) => { const n = new Set(o); if (e.target.checked) n.delete(t.key); else n.add(t.key); return n; })} /> {t.name} <span className="badge">{t.bookmarks}</span></label>)}
               </fieldset>
             )}
-            <div className="row"><span className="grow small">{dest ? <>Destino: <strong>{dest.name}</strong></> : 'Destino: pastas de origem (barra, outros favoritos…).'}</span>
+            <div className="row"><span className="grow small">{dest ? <>Destino: <strong>{dest.name}</strong></> : mode === 'folder' ? 'Destino: dentro de “Outros favoritos”.' : 'Destino: pastas de origem (barra, outros favoritos…).'}</span>
               <Button size="sm" onClick={() => setPicking(true)}>Escolher pasta de destino…</Button>{dest && <Button size="sm" variant="ghost" onClick={() => setDest(null)}>Usar origem</Button>}</div>
             {d.hasPreferences && <label className="row"><input type="checkbox" checked={withPrefs} onChange={(e) => setWithPrefs(e.target.checked)} /> Importar também as configurações do backup <span className="muted small">(as de impacto são aplicadas junto)</span></label>}
           </>
@@ -91,7 +94,8 @@ export function ImportFlow({ text, onDone, onCancel }: { text: string; onDone: (
 }
 
 export function ImportExport() {
-  const { settings, updateSettings, attempt } = useApp();
+  const { settings, updateSettings, attempt, toast, rev } = useApp();
+  const last = useAsync(() => api.io.lastImport(), [rev.bookmark, rev.folder, rev.backup]);
   const [text, setText] = useState<string | null>(null);
   if (!settings) return null;
   const save = async (fn: () => Promise<{ filename: string; text: string }>, mime: string) => { const r = await attempt(fn); if (r) downloadText(r.filename, r.text, mime); };
@@ -111,6 +115,14 @@ export function ImportExport() {
         <div className="row"><label className="btn">Escolher arquivo…<input type="file" accept=".json,.html,.htm,application/json,text/html" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label></div>
         <Field label="Estratégia padrão para duplicatas" hint={STRATEGY_HELP[settings.importExport.defaultStrategy as Strategy]}>{() => <Segmented<Strategy> label="Estratégia padrão" value={settings.importExport.defaultStrategy as Strategy} onChange={(v) => void updateSettings({ importExport: { defaultStrategy: v } })} options={STRATEGY_OPTIONS} />}</Field>
       </div>
+      {last.data && (
+        <div className="card stack" role="region" aria-label="Última importação">
+          <h3>Última importação</h3>
+          <p className="small">{new Date(last.data.at).toLocaleString('pt-BR')} — {last.data.mode === 'folder' ? `pasta “${last.data.folderName}”` : 'mesclada nas pastas existentes'}: {plural(last.data.created, 'favorito novo', 'favoritos novos')}{last.data.updated ? `, ${plural(last.data.updated, 'alterado', 'alterados')}` : ''}.</p>
+          <p className="muted small">O desfazer vale enquanto você não criar, editar, mover ou excluir nada nos favoritos{last.data.backupId ? '; o backup de segurança dessa importação some junto' : ''}.</p>
+          <div><Button variant="danger" onClick={() => void attempt(() => api.io.undoImport()).then((u) => { if (u) toast('Importação desfeita.', 'success'); })}>Desfazer importação</Button></div>
+        </div>
+      )}
       {text !== null && <ImportFlow text={text} onCancel={() => setText(null)} onDone={() => setText(null)} />}
     </div>
   );
