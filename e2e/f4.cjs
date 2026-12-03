@@ -62,21 +62,31 @@ if (TOP) { const m = JSON.parse(fs.readFileSync('/tmp/fenix-e2e/manifest.json', 
   await page.locator('.car').nth(1).locator('.car-grip').dragTo(page.locator('.car').first().locator('.car-head')); await wait(900);
   out.reordered = await page.locator('.car .car-title').allInnerTexts();
   // ocultar / mostrar
-  await page.getByRole('button', { name: /Opções do carrossel Leitura/ }).click(); await page.getByRole('menuitem', { name: 'Opções da pasta' }).click(); await page.getByRole('menuitem', { name: 'Ocultar carrossel' }).click(); await wait(600);
+  await page.getByRole('button', { name: /Opções do carrossel Leitura/ }).click(); out.topLevelHideRemove = await page.getByRole('menuitem', { name: /carrossel$/ }).allInnerTexts(); await page.getByRole('menuitem', { name: 'Ocultar carrossel' }).click(); await wait(600);
   out.hiddenShowsBtn = await page.locator('.car[data-hidden] button', { hasText: 'Mostrar' }).count();
   await page.locator('.car[data-hidden] button', { hasText: 'Mostrar' }).click(); await wait(500);
   // seleção + barra flutuante
   await page.locator('.ccard-check input').first().check(); await wait(300); out.selbar = await page.locator('.selbar--float').innerText();
   await shot('selected'); await page.getByRole('button', { name: 'Limpar' }).click();
+  // sem "Busca" no menu; tile com títulos longos não estoura
+  out.nav = await page.locator('.nav-btn').allInnerTexts();
+  await sw.evaluate(async () => { const r = await chrome.bookmarks.search({ title: 'Ler 1' }); await chrome.bookmarks.create({ parentId: r[0].parentId, title: 'Um título extremamente comprido que precisa quebrar em várias linhas dentro do cartão lado a lado', url: 'https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.com/' }); });
+  await wait(700);
+  await page.getByRole('button', { name: /Opções do carrossel Leitura/ }).click(); await page.getByRole('menuitem', { name: 'Aparência' }).isVisible(); await page.getByRole('menuitemradio', { name: 'Lado a lado' }).click(); await wait(600); await page.keyboard.press('Escape');
+  out.tile = await page.locator('.car[data-layout=tile] .ccard:not(.ccard--folder)').evaluateAll((els) => els.map((e) => { const c = e.getBoundingClientRect(), m = e.querySelector('.ccard-main'); const t = e.querySelector('.ccard-title').getBoundingClientRect(); return { w: Math.round(c.width), h: Math.round(c.height), titleInside: t.left >= c.left - 1 && t.right <= c.right + 1, overflowX: m.scrollWidth > m.clientWidth + 1 }; }));
+  await shot('tile');
+  await page.getByRole('button', { name: /Opções do carrossel Leitura/ }).click(); await page.getByRole('menuitemradio', { name: 'Confortável' }).click(); await wait(500); await page.keyboard.press('Escape');
+  out.cardH = await page.locator('.car').first().locator('.ccard:not(.ccard--folder)').first().evaluate((e) => Math.round(e.getBoundingClientRect().height));
   // pesquisa sobe e esconde o resto
   await page.getByRole('searchbox').fill('dev'); await wait(1000);
   const sb2 = await page.locator('.search-view--hero .searchbar').boundingBox();
-  out.searching = { yPx: Math.round(sb2.y), carouselsHidden: (await page.locator('.car').count()) === 0, results: await page.locator('.bm-title').count() };
+  out.searching = { yPx: Math.round(sb2.y), carouselsHidden: (await page.locator('.car').count()) === 0, results: await page.locator('.results-grid .ccard').count(), head: await page.locator('.results-head').innerText().then((t) => t.replace(/\n/g, ' | ')) };
   await shot('searching'); await page.getByRole('searchbox').fill(''); await wait(700);
   out.afterClear = await page.locator('.car').count();
   // opacidade / desfoque via configurações
-  await rpc('settings.update', { homepage: { searchOpacity: 40, searchBlur: 12 } }); await page.reload(); await wait(1200);
+  await rpc('settings.update', { homepage: { searchOpacity: 40, searchBlur: 12, carouselOpacity: 60, carouselBlur: 8 } }); await page.reload(); await wait(1200);
   out.searchStyle = await page.locator('.search-view--hero .searchbar').evaluate((e) => ({ bd: getComputedStyle(e).backdropFilter, bg: getComputedStyle(e).backgroundColor }));
+  out.carStyle = await page.locator('.car').first().evaluate((e) => ({ bd: getComputedStyle(e).backdropFilter, bg: getComputedStyle(e).backgroundColor }));
   out.iconInside = await page.locator('.search-view--hero .searchbar svg').first().evaluate((e) => { const r = e.getBoundingClientRect(), p = e.closest('.searchbar').getBoundingClientRect(); return r.left >= p.left && r.right <= p.right; });
   // fundo: png 1x1 grande o suficiente
   const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 40; c.height = 40; const x = c.getContext('2d'); x.fillStyle = '#e22'; x.fillRect(0, 0, 40, 40); return c.toDataURL('image/png'); });

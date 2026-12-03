@@ -115,6 +115,13 @@ function HomepageSettings() {
         <NumberField label="Itens visíveis (0 = automático)" value={settings.carousels.defaultVisible} min={0} max={12} onCommit={(v) => void updateSettings({ carousels: { defaultVisible: v } })} />
       </div>
       <div className="card stack">
+        <h3>Fundo dos carrosséis</h3>
+        <p className="muted small">Opacidade 0% remove o fundo (só os cartões aparecem sobre a imagem da Homepage).</p>
+        <Slider label="Opacidade" value={h.carouselOpacity} min={0} max={100} unit="%" onChange={(v) => void updateSettings({ homepage: { carouselOpacity: v } })} />
+        <Slider label="Desfoque" value={h.carouselBlur} min={0} max={24} unit="px" onChange={(v) => void updateSettings({ homepage: { carouselBlur: v } })} />
+        <div><Button size="sm" onClick={() => void updateSettings({ homepage: { carouselOpacity: 0, carouselBlur: 0 } })}>Restaurar padrão</Button></div>
+      </div>
+      <div className="card stack">
         <h3>Prioridade de domínios</h3>
         <p className="muted small">Usada ao ordenar carrosséis por “Prioridade do domínio”.</p>
         <div className="row"><Input aria-label="Domínio" placeholder="github.com" value={domain} onChange={(e) => setDomain(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addDomain('high'); }} /><Button size="sm" onClick={() => addDomain('medium')}>Média</Button><Button size="sm" variant="primary" onClick={() => addDomain('high')}>Alta</Button></div>

@@ -14,7 +14,7 @@ import type { FolderNode } from '@/core/types';
 import { plural } from '@/core/i18n';
 import type { Bookmark } from '@/core/types';
 import type { CarouselConfig, CarouselView } from '@/modules/home/service';
-import { Carousel, type CardActions } from './Carousel';
+import { BookmarkCard, Carousel, type CardActions } from './Carousel';
 import { TopSites } from './TopSites';
 
 const namesOf = (t: FolderNode[], id: string): string[] => pathTo(t, id).map((n) => n.name);
@@ -73,9 +73,13 @@ export function HomePage() {
 
   return (
     <div className="home" data-searching={searching || undefined}
-      style={{ ['--search-opacity' as string]: h.searchOpacity / 100, ['--search-blur' as string]: `${h.searchBlur}px` } as React.CSSProperties}>
+      style={{ ['--search-opacity' as string]: h.searchOpacity / 100, ['--car-opacity' as string]: h.carouselOpacity / 100, ['--car-blur' as string]: `${h.carouselBlur}px`, ['--search-blur' as string]: `${h.searchBlur}px` } as React.CSSProperties}>
       {h.background && bg.data && <div className="home-bg" aria-hidden="true" style={{ backgroundImage: `url(${bg.data})`, opacity: h.backgroundOpacity / 100 }} />}
-      <div className="home-search"><SearchView hero onActive={setSearching} /></div>
+      <div className="home-search"><SearchView hero onActive={setSearching} renderResults={(found) => (
+        <div className="results-grid">
+          {found.map((b) => <BookmarkCard key={b.id} b={b} layout="result" source="search" sourceFolderId={b.folderId} subtitle={`${b.domain} · ${namesOf(tree.data ?? [], b.folderId).join(' / ')}`} tags={tagList} selected={selected.has(b.id)} anySelected={selected.size > 0} actions={actions} openInBackground={settings.general.openInBackground} domainRank={settings.priorities.domains[b.domain]} />)}
+        </div>
+      )} /></div>
       {!searching && (
         <div className="home-body">
           {h.topSites && <TopSites />}

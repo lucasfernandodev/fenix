@@ -17,9 +17,12 @@ export interface CardActions {
 const LAYOUTS: Array<[Cfg['layout'], string]> = [['comfortable', 'Confortável'], ['compact', 'Compacto'], ['tile', 'Lado a lado']];
 const SORTS: Array<[Cfg['sort'], string]> = [['default', 'Ordem do Chrome'], ['recent', 'Mais recentes'], ['oldest', 'Mais antigos'], ['alpha', 'A–Z'], ['priority', 'Prioridade do domínio']];
 
-function Card({ b, view, tags, selected, anySelected, actions, openInBackground, domainRank }: { b: Bookmark; view: CarouselView; tags: Tag[]; selected: boolean; anySelected: boolean; actions: CardActions; openInBackground: boolean; domainRank?: 'high' | 'medium' }) {
+export type CardLayout = Cfg['layout'] | 'result';
+/** Cartão de favorito: usado nos carrosséis e nos resultados da pesquisa da Homepage. */
+export function BookmarkCard({ b, layout, source, sourceFolderId, subtitle, tags, selected, anySelected, actions, openInBackground, domainRank }: {
+  b: Bookmark; layout: CardLayout; source: string; sourceFolderId: string; subtitle?: string; tags: Tag[]; selected: boolean; anySelected: boolean; actions: CardActions; openInBackground: boolean; domainRank?: 'high' | 'medium';
+}) {
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
-  const folder = view.folder!;
   const myTags = b.tags.map((id) => tags.find((t) => t.id === id)).filter((t): t is Tag => !!t);
   const groups: MenuGroup[] = [
     { items: [
@@ -37,17 +40,18 @@ function Card({ b, view, tags, selected, anySelected, actions, openInBackground,
     if (anySelected && !e.ctrlKey && !e.metaKey && !e.shiftKey) { actions.select(b.id, !selected); return; }
     if (e.ctrlKey || e.metaKey) openUrl(b.url, openInBackground); else if (e.shiftKey) openUrl(b.url, true); else window.location.assign(b.url); // clique simples: na própria aba
   };
+  const fav = layout === 'tile' || layout === 'comfortable' ? 32 : 24;
   return (
-    <div className="ccard" data-selected={selected || undefined} role="group" aria-label={b.title} draggable
-      onDragStart={(e) => startDrag(e, { items: [{ kind: 'bookmark', id: b.id }], source: `carousel:${view.index}`, sourceFolderId: folder.id }, b.title)} onDragEnd={endDrag}
+    <div className="ccard" data-layout={layout} data-selected={selected || undefined} role="group" aria-label={b.title} draggable
+      onDragStart={(e) => startDrag(e, { items: [{ kind: 'bookmark', id: b.id }], source, sourceFolderId }, b.title)} onDragEnd={endDrag}
       onContextMenu={(e) => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY }); }}
       onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openUrl(b.url, true); } }}>
       <button type="button" className="ccard-main" onClick={click} title={`${b.title}\n${b.url}`}>
-        <img className="fav ccard-fav" src={faviconUrl(b.url, 64)} alt="" width={view.config.layout === 'tile' ? 32 : 24} height={view.config.layout === 'tile' ? 32 : 24} loading="lazy" />
+        <img className="fav ccard-fav" src={faviconUrl(b.url, 64)} alt="" width={fav} height={fav} loading="lazy" />
         <span className="ccard-text">
           <span className="ccard-title">{b.title || b.url}</span>
-          <span className="ccard-domain">{b.domain}{domainRank && <span className="badge ccard-flag" title={domainRank === 'high' ? 'Prioridade alta' : 'Prioridade média'}>{domainRank === 'high' ? '★★' : '★'}</span>}{b.excluded && <span className="badge ccard-flag" title="Não verificar automaticamente">ignorado</span>}</span>
-          {view.config.layout === 'comfortable' && myTags.length > 0 && <span className="ccard-tags">{myTags.slice(0, 3).map((t) => <span key={t.id} className="tagchip tagchip--static" style={{ ['--tag' as string]: t.color }}>{t.name}</span>)}{myTags.length > 3 && <span className="small muted">+{myTags.length - 3}</span>}</span>}
+          <span className="ccard-domain">{subtitle ?? b.domain}{domainRank && <span className="badge ccard-flag" title={domainRank === 'high' ? 'Prioridade alta' : 'Prioridade média'}>{domainRank === 'high' ? '★★' : '★'}</span>}{b.excluded && <span className="badge ccard-flag" title="Não verificar automaticamente">ignorado</span>}</span>
+          {layout === 'comfortable' && myTags.length > 0 && <span className="ccard-tags">{myTags.slice(0, 3).map((t) => <span key={t.id} className="tagchip tagchip--static" style={{ ['--tag' as string]: t.color }}>{t.name}</span>)}{myTags.length > 3 && <span className="small muted">+{myTags.length - 3}</span>}</span>}
         </span>
       </button>
       <label className="ccard-check" title="Selecionar"><input type="checkbox" aria-label={`Selecionar ${b.title}`} checked={selected} onChange={(e) => actions.select(b.id, e.target.checked)} /></label>
@@ -76,9 +80,11 @@ export function Carousel({ view, tags, selected, actions, openInBackground, prio
       { label: 'Opções da pasta', children: [
         { label: 'Alterar pasta…', onSelect: onChangeFolder },
         ...(folder ? [{ label: 'Abrir no Gerenciar', onSelect: () => navigate(`/manager?folder=${encodeURIComponent(folder.id)}`) }] : []),
-        { label: c.hidden ? 'Mostrar carrossel' : 'Ocultar carrossel', onSelect: () => onConfig({ hidden: !c.hidden }) },
-        { label: 'Remover carrossel', danger: true, onSelect: onRemove },
       ] },
+    ] },
+    { items: [
+      { label: c.hidden ? 'Mostrar carrossel' : 'Ocultar carrossel', onSelect: () => onConfig({ hidden: !c.hidden }) },
+      { label: 'Remover carrossel', danger: true, onSelect: onRemove },
     ] },
   ];
   const accepts = !!folder && !!drag && drag.source !== `carousel:${view.index}`;
@@ -112,13 +118,13 @@ export function Carousel({ view, tags, selected, actions, openInBackground, prio
         : !view.items.length ? <div className="car-empty"><p className="muted">Pasta vazia. Arraste favoritos para cá ou use “+ Favorito”.</p></div>
         : (
           <div className="car-wrap">
-            <button type="button" className="car-arrow car-arrow--l" aria-label="Rolar para a esquerda" onClick={() => scroll(-1)}><Icon name="back" size={16} /></button>
+            <button type="button" className="car-arrow car-arrow--l" aria-label="Rolar para a esquerda" onClick={() => scroll(-1)}><Icon name="chevronRight" size={16} /></button>
             <div ref={track} className="car-track" style={style}>
               {view.items.map((it) => it.kind === 'folder'
                 ? <button key={it.folder.id} type="button" className="ccard ccard--folder" onClick={() => navigate(`/manager?folder=${encodeURIComponent(it.folder.id)}`)} title={`Abrir ${it.folder.name} no Gerenciar`}>
                     <span className="ccard-main"><Icon name="folder" size={c.layout === 'tile' ? 32 : 24} /><span className="ccard-text"><span className="ccard-title">{it.folder.name}</span><span className="ccard-domain">{plural(it.total, 'favorito', 'favoritos')}</span></span></span>
                   </button>
-                : <Card key={it.bookmark.id} b={it.bookmark} view={view} tags={tags} selected={selected.has(it.bookmark.id)} anySelected={selected.size > 0} actions={actions} openInBackground={openInBackground} domainRank={priorities[it.bookmark.domain]} />)}
+                : <BookmarkCard key={it.bookmark.id} b={it.bookmark} layout={c.layout} source={`carousel:${view.index}`} sourceFolderId={folder.id} tags={tags} selected={selected.has(it.bookmark.id)} anySelected={selected.size > 0} actions={actions} openInBackground={openInBackground} domainRank={priorities[it.bookmark.domain]} />)}
             </div>
             <button type="button" className="car-arrow car-arrow--r" aria-label="Rolar para a direita" onClick={() => scroll(1)}><Icon name="chevronRight" size={16} /></button>
           </div>

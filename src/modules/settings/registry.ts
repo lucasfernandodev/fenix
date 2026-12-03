@@ -98,6 +98,7 @@ export const OPTIONS: readonly OptionDef[] = [
   bool('homepage.topSites', true),
   list('homepage.hiddenTopSites', 200, isHttpUrl),
   int('homepage.backgroundOpacity', 35, 5, 100), int('homepage.searchOpacity', 100, 10, 100), int('homepage.searchBlur', 0, 0, 24),
+  int('homepage.carouselOpacity', 0, 0, 100), int('homepage.carouselBlur', 0, 0, 24),
   { key: 'homepage.background', type: 'bool', default: false, since: '0.1.0', local: true },
   { key: 'homepage.backgroundVersion', type: 'int', default: 0, min: 0, max: 1_000_000, since: '0.1.0', local: true },
   { key: 'priorities.domains', type: 'custom', default: {}, clean: cleanPriorities, since: '0.1.0' },
@@ -184,7 +185,7 @@ export interface Settings {
   sync: { onNativeDelete: 'remove' | 'keep'; reconcileMinutes: number };
   duplicates: { ignoreProtocol: boolean; ignoreWww: boolean; ignoreHash: boolean; ignoreTrackingParams: boolean };
   importExport: { defaultStrategy: 'all' | 'skip' | 'update' | 'merge' };
-  homepage: { topSites: boolean; hiddenTopSites: string[]; backgroundOpacity: number; searchOpacity: number; searchBlur: number; background: boolean; backgroundVersion: number };
+  homepage: { topSites: boolean; hiddenTopSites: string[]; backgroundOpacity: number; searchOpacity: number; searchBlur: number; carouselOpacity: number; carouselBlur: number; background: boolean; backgroundVersion: number };
   priorities: { domains: Record<string, 'medium' | 'high'> };
   related: { criteria: Array<'domain' | 'sharedTags'> };
   trash: { enabled: boolean; autoPurge: boolean; retentionDays: number };

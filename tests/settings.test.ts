@@ -50,4 +50,11 @@ describe('registro de opções', () => {
     expect(s.appearance.density).toBe('comfortable');
     expect(({} as Record<string, unknown>).x).toBeUndefined();
   });
+  it('fundo dos carrosséis: padrão 0 (sem fundo) e limites 0–100 / 0–24', () => {
+    expect(DEFAULT_SETTINGS.homepage.carouselOpacity).toBe(0); expect(DEFAULT_SETTINGS.homepage.carouselBlur).toBe(0);
+    const s = sanitizeSettings({ homepage: { carouselOpacity: 500, carouselBlur: -4 } });
+    expect(s.homepage.carouselOpacity).toBe(0); expect(s.homepage.carouselBlur).toBe(0); // fora do limite volta ao padrão
+    expect(sanitizeSettings({ homepage: { carouselOpacity: 60, carouselBlur: 12 } }).homepage).toMatchObject({ carouselOpacity: 60, carouselBlur: 12 });
+    expect(sanitizeSettings({ homepage: { carouselOpacity: 'x', carouselBlur: 99 } }).homepage).toMatchObject({ carouselOpacity: 0, carouselBlur: 0 });
+  });
 });

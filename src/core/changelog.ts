@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.5.1', date: '2026-12-03',
+    improved: [
+      'A busca agora é só da Homepage: o item “Busca” saiu do menu (/ e Ctrl+K levam à Homepage e focam o campo).',
+      'Resultados da pesquisa em grade de cartões (favicon, título, domínio · pasta), com as mesmas ações dos carrosséis.',
+      'Cartões dos carrosséis mais altos e centralizados; o layout “lado a lado” quebra o texto em linhas e não estoura mais o cartão.',
+      '“Ocultar” e “Remover carrossel” saíram de “Opções da pasta” e ficam no menu principal.',
+    ],
+    added: ['Configurações › Homepage › Fundo dos carrosséis: opacidade (0% = sem fundo, padrão) e desfoque, com restaurar padrão.'],
+  },
+  {
     version: '0.5.0', date: '2026-12-02',
     added: [
       'Homepage: campo de pesquisa central (a busca agora vive aqui; a página Busca e os atalhos / e Ctrl+K continuam), que sobe e esconde o resto ao pesquisar. Opacidade e desfoque configuráveis, com “Restaurar padrão”.',

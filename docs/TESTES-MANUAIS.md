@@ -79,3 +79,11 @@ Como testar: `chrome://extensions` → modo desenvolvedor → "Carregar sem comp
 ### Pendências conhecidas da 0.5.0
 - Miniaturas de imagem nos cartões (opção `thumbs`) ficam para a F7.
 - "Detalhes" no aviso de mover continua pendente (ver 0.3.0).
+
+## 0.5.1 — Ajustes da Homepage
+- [ ] Fundo dos carrosséis (opacidade/desfoque) sobre **imagem de fundo real** clara e escura; padrão 0% = sem fundo.
+- [ ] Resultados em grade com **muitos resultados** (centenas) e títulos/pastas longos; ações do cartão (editar, mover, excluir, detalhes) a partir da pesquisa.
+- [ ] Layout "lado a lado" com títulos reais longos, tags e emoji; carrosséis de pasta (cartões de subpasta) em cada layout.
+- [ ] `/` e Ctrl+K a partir de **todas** as páginas (agora vão para a Homepage).
+- [ ] Antigo link `#/search?q=` abre a Homepage (a consulta `q` ainda é lida pelo campo).
+- [ ] A verificação automática antiga da Busca (`e2e/f3.cjs`) não vale mais para a UI (a página foi removida).

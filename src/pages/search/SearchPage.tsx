@@ -39,7 +39,7 @@ function readyToSearch(q: ParsedQuery): boolean {
 }
 
 /** Campo de busca + resultados. `hero`: versão da Homepage (campo central, sem título); `onActive` avisa quando há texto (a Homepage esconde o resto). */
-export function SearchView({ hero = false, onActive }: { hero?: boolean; onActive?: (active: boolean) => void }) {
+export function SearchView({ hero = false, onActive, renderResults }: { hero?: boolean; onActive?: (active: boolean) => void; renderResults?: (items: import('@/core/types').Bookmark[]) => React.ReactNode }) {
   const route = useRoute();
   const { settings, rev, attempt, toast } = useApp();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -141,19 +141,23 @@ export function SearchView({ hero = false, onActive }: { hero?: boolean; onActiv
         </div>
       )}
 
-      {committed && !cparsed.prefix && (
+      {committed && !cparsed.prefix && (renderResults ? (
+        <div className="results">
+          <div className="results-head"><h2 className="results-title">Resultados</h2><span className="grow" />
+            <span className="small muted" role="status">{local.data ? `${plural(local.data.total, 'favorito', 'favoritos')}${local.data.truncated ? ` (mostrando ${local.data.items.length}; refine a busca ou aumente o limite em Configurações › Busca)` : ''}` : ' '}</span>
+            <Button size="sm" variant="ghost" onClick={() => { setText(''); setCommitted(''); inputRef.current?.focus(); }}>Limpar busca</Button></div>
+          {local.data && !local.data.items.length ? <EmptyState icon="search" title="Nada encontrado">Tente outros termos ou veja a sintaxe em “?”.</EmptyState> : local.data ? renderResults(local.data.items) : null}
+        </div>
+      ) : (
         <>
           <p className="small muted" role="status">{local.data ? `${plural(local.data.total, 'resultado', 'resultados')}${local.data.truncated ? ` (mostrando ${local.data.items.length}; refine a busca ou aumente o limite em Configurações › Busca)` : ''}` : ' '}</p>
           <div className="card pane-card pane-card--search">
             <Pane id="search" bare state={paneState} onState={() => undefined} tree={tree.data ?? []} tags={tags.data ?? []} view="list" dual={false} active onActivate={() => undefined} />
           </div>
         </>
-      )}
+      ))}
       {help && <SyntaxHelp onClose={() => setHelp(false)} />}
     </div>
   );
 }
 
-export function SearchPage() {
-  return <section><div className="page-head"><h1>Busca</h1></div><SearchView /></section>;
-}
