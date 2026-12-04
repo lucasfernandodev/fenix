@@ -21,6 +21,10 @@ import { deleteDatabase } from '@/database/db';
 import { ChecksService } from '@/modules/checks/service';
 import type { Criterion, GroupSort, CompareMode } from '@/modules/checks/duplicates';
 import { browserFetcher, hasHostAccess } from '@/integrations/http/fetcher';
+import { browserEncoder, type Encoder } from '@/integrations/image/encode';
+import { browserCapturer, type Capturer } from '@/integrations/image/capture';
+import { ThumbService, type ManualSpec, type Redo, type ThumbMode } from '@/modules/thumbs/service';
+import { GroupService } from '@/modules/groups/service';
 import type { Fetcher } from '@/modules/checks/links';
 
 export interface RuntimeDeps {
@@ -35,6 +39,8 @@ export interface RuntimeDeps {
   /** Requisições de verificação de links (testes injetam um falso). */
   fetcher?: Fetcher;
   hasHostAccess?: () => Promise<boolean>;
+  encoder?: Encoder;
+  capturer?: Capturer;
 }
 
 export type RpcResult = { ok: true; value: unknown } | { ok: false; error: SerializedError };
@@ -53,6 +59,8 @@ export class Runtime {
   readonly search: SearchService;
   readonly io: IoService;
   readonly checks: ChecksService;
+  readonly thumbs: ThumbService;
+  readonly groups: GroupService;
   readonly home = new HomeService(new ChromeTopSitesAdapter());
   private history: HistoryApi = new ChromeHistoryAdapter();
   private booting: Promise<void> | null = null;
@@ -74,6 +82,8 @@ export class Runtime {
     this.tags = new TagService(ctx);
     this.trash = new TrashService(ctx);
     this.checks = new ChecksService({ ctx, hasHostAccess: deps.hasHostAccess ?? hasHostAccess, fetcher: deps.fetcher ?? browserFetcher, removeBookmarks: (ids) => this.bookmarks.delete(ids), updateBookmark: (id, p) => this.bookmarks.update(id, p) });
+    this.thumbs = new ThumbService({ ctx, fetcher: deps.fetcher ?? browserFetcher, encoder: deps.encoder ?? browserEncoder, capturer: deps.capturer ?? browserCapturer, hasHostAccess: deps.hasHostAccess ?? hasHostAccess });
+    this.groups = new GroupService(ctx);
     this.io = new IoService({ removeFolder: (id) => this.folders.delete(id), removeBookmarks: (ids) => this.bookmarks.delete(ids), ctx, settings: this.settings, noteExport: () => this.safety.noteExport() });
   }
 
@@ -214,6 +224,26 @@ export class Runtime {
       downloadBackup: async (id: string) => { await this.ready(); await this.safety.noteExport(); return { filename: `fenix-backup-${String(id).slice(0, 8)}.json`, text: await this.io.backups.text(id) }; },
       restoreBackup: async (id: string, o: ImportOptions) => { await this.ready(); return this.io.restoreBackup(id, o ?? {}); },
       removeBackup: async (id: string) => { await this.ready(); await this.io.backups.remove(id); this.bus.emit('backup'); },
+    },
+    thumbs: {
+      images: async (urls: string[]) => { await this.ready(); return this.thumbs.images(urls.map(String).slice(0, 500)); },
+      status: async (urls: string[]) => { await this.ready(); return this.thumbs.status(urls.map(String).slice(0, 500)); },
+      usage: async () => { await this.ready(); return this.thumbs.usage(); },
+      jobStatus: async () => { await this.ready(); return this.thumbs.jobStatus(); },
+      start: async (o: { urls?: string[]; folderId?: string; subfolders?: boolean; mode: ThumbMode; redo: Redo }) => { await this.ready(); return this.thumbs.start(o); },
+      cancel: async () => { await this.ready(); this.thumbs.cancel(); },
+      setManual: async (url: string, spec: ManualSpec) => { await this.ready(); return this.thumbs.setManual(String(url), spec); },
+      remove: async (scope: Parameters<ThumbService['remove']>[0]) => { await this.ready(); return this.thumbs.remove(scope); },
+      lastResponse: async (url: string) => { await this.ready(); return this.thumbs.lastResponse(String(url)); },
+    },
+    groups: {
+      list: async () => { await this.ready(); return this.groups.list(); },
+      create: async (name: string, color: string) => { await this.ready(); return this.groups.create(name, color); },
+      update: async (id: string, patch: { name?: string; color?: string }) => { await this.ready(); return this.groups.update(id, patch); },
+      duplicate: async (id: string) => { await this.ready(); return this.groups.duplicate(id); },
+      remove: async (id: string) => { await this.ready(); return this.groups.remove(id); },
+      addItems: async (id: string, items: Array<{ url: string; title?: string }>) => { await this.ready(); return this.groups.addItems(id, items); },
+      removeItems: async (id: string, itemIds: string[]) => { await this.ready(); return this.groups.removeItems(id, itemIds); },
     },
     checks: {
       duplicates: async (criterion: Criterion, sort?: GroupSort, threshold?: number) => { await this.ready(); return this.checks.duplicates(criterion, sort, threshold); },

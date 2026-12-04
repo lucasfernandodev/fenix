@@ -507,3 +507,11 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Constantes (sem opção nova): concorrência, tempo limite, limite de 800 favoritos/domínio no critério "semelhante".
 - Sessões salvas → F8.
 
+## Decisões da F7 (0.8.0)
+- Stores novos (DB_VERSION 4): `thumbRefs` (leve, sem blob), `thumbBlobs` (ArrayBuffer WebP) e `groups`. Chave da miniatura = URL normalizada fixa (`DEFAULT_NORMALIZE`), compartilhada por favoritos e itens de grupo. A UI recebe data URLs em lotes (`thumbs.images`), nunca toca o banco.
+- `ThumbService`: perfis de requisição A (cabeçalhos de navegador) e B (simples); `isBotChallenge` → próximo perfil; `no-cors` não serve (resposta opaca não é legível). 404/410 em todos os perfis: a página não existe, então o modo automático NÃO tira foto dela.
+- Automático = og; se não der `ok` e a página existe, cai na captura (e vice-versa não). Ícone de reserva = `fallback` (conta como falha, refeito em “falhas”). Imagem `ok` nunca é trocada por `fallback`/`failed`; captura `ok` não é trocada por og em lote.
+- Captura sempre 1 por vez (trava), janela temporária 1024×768, `captureDelayMs` configurável. `maxMB` poda as mais antigas até 90% do limite.
+- Permissão `<all_urls>` pedida no clique; o serviço recusa iniciar sem ela. Rede local só com `thumbnails.allowPrivateHosts`; excluídos (`isExcluded`) pulados no lote por pasta; domínios em `excludedDomains` pulados sempre.
+- Grupos: store próprio, itens por URL (sem depender de favoritos), dedupe pela URL normalizada; sem lixeira (confirmação ao excluir). Fora de backup/exportação nesta versão. Monitoramento de abas e “Atualizar link no grupo” → F8.
+

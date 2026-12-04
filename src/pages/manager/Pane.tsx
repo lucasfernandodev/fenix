@@ -1,3 +1,4 @@
+import { useThumbs } from '@/ui-core/thumbs';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
@@ -197,6 +198,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   const fav = (e: Entry) => e.kind === 'folder' ? <Icon name="folder" size={thumbs() ? 28 : 16} /> : <img className="fav" src={faviconUrl(e.bm.url, thumbs() ? 64 : 32)} alt="" width={thumbs() ? 32 : 16} height={thumbs() ? 32 : 16} loading="lazy" />;
   function thumbs() { return view === 'thumbs'; }
   const tagMap = new Map(tags.map((t) => [t.id, t]));
+  const thumbMap = useThumbs(view === 'thumbs' ? entries.flatMap((e) => (e.kind === 'bookmark' ? [e.bm.url] : [])) : [], view === 'thumbs');
 
   const renderEntry = (e: Entry) => {
     const k = keyOf(e); const on = sel.has(k); const h = hint && hint.key === k && hint.zone !== 'pane' && hint.zone !== 'tab' ? hint : null;
@@ -216,7 +218,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
       return (
         <div key={k} role="option" className="card-item" {...common}>
           <div className="card-item-top">{check}{actions}</div>
-          <div className="card-item-img">{fav(e)}</div>
+          <div className="card-item-img">{e.kind === 'bookmark' && thumbMap[e.bm.url] ? <img className="card-item-thumb" src={thumbMap[e.bm.url]} alt="" loading="lazy" /> : fav(e)}</div>
           <div className="card-item-title truncate">{titleOf(e)}{(e.kind === 'folder' ? e.node.excluded : e.bm.excluded) && <span className="badge" style={{ marginLeft: 6 }}>ignorado</span>}</div>
           <div className="bm-url truncate">{e.kind === 'folder' ? plural(e.node.totalCount, 'favorito', 'favoritos') : e.bm.domain}</div>
         </div>

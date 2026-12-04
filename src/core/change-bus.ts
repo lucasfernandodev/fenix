@@ -1,4 +1,4 @@
-export type Entity = 'bookmark' | 'folder' | 'tag' | 'thumb' | 'settings' | 'trash' | 'backup' | 'meta';
+export type Entity = 'bookmark' | 'folder' | 'tag' | 'thumb' | 'group' | 'settings' | 'trash' | 'backup' | 'meta';
 type Listener = (entities: Entity[]) => void;
 
 /** Barramento de mudanças: serviços emitem, a interface refaz consultas só das entidades afetadas. */

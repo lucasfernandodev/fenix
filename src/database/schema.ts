@@ -10,6 +10,9 @@ export const STORES: Record<string, StoreSpec> = {
   tags: { keyPath: 'id', indexes: [{ name: 'name', keyPath: 'name' }] },
   trash: { keyPath: 'id', indexes: [{ name: 'deletedAt', keyPath: 'deletedAt' }] },
   backups: { keyPath: 'id', indexes: [{ name: 'createdAt', keyPath: 'createdAt' }] },
+  thumbRefs: { keyPath: 'key', indexes: [] },
+  thumbBlobs: { keyPath: 'key', indexes: [] },
+  groups: { keyPath: 'id', indexes: [] },
   settings: { keyPath: 'key', indexes: [] },
   meta: { keyPath: 'key', indexes: [] },
 };

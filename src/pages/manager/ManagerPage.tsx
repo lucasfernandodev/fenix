@@ -1,3 +1,4 @@
+import { ThumbsJobButton } from '@/components/ThumbsJob';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
@@ -100,7 +101,10 @@ export function ManagerPage() {
     <section>
       <div className="page-head page-head--row">
         <h1>Gerenciar</h1>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        {mode === 'thumbs' && <ThumbsJobButton target={{ folderId: selId }} />}
         <Segmented<ViewMode> label="Modo de exibição" value={mode} onChange={setMode} options={[{ value: 'list', label: 'Lista' }, { value: 'thumbs', label: 'Miniaturas' }, { value: 'reorganize', label: 'Reorganizar' }]} />
+        </div>
       </div>
       {mode !== 'reorganize' && (
         <div className="split">

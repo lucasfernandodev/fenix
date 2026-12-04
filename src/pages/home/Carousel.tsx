@@ -1,3 +1,4 @@
+import { useThumbs } from '@/ui-core/thumbs';
 import { useRef, useState } from 'react';
 import { Button, Icon, MenuButton, MenuPopup, type MenuGroup } from '@/components/ui';
 import { dragging, endDrag, startDrag, useDragging, wantsCopy } from '@/ui-core/dnd';
@@ -19,8 +20,8 @@ const SORTS: Array<[Cfg['sort'], string]> = [['default', 'Ordem do Chrome'], ['r
 
 export type CardLayout = Cfg['layout'] | 'result';
 /** Cartão de favorito: usado nos carrosséis e nos resultados da pesquisa da Homepage. */
-export function BookmarkCard({ b, layout, source, sourceFolderId, subtitle, tags, selected, anySelected, actions, openInBackground, domainRank }: {
-  b: Bookmark; layout: CardLayout; source: string; sourceFolderId: string; subtitle?: string; tags: Tag[]; selected: boolean; anySelected: boolean; actions: CardActions; openInBackground: boolean; domainRank?: 'high' | 'medium';
+export function BookmarkCard({ thumb, b, layout, source, sourceFolderId, subtitle, tags, selected, anySelected, actions, openInBackground, domainRank }: {
+  thumb?: string; b: Bookmark; layout: CardLayout; source: string; sourceFolderId: string; subtitle?: string; tags: Tag[]; selected: boolean; anySelected: boolean; actions: CardActions; openInBackground: boolean; domainRank?: 'high' | 'medium';
 }) {
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
   const myTags = b.tags.map((id) => tags.find((t) => t.id === id)).filter((t): t is Tag => !!t);
@@ -47,6 +48,7 @@ export function BookmarkCard({ b, layout, source, sourceFolderId, subtitle, tags
       onContextMenu={(e) => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY }); }}
       onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openUrl(b.url, true); } }}>
       <button type="button" className="ccard-main" onClick={click} title={`${b.title}\n${b.url}`}>
+        {thumb && <img className="ccard-thumb" src={thumb} alt="" loading="lazy" />}
         <img className="fav ccard-fav" src={faviconUrl(b.url, 64)} alt="" width={fav} height={fav} loading="lazy" />
         <span className="ccard-text">
           <span className="ccard-title">{b.title || b.url}</span>
@@ -70,12 +72,14 @@ export function Carousel({ view, tags, selected, actions, openInBackground, prio
   const track = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
   const { config: c, folder } = view;
+  const thumbMap = useThumbs(view.items.flatMap((it) => (it.kind === 'bookmark' ? [it.bookmark.url] : [])), c.thumbs);
   const title = folder?.name ?? c.folderPath;
   const scroll = (dir: 1 | -1) => track.current?.scrollBy({ left: dir * (track.current.clientWidth * 0.85), behavior: 'smooth' });
   const groups: MenuGroup[] = [
     { items: [{ label: 'Aparência', open: true, children: LAYOUTS.map(([v, l]) => ({ label: l, checked: c.layout === v, onSelect: () => onConfig({ layout: v }) })) }] },
     { items: [
       { label: 'Quantidade visível', children: Array.from({ length: 13 }, (_, n) => ({ label: n === 0 ? 'Automática' : String(n), checked: c.itemsVisible === n, onSelect: () => onConfig({ itemsVisible: n }) })) },
+      { label: 'Miniaturas nos cartões', checked: c.thumbs, onSelect: () => onConfig({ thumbs: !c.thumbs }) },
       { label: 'Ordenar', children: SORTS.map(([v, l]) => ({ label: l, checked: c.sort === v, onSelect: () => onConfig({ sort: v }) })) },
       { label: 'Opções da pasta', children: [
         { label: 'Alterar pasta…', onSelect: onChangeFolder },
@@ -124,7 +128,7 @@ export function Carousel({ view, tags, selected, actions, openInBackground, prio
                 ? <button key={it.folder.id} type="button" className="ccard ccard--folder" onClick={() => navigate(`/manager?folder=${encodeURIComponent(it.folder.id)}`)} title={`Abrir ${it.folder.name} no Gerenciar`}>
                     <span className="ccard-main"><Icon name="folder" size={c.layout === 'tile' ? 32 : 24} /><span className="ccard-text"><span className="ccard-title">{it.folder.name}</span><span className="ccard-domain">{plural(it.total, 'favorito', 'favoritos')}</span></span></span>
                   </button>
-                : <BookmarkCard key={it.bookmark.id} b={it.bookmark} layout={c.layout} source={`carousel:${view.index}`} sourceFolderId={folder.id} tags={tags} selected={selected.has(it.bookmark.id)} anySelected={selected.size > 0} actions={actions} openInBackground={openInBackground} domainRank={priorities[it.bookmark.domain]} />)}
+                : <BookmarkCard key={it.bookmark.id} thumb={c.thumbs ? thumbMap[it.bookmark.url] : undefined} b={it.bookmark} layout={c.layout} source={`carousel:${view.index}`} sourceFolderId={folder.id} tags={tags} selected={selected.has(it.bookmark.id)} anySelected={selected.size > 0} actions={actions} openInBackground={openInBackground} domainRank={priorities[it.bookmark.domain]} />)}
             </div>
             <button type="button" className="car-arrow car-arrow--r" aria-label="Rolar para a direita" onClick={() => scroll(1)}><Icon name="chevronRight" size={16} /></button>
           </div>

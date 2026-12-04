@@ -5,7 +5,7 @@ import { api, subscribe } from './client';
 
 export interface ToastItem { id: number; text: string; kind: 'info' | 'success' | 'error'; action?: { label: string; run: () => void } }
 export type Rev = Record<Entity, number>;
-const ZERO: Rev = { bookmark: 0, folder: 0, tag: 0, thumb: 0, settings: 0, trash: 0, backup: 0, meta: 0 };
+const ZERO: Rev = { bookmark: 0, folder: 0, tag: 0, thumb: 0, group: 0, settings: 0, trash: 0, backup: 0, meta: 0 };
 
 interface Ctx {
   settings: Settings | null;

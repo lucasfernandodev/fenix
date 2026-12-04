@@ -1,3 +1,4 @@
+import { ThumbnailSettings } from './Thumbnails';
 import { useEffect, useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
@@ -15,7 +16,7 @@ import { APP_VERSION } from '@/core/constants';
 
 export const SETTINGS_NAV: NavGroup[] = [
   { id: 'general', label: 'Geral', items: [{ id: 'general', label: 'Geral' }] },
-  { id: 'look', label: 'Aparência e layout', items: [{ id: 'appearance', label: 'Aparência' }, { id: 'homepage', label: 'Homepage' }, { id: 'manager', label: 'Gerenciar' }] },
+  { id: 'look', label: 'Aparência e layout', items: [{ id: 'appearance', label: 'Aparência' }, { id: 'homepage', label: 'Homepage' }, { id: 'manager', label: 'Gerenciar' }, { id: 'thumbnails', label: 'Miniaturas' }] },
   { id: 'find', label: 'Busca e organização', items: [{ id: 'search', label: 'Busca' }] },
   { id: 'data', label: 'Dados e proteção', items: [{ id: 'safety', label: 'Dados e segurança' }, { id: 'io', label: 'Importar e exportar' }, { id: 'backups', label: 'Backups' }, { id: 'sync', label: 'Sincronização' }, { id: 'trash', label: 'Lixeira' }] },
   { id: 'about', label: 'Sobre', items: [{ id: 'news', label: 'Novidades' }] },
@@ -264,7 +265,7 @@ function News() {
   );
 }
 
-const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, homepage: HomepageSettings, manager: ManagerSettings, search: SearchSettings, safety: Safety, io: ImportExport, backups: Backups, sync: Sync, trash: TrashSettings, news: News };
+const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, homepage: HomepageSettings, manager: ManagerSettings, search: SearchSettings, safety: Safety, io: ImportExport, backups: Backups, sync: Sync, trash: TrashSettings, news: News, thumbnails: ThumbnailSettings };
 
 export function SettingsPage() {
   const route = useRoute();

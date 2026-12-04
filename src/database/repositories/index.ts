@@ -1,5 +1,5 @@
 import { req, withTx } from '../db';
-import type { BackupRow, Bookmark, Folder, Tag, TrashEntry } from '@/core/types';
+import type { BackupRow, Bookmark, Folder, Group, Tag, ThumbBlob, ThumbRef, TrashEntry } from '@/core/types';
 
 /** Repositório genérico por store. Componentes nunca chegam aqui: só serviços. */
 export class Repo<T extends object> {
@@ -32,6 +32,9 @@ export const bookmarksRepo = new Repo<Bookmark>('bookmarks');
 export const foldersRepo = new Repo<Folder>('folders');
 export const tagsRepo = new Repo<Tag>('tags');
 export const trashRepo = new Repo<TrashEntry>('trash');
+export const thumbRefsRepo = new Repo<ThumbRef>('thumbRefs');
+export const thumbBlobsRepo = new Repo<ThumbBlob>('thumbBlobs');
+export const groupsRepo = new Repo<Group>('groups');
 export const backupsRepo = new Repo<BackupRow>('backups');
 
 /** Chave-valor (settings e meta). */

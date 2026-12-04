@@ -25,3 +25,20 @@ export function requestHostAccess(): Promise<boolean> {
 export async function hasHostAccess(): Promise<boolean> {
   try { return await chrome.permissions.contains({ origins: ['<all_urls>'] }); } catch { return false; }
 }
+
+/** Permissão `tabs` (para ler as abas abertas). Chamar DIRETO de um clique, antes de qualquer await. */
+export function requestTabsPermission(): Promise<boolean> {
+  try { return chrome.permissions.request({ permissions: ['tabs'] }); } catch { return Promise.resolve(false); }
+}
+export async function hasTabsPermission(): Promise<boolean> {
+  try { return await chrome.permissions.contains({ permissions: ['tabs'] }); } catch { return false; }
+}
+/** Abas http(s) abertas em todas as janelas (precisa da permissão `tabs`). */
+export async function listOpenTabs(): Promise<Array<{ url: string; title: string; favIconUrl?: string }>> {
+  const tabs = await chrome.tabs.query({});
+  return tabs.filter((t) => t.url && /^https?:/i.test(t.url)).map((t) => ({ url: t.url as string, title: t.title ?? t.url ?? '', favIconUrl: t.favIconUrl }));
+}
+/** Abre vários endereços em novas abas da janela atual. */
+export async function openMany(urls: string[]): Promise<void> {
+  for (const [i, url] of urls.entries()) await chrome.tabs.create({ url, active: i === 0 });
+}

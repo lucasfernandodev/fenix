@@ -2,6 +2,17 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.8.0', date: '2026-12-04',
+    added: [
+      'Miniaturas: og:image (e twitter:image, image_src, ícones maiores primeiro), miniatura oficial de vídeos do YouTube e captura real da página (janela temporária). Imagens WebP pequenas, só no navegador, reaproveitadas entre favoritos e itens de grupo de mesma URL.',
+      'Vários perfis de requisição com detecção de desafio anti-robô; ícone de reserva conta como falha (com motivo) e nunca substitui uma imagem boa; captura feita não é trocada por og. “Ver resposta” da última tentativa em Configurações › Miniaturas.',
+      'Gerenciar › Miniaturas: mostra as imagens e tem “Baixar miniaturas” da pasta (vira “Cancelar miniaturas (feitas/total)”), com só og:image, capturar a tela, refazer falhas ou refazer todas. Formulário de favorito: seção Miniatura (Automática, Captura, Link da imagem, Nenhuma/Remover).',
+      'Carrosséis da Homepage: opção “Miniaturas nos cartões”.',
+      'Configurações › Miniaturas: tamanho, qualidade, simultâneos, espera da captura, limite de armazenamento (descarta as mais antigas), domínios sem miniatura, rede local; remover só ícone e falhas, por domínio ou todas.',
+      'Grupos de sites: criar, editar (nome e cor), duplicar, excluir; colagem de miniaturas; adicionar abas abertas (permissão tabs pedida por clique) ou favoritos, com os já presentes travados; abrir todos ou selecionados; baixar miniaturas do grupo.',
+    ],
+  },
+  {
     version: '0.7.0', date: '2026-12-04',
     added: [
       'Verificações (menu lateral): Duplicatas, Entre duas pastas, Verificar links quebrados e Classificador de arquivos.',

@@ -9,7 +9,7 @@ export interface LinkResult {
   /** Tentativas feitas, na ordem; a última é a que deu o resultado. */
   attempts: Attempt[]; note?: string; checkedAt: number; ignored?: boolean;
 }
-export interface FetchInit { method: 'HEAD' | 'GET'; mode: 'cors' | 'no-cors'; signal: AbortSignal }
+export interface FetchInit { method: 'HEAD' | 'GET'; mode: 'cors' | 'no-cors'; signal: AbortSignal; headers?: Record<string, string> }
 export type Fetcher = (url: string, init: FetchInit) => Promise<Response>;
 export interface CheckOptions { timeoutMs: number; allowPrivate: boolean }
 

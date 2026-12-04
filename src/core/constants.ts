@@ -1,7 +1,7 @@
 export const APP_NAME = 'Fenix';
-export const APP_VERSION = '0.7.0';
+export const APP_VERSION = '0.8.0';
 export const DB_NAME = 'fenix';
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 export const MESSAGE_TAG = '__fenix';
 export const MARKER_KEY = 'fenix-init-marker';
 export const APP_PAGE = 'app.html';

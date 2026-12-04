@@ -74,3 +74,10 @@ export interface BackupRow {
   text: string;
 }
 export type BackupInfo = Omit<BackupRow, 'text'>;
+
+export type ThumbSource = 'og' | 'capture' | 'manual' | 'youtube';
+/** Referência leve (sem o blob). `key` = URL normalizada, compartilhada entre favoritos e itens de grupo. */
+export interface ThumbRef { key: string; status: 'ok' | 'fallback' | 'failed'; source?: ThumbSource; sourceUrl?: string; reason?: string; bytes: number; width?: number; height?: number; createdAt: number; attempts: string[] }
+export interface ThumbBlob { key: string; data: ArrayBuffer; mime: string }
+export interface GroupItem { id: string; url: string; title: string; addedAt: number }
+export interface Group { id: string; name: string; color: string; items: GroupItem[]; createdAt: number; updatedAt: number }

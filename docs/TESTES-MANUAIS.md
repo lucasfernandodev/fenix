@@ -129,3 +129,17 @@ Verificado em Chromium real (`e2e/f6.cjs`, servidor HTTP local com 200/404/500/3
 - [ ] Teclado/leitor de tela nas telas novas (clique-direito da pasta tem equivalente só pelo menu de contexto do teclado).
 - [ ] Sessões salvas ficaram para a F8 (precisam da permissão `tabs`).
 
+## 0.8.0 — Miniaturas e Grupos (F7)
+Verificado em Chromium real (`e2e/f7.cjs`: servidor local com og:image, só ícone, página para captura, 403 de desafio e 404; `<all_urls>` e `tabs` fixos na CÓPIA de teste do manifest) e em testes automatizados.
+**NÃO verificado — fazer à mão:**
+- [ ] **Prompts reais de permissão** (`<all_urls>` ao baixar miniaturas; `tabs` ao adicionar abas a um grupo): conceder, negar e revogar depois.
+- [ ] **Sites reais:** og:image de sites grandes, Cloudflare/AWS WAF de verdade (a captura pode fotografar a própria tela de desafio), páginas que exigem login, imagens WebP/AVIF/SVG, miniatura do YouTube.
+- [ ] **Captura:** abre uma janela temporária visível (a janela aparece por ~2 s); conferir em monitor com escala diferente, com vários monitores e com o Chrome minimizado/em outro desktop.
+- [ ] **Volume:** milhares de miniaturas (tempo, memória do service worker, limite `maxMB` descartando as mais antigas); o download NÃO retoma sozinho se o worker for encerrado.
+- [ ] Miniaturas ficam só neste navegador: não entram em backup/exportação e não sincronizam.
+- [ ] Grupos **não entram** no backup nem na exportação (ficam no banco local; restaurar backup não os apaga nem os recupera). Entram numa fase futura.
+- [ ] Grupos: abas abertas a partir de um grupo **não são monitoradas** e não há “Atualizar link no grupo …” no menu de contexto (F8).
+- [ ] Abrir um grupo grande (dezenas de abas) e a ordem das abas; abrir só os selecionados.
+- [ ] Teclado/leitor de tela nas telas de Grupos e no seletor de miniatura do formulário.
+- [ ] Captura de páginas com rolagem infinita/anúncios: só a parte visível (1024×768) é fotografada.
+
