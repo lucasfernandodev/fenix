@@ -2,6 +2,17 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.7.0', date: '2026-12-04',
+    added: [
+      'Verificações (menu lateral): Duplicatas, Entre duas pastas, Verificar links quebrados e Classificador de arquivos.',
+      'Duplicatas por URL idêntica, normalizada (protocolo, www, #, rastreamento — conforme Configurações), mesmo domínio ou URL semelhante (com %). Manter um e excluir os demais, mesclar metadados (nada é descartado: descrições diferentes viram anotação), mover, comparar lado a lado, ordenar grupos. Exclusões vão para a lixeira, com Desfazer.',
+      'Entre duas pastas: só em A, só em B ou nas duas; equivalentes, idênticos ou mesma página; subpastas opcionais; copiar/mover para a outra pasta, excluir repetidos, copiar URLs e exportar CSV. “Comparar com outra pasta…” no clique-direito da pasta.',
+      'Verificador de links sem cookies: HEAD → GET → nova tentativa → no-cors → https, registrando qual tentativa deu o resultado. Estados: funcionando, redirecionado, quebrado, erro do servidor, inacessível e “bloqueou a verificação” (403/429/Cloudflare/AWS WAF não contam como quebrado). Filtros, Detalhes, menu de contexto, reverificar, usar URL final, ignorar e excluir.',
+      'Favoritos/pastas “não verificar automaticamente”, assets e endereços da rede local nunca geram requisição (“Pular excluídos” pode ser desligado por execução). Pede a permissão de acesso a sites só ao verificar.',
+      'Classificador: sugere arquivos (imagem, PDF, vídeo…) por extensão e Content-Type, adiciona o marcador de sistema “assets”, “Não é asset” e “Não verificar automaticamente” em lote.',
+    ],
+  },
+  {
     version: '0.6.1', date: '2026-12-03',
     improved: [
       'Importar agora cria, por padrão, uma pasta nova “Importados em …” (como o Chrome) e não toca no que você já tem. O modo “Mesclar nas pastas existentes” continua disponível, com as estratégias para duplicatas.',

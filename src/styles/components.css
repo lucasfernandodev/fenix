@@ -293,3 +293,23 @@ code, kbd { font-family: var(--font-mono, monospace); font-size: .9em; backgroun
 .home[data-searching] .search-view--hero .searchbar, .home[data-searching] .search-view--hero .search-hint { max-width: 720px; margin-inline: auto; }
 .car-arrow--l svg, .car-arrow--r svg { display: block; }
 .car-arrow--l { transform: translateY(-50%) scaleX(-1); }
+
+/* Verificações */
+.chk-h2 { margin: 0; font-size: var(--fs-lg); }
+.chk-group { border-bottom: 1px solid var(--border); }
+.chk-group:last-child { border-bottom: 0; }
+.chk-group-head { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; padding: 8px 14px; background: var(--surface-2); }
+.chk-line { min-width: 0; overflow-wrap: anywhere; }
+.chk-title { font-weight: 600; overflow-wrap: anywhere; }
+.chk-url, .chk-meta { overflow-wrap: anywhere; }
+.chk-pair { display: flex; align-items: flex-end; gap: var(--sp-3); flex-wrap: wrap; }
+.chk-side { display: grid; gap: var(--sp-3); }
+.chk-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: var(--fs-sm); }
+.chk-dl dt { color: var(--text-muted); } .chk-dl dd { margin: 0; } .chk-dl dd.wrap { overflow-wrap: anywhere; }
+.chk-side .chk-dl { grid-template-columns: minmax(0, 1fr); } .chk-side .chk-dl dt { margin-top: 6px; }
+.chk-bar { height: 6px; border-radius: 3px; background: var(--surface-3); margin-top: 6px; overflow: hidden; } .chk-bar > div { height: 100%; background: var(--accent); transition: width .2s; }
+.chip { border: 1px solid var(--border-strong); background: transparent; color: var(--text-muted); border-radius: var(--radius-pill); padding: 2px 10px; font-size: var(--fs-sm); }
+.chip[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
+.badge--broken, .badge--server, .badge--unreachable { background: color-mix(in srgb, var(--danger) 20%, transparent); color: var(--danger); }
+.badge--blocked { background: color-mix(in srgb, #d9a400 20%, transparent); }
+.badge--ok { background: color-mix(in srgb, var(--success) 20%, transparent); }

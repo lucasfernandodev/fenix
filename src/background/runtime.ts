@@ -18,6 +18,10 @@ import { TagService } from '@/modules/tags/service';
 import { TrashService } from '@/modules/trash/service';
 import { SyncEngine, type NativeEventKind } from '@/modules/sync/engine';
 import { deleteDatabase } from '@/database/db';
+import { ChecksService } from '@/modules/checks/service';
+import type { Criterion, GroupSort, CompareMode } from '@/modules/checks/duplicates';
+import { browserFetcher, hasHostAccess } from '@/integrations/http/fetcher';
+import type { Fetcher } from '@/modules/checks/links';
 
 export interface RuntimeDeps {
   bookmarks: BookmarksApi;
@@ -28,6 +32,9 @@ export interface RuntimeDeps {
   now?: () => number;
   /** Atraso para agrupar eventos do Chrome (testes usam 0). */
   debounceMs?: number;
+  /** Requisições de verificação de links (testes injetam um falso). */
+  fetcher?: Fetcher;
+  hasHostAccess?: () => Promise<boolean>;
 }
 
 export type RpcResult = { ok: true; value: unknown } | { ok: false; error: SerializedError };
@@ -45,6 +52,7 @@ export class Runtime {
   readonly items: ItemsService;
   readonly search: SearchService;
   readonly io: IoService;
+  readonly checks: ChecksService;
   readonly home = new HomeService(new ChromeTopSitesAdapter());
   private history: HistoryApi = new ChromeHistoryAdapter();
   private booting: Promise<void> | null = null;
@@ -65,6 +73,7 @@ export class Runtime {
     this.search = new SearchService(this.bus, now);
     this.tags = new TagService(ctx);
     this.trash = new TrashService(ctx);
+    this.checks = new ChecksService({ ctx, hasHostAccess: deps.hasHostAccess ?? hasHostAccess, fetcher: deps.fetcher ?? browserFetcher, removeBookmarks: (ids) => this.bookmarks.delete(ids), updateBookmark: (id, p) => this.bookmarks.update(id, p) });
     this.io = new IoService({ removeFolder: (id) => this.folders.delete(id), removeBookmarks: (ids) => this.bookmarks.delete(ids), ctx, settings: this.settings, noteExport: () => this.safety.noteExport() });
   }
 
@@ -205,6 +214,21 @@ export class Runtime {
       downloadBackup: async (id: string) => { await this.ready(); await this.safety.noteExport(); return { filename: `fenix-backup-${String(id).slice(0, 8)}.json`, text: await this.io.backups.text(id) }; },
       restoreBackup: async (id: string, o: ImportOptions) => { await this.ready(); return this.io.restoreBackup(id, o ?? {}); },
       removeBackup: async (id: string) => { await this.ready(); await this.io.backups.remove(id); this.bus.emit('backup'); },
+    },
+    checks: {
+      duplicates: async (criterion: Criterion, sort?: GroupSort, threshold?: number) => { await this.ready(); return this.checks.duplicates(criterion, sort, threshold); },
+      keepOne: async (keepId: string, removeIds: string[], merge: boolean) => { await this.ready(); return this.checks.keepOne(keepId, removeIds, merge === true); },
+      compare: async (a: string, b: string, mode: CompareMode, subfolders: boolean) => { await this.ready(); return this.checks.compare(String(a), String(b), mode, subfolders === true); },
+      setExcludedMany: async (ids: string[], value: boolean) => { await this.ready(); return this.checks.setExcludedMany(ids, value === true); },
+      assetCandidates: async () => { await this.ready(); return this.checks.assetCandidates(); },
+      markAssets: async (ids: string[]) => { await this.ready(); return this.checks.markAssets(ids); },
+      notAssets: async (ids: string[]) => { await this.ready(); return this.checks.notAssets(ids); },
+      linkResults: async () => { await this.ready(); return this.checks.results(); },
+      linkReport: async () => { await this.ready(); return this.checks.linkReport(); },
+      linkStatus: async () => { await this.ready(); return this.checks.status(); },
+      linkStart: async (ids?: string[], skipExcluded?: boolean) => { await this.ready(); return this.checks.start({ ids, skipExcluded }); },
+      linkCancel: async () => { await this.ready(); this.checks.cancel(); },
+      linkAction: async (action: 'useFinalUrl' | 'ignore' | 'unignore' | 'forget', ids: string[]) => { await this.ready(); return this.checks.linkAction(action, ids); },
     },
     data: {
       /** Apaga TUDO. A interface exige digitar APAGAR; a guarda é avisada antes. */

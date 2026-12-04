@@ -114,3 +114,18 @@ Como testar: `chrome://extensions` → modo desenvolvedor → "Carregar sem comp
 - [ ] Pasta de importação criada dentro de uma **pasta de destino** escolhida e com a **barra de favoritos** como destino.
 - [ ] Data de adição: o Chrome mostra a data da importação (a API não permite definir); o Fenix guarda a data original do arquivo.
 - [ ] A busca na Homepage foi coberta por `e2e/f3.cjs` (readaptado); conferir à mão o visual dos resultados em grade com muitos itens.
+
+## 0.7.0 — Verificações (F6)
+Verificado em Chromium real (`e2e/f6.cjs`, servidor HTTP local com 200/404/500/301/403/Cloudflare/405-em-HEAD/lento, `<all_urls>` fixado na CÓPIA de teste do manifest) e em testes unitários/integração.
+**NÃO verificado — fazer à mão:**
+- [ ] **Permissão `<all_urls>` real:** o prompt do Chrome ao clicar em "Verificar todos os links" (conceder, negar, revogar depois e tentar de novo: deve recusar com mensagem, nunca mostrar "tudo funciona").
+- [ ] **Sites reais:** Cloudflare/AWS WAF/DataDome de verdade (devem cair em "Bloqueou a verificação"), sites que respondem 403 só a robôs, HSTS, certificado inválido, DNS inexistente, http → https.
+- [ ] **Volume:** milhares de links (tempo, memória do service worker, se o worker é encerrado no meio: resultados parciais são salvos a cada 20; a verificação NÃO retoma sozinha).
+- [ ] Redirecionamentos: só o destino FINAL é checado (o navegador não expõe os saltos); conferir um redirecionamento para rede local.
+- [ ] Duplicatas por "URL semelhante" em coleção grande (domínios com mais de 800 favoritos são ignorados nesse critério) e o limite de 80% em dados reais.
+- [ ] Desfazer da exclusão feita por "Manter este": restaura os excluídos; a mesclagem de metadados no que ficou NÃO é desfeita (é aditiva).
+- [ ] Comparar com subpastas em pastas grandes; "Copiar para" com mais de 50 itens (sem confirmação extra — pendência antiga).
+- [ ] Classificador: Content-Type só aparece depois de uma verificação de links; assets dependem da tag `assets` (a opção "Não verificar assets" é global).
+- [ ] Teclado/leitor de tela nas telas novas (clique-direito da pasta tem equivalente só pelo menu de contexto do teclado).
+- [ ] Sessões salvas ficaram para a F8 (precisam da permissão `tabs`).
+

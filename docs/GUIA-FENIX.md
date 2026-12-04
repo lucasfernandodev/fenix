@@ -494,3 +494,16 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Ordem: cada item importado tem `order` (posição entre irmãos); o aplicador percorre pastas e favoritos juntos nessa ordem e cria no Chrome em sequência.
 - Desfazer: registro `lastImport` em `meta` (ids criados, valores anteriores dos alterados, assinatura de todo o estado de favoritos/pastas). Qualquer divergência de assinatura descarta registro + backup "antes de importar". Desfazer usa a Lixeira (reversível).
 - Fixtures e e2e: `e2e/f3.cjs` agora testa a busca pela Homepage.
+
+## Decisões da F6 (0.7.0)
+- Motor puro em `modules/checks/{duplicates,assets,links}.ts`; `ChecksService` orquestra; RPC plano `checks.*`; UI em `pages/checks/*` com `SideNav` e rotas `/checks/<id>`.
+- Duplicatas: critérios identical/normalized/domain/similar (Dice sobre bigramas do caminho, mesmo domínio, limite padrão 80%). "Mesclar metadados" junta tags, descrição, anotações e a data mais antiga; descrições/anotações diferentes viram anotação. Exclusões pela lixeira (`bookmarks.delete`).
+- Comparar: equivalentes (normalizada), idênticos, mesma página (host+caminho). Copiar/mover reutiliza `items.*`.
+- Links: `checkLink` com `fetch` injetável (HEAD → GET → GET-retry em 5xx/erro → no-cors → https). 403/401/429/451 e desafios por cabeçalho (cf-mitigated, x-amzn-waf-action, DataDome…) = "bloqueou", nunca "quebrado". Só a URL FINAL é validada contra hosts privados (`links.allowPrivateHosts`); os saltos não são visíveis no navegador (`redirect:'manual'` devolve resposta opaca).
+- Sem `<all_urls>` o navegador esconde as respostas (CORS) e tudo pareceria "ok" via no-cors: por isso a UI pede a permissão no clique e o serviço RECUSA iniciar sem ela.
+- Job no service worker (concorrência 4, tempo 12 s); a página consulta `checks.linkStatus`; resultados persistidos em `meta.linkResults` a cada 20 e ao fim. Não retoma sozinho se o worker morrer.
+- `isExcluded` é a regra única (favorito, pasta herdada, asset com `automation.skipAssets`); "Pular excluídos" é por execução. Teste obrigatório: nenhuma requisição para excluídos/assets/hosts privados.
+- Asset = tag de sistema `assets` (criada sob demanda, só alterada pelo Classificador); "Não é asset" grava `metadata.notAsset`.
+- Constantes (sem opção nova): concorrência, tempo limite, limite de 800 favoritos/domínio no critério "semelhante".
+- Sessões salvas → F8.
+

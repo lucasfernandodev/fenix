@@ -10,6 +10,7 @@ import { ManagerPage } from '@/pages/manager/ManagerPage';
 import { TagsPage } from '@/pages/tags/TagsPage';
 import { TrashPage } from '@/pages/trash/TrashPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
+import { ChecksPage } from '@/pages/checks/ChecksPage';
 import { PlaceholderPage } from '@/pages/placeholder/PlaceholderPage';
 import { t, type MsgKey } from '@/core/i18n';
 import type { StorageStatus } from '@/modules/data-safety/types';
@@ -50,7 +51,7 @@ function Shell() {
           : top === '/manager' ? <ManagerPage />
           : top === '/settings' ? <SettingsPage />
           : top === '/tags' ? <TagsPage />
-          : top === '/checks' ? <PlaceholderPage title={t('nav.checks')} phase="6" icon="layers" />
+          : top === '/checks' ? <ChecksPage />
           : top === '/groups' ? <PlaceholderPage title={t('nav.groups')} phase="7" icon="grid" />
           : top === '/trash' ? <TrashPage />
           : <HomePage /> /* inclui o antigo /search */}

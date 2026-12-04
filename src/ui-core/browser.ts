@@ -17,3 +17,11 @@ export function downloadText(filename: string, text: string, mime = 'application
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 export const fmtBytes = (n: number): string => (n > 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+/** Acesso a sites para verificar links. Chamar DIRETO de um clique, antes de qualquer await. */
+export function requestHostAccess(): Promise<boolean> {
+  try { return chrome.permissions.request({ origins: ['<all_urls>'] }); } catch { return Promise.resolve(false); }
+}
+export async function hasHostAccess(): Promise<boolean> {
+  try { return await chrome.permissions.contains({ origins: ['<all_urls>'] }); } catch { return false; }
+}
