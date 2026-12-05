@@ -58,3 +58,17 @@ describe('registro de opções', () => {
     expect(sanitizeSettings({ homepage: { carouselOpacity: 'x', carouselBlur: 99 } }).homepage).toMatchObject({ carouselOpacity: 0, carouselBlur: 0 });
   });
 });
+
+describe('F9: opções da interface', () => {
+  it('folderThumbs foi removida (nunca teve efeito): chave antiga é ignorada ao importar', () => {
+    expect(BY_KEY.has('ui.folderThumbs')).toBe(false);
+    const s = sanitizeSettings({ ui: { folderThumbs: false, showFavicons: false, folderSort: 'alpha' } });
+    expect((s.ui as Record<string, unknown>).folderThumbs).toBeUndefined();
+    expect(s.ui.showFavicons).toBe(false); expect(s.ui.folderSort).toBe('alpha');
+  });
+  it('ui.folderSort e appearance.density validam o conjunto permitido', () => {
+    expect(sanitizeSettings({ ui: { folderSort: 'xyz' } }).ui.folderSort).toBe('default');
+    expect(sanitizeSettings({ appearance: { density: 'compact' } }).appearance.density).toBe('compact');
+    expect(sanitizeSettings({ appearance: { density: 'huge' } }).appearance.density).toBe('comfortable');
+  });
+});

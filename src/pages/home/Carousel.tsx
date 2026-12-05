@@ -1,5 +1,6 @@
 import { useThumbs } from '@/ui-core/thumbs';
 import { useRef, useState } from 'react';
+import { useApp } from '@/ui-core/context';
 import { Button, Icon, MenuButton, MenuPopup, type MenuGroup } from '@/components/ui';
 import { dragging, endDrag, startDrag, useDragging, wantsCopy } from '@/ui-core/dnd';
 import { faviconUrl } from '@/ui-core/favicon';
@@ -23,6 +24,7 @@ export type CardLayout = Cfg['layout'] | 'result';
 export function BookmarkCard({ thumb, b, layout, source, sourceFolderId, subtitle, tags, selected, anySelected, actions, openInBackground, domainRank }: {
   thumb?: string; b: Bookmark; layout: CardLayout; source: string; sourceFolderId: string; subtitle?: string; tags: Tag[]; selected: boolean; anySelected: boolean; actions: CardActions; openInBackground: boolean; domainRank?: 'high' | 'medium';
 }) {
+  const ui = useApp().settings?.ui;
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
   const myTags = b.tags.map((id) => tags.find((t) => t.id === id)).filter((t): t is Tag => !!t);
   const groups: MenuGroup[] = [
@@ -49,11 +51,11 @@ export function BookmarkCard({ thumb, b, layout, source, sourceFolderId, subtitl
       onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openUrl(b.url, true); } }}>
       <button type="button" className="ccard-main" onClick={click} title={`${b.title}\n${b.url}`}>
         {thumb && <img className="ccard-thumb" src={thumb} alt="" loading="lazy" />}
-        <img className="fav ccard-fav" src={faviconUrl(b.url, 64)} alt="" width={fav} height={fav} loading="lazy" />
+        {ui?.showFavicons !== false && <img className="fav ccard-fav" src={faviconUrl(b.url, 64)} alt="" width={fav} height={fav} loading="lazy" />}
         <span className="ccard-text">
           <span className="ccard-title">{b.title || b.url}</span>
-          <span className="ccard-domain">{subtitle ?? b.domain}{domainRank && <span className="badge ccard-flag" title={domainRank === 'high' ? 'Prioridade alta' : 'Prioridade média'}>{domainRank === 'high' ? '★★' : '★'}</span>}{b.excluded && <span className="badge ccard-flag" title="Não verificar automaticamente">ignorado</span>}</span>
-          {layout === 'comfortable' && myTags.length > 0 && <span className="ccard-tags">{myTags.slice(0, 3).map((t) => <span key={t.id} className="tagchip tagchip--static" style={{ ['--tag' as string]: t.color }}>{t.name}</span>)}{myTags.length > 3 && <span className="small muted">+{myTags.length - 3}</span>}</span>}
+          <span className="ccard-domain">{subtitle ?? (ui?.showDomainOnCards === false ? '' : b.domain)}{domainRank && <span className="badge ccard-flag" title={domainRank === 'high' ? 'Prioridade alta' : 'Prioridade média'}>{domainRank === 'high' ? '★★' : '★'}</span>}{b.excluded && <span className="badge ccard-flag" title="Não verificar automaticamente">ignorado</span>}</span>
+          {layout === 'comfortable' && ui?.showTagsOnCards !== false && myTags.length > 0 && <span className="ccard-tags">{myTags.slice(0, 3).map((t) => <span key={t.id} className="tagchip tagchip--static" style={{ ['--tag' as string]: t.color }}>{t.name}</span>)}{myTags.length > 3 && <span className="small muted">+{myTags.length - 3}</span>}</span>}
         </span>
       </button>
       <label className="ccard-check" title="Selecionar"><input type="checkbox" aria-label={`Selecionar ${b.title}`} checked={selected} onChange={(e) => actions.select(b.id, e.target.checked)} /></label>

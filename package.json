@@ -1,6 +1,6 @@
 {
   "name": "fenix",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "description": "Fenix — gerenciador avançado de favoritos (Chrome MV3).",
@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "package": "npm run build && node scripts/package.mjs"
+    "package": "npm run build && node scripts/package.mjs",
+    "e2e": "npm run build && node e2e/run-all.cjs"
   },
   "dependencies": {
     "react": "^18.3.1",

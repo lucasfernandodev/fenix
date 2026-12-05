@@ -20,10 +20,11 @@ interface Ctx {
 const C = createContext<Ctx | null>(null);
 export const useApp = (): Ctx => { const c = useContext(C); if (!c) throw new Error('useApp fora do AppProvider'); return c; };
 
-export function applyTheme(theme: string, accent: string): void {
+export function applyTheme(theme: string, accent: string, density = 'comfortable'): void {
   const dark = theme === 'dark' || (theme === 'system' && !window.matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
   document.documentElement.style.setProperty('--accent', accent);
+  document.documentElement.setAttribute('data-density', density === 'compact' ? 'compact' : 'comfortable');
   try { window.localStorage.setItem('fenix-theme', theme); } catch { /* localStorage não é garantido */ }
 }
 
@@ -36,7 +37,7 @@ export function AppProvider({ children, onSettings }: { children: ReactNode; onS
   const loadSettings = useCallback(async () => { const s = await api.settings.get(); setSettings(s); onSettings?.(s); }, [onSettings]);
   useEffect(() => { void loadSettings().catch(() => {}); }, [loadSettings]);
   useEffect(() => {
-    if (settings) applyTheme(settings.appearance.theme, settings.appearance.accent);
+    if (settings) applyTheme(settings.appearance.theme, settings.appearance.accent, settings.appearance.density);
   }, [settings]);
 
   // Agrupa eventos por ~150 ms e copia o conjunto ANTES de limpar (o atualizador do setState roda depois).

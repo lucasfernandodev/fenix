@@ -398,7 +398,8 @@ Permissões mínimas e opcionais; sem conta/servidor/telemetria; `credentials:'o
 | F6 | **Verificações**: duplicatas + entre pastas, links, classificador, opção de ignorar assets, sessões | 0.7.0 |
 | F7 | Miniaturas (og, captura, lote), grupos de sites | 0.8.0 |
 | F8 | Popup, menu de contexto, atalhos, nova aba única | 0.9.0 |
-| F9 | Configurações completas, permissões, novidades, i18n, desempenho, suíte e2e, README/privacidade | 1.0.0 |
+| F9 | Configurações completas, permissões, novidades, desempenho, suíte e2e, README/privacidade (sem i18n) | 0.10.0 |
+| — | Versão 1.0.0: só quando o Lucas declarar as funções completas | 1.0.0 |
 
 Cada fase: objetivo → arquivos → implementação completa → como os módulos se comunicam → testes → compatibilidade com as fases anteriores → limitações e decisões. **Não avançar com erro crítico ou teste essencial pendente.**
 
@@ -416,8 +417,8 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 | `appearance.theme` | enum | dark | dark, light, system |
 | `appearance.accent` | string | #6ea8fe | #rrggbb |
 | `appearance.density` | enum | comfortable | comfortable, compact |
-| `ui.showFavicons` / `showTagsOnCards` / `showDomainOnCards` / `detailsPanel` / `folderThumbs` | bool | true | |
-| `ui.folderSort` | enum | default | default, recent, oldest, alpha, count |
+| `ui.showFavicons` / `showTagsOnCards` / `showDomainOnCards` / `detailsPanel` | bool | true | (★ agora com efeito; `folderThumbs` removida na 0.10.0) |
+| `ui.folderSort` | enum | default | default, recent, oldest, alpha, count (só a árvore do Gerenciar) |
 | ★`manager.viewMode` | enum | list | list, thumbs, reorganize |
 | ★`manager.reorganize` | object | {} | painéis/abas abertos (local ao dispositivo) |
 | `carousels.items` | lista | [] | {folderPath, hidden, layout, itemsVisible, thumbs, sort} |
@@ -522,3 +523,15 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Atalhos: Alt+Shift+A (popup), +B (painel), +M (Gerenciar). Menu de contexto: “Adicionar a um grupo do Fenix” e “Atualizar link no grupo” (só em aba aberta por um grupo; o mapa fica em `chrome.storage.session`).
 - Sessões (padrão desligado; exige `tabs`, pedida no clique): só URL+título, sem anônimas; retrato com atraso de 3 s; a cada abertura do navegador o último retrato vira sessão salva (não dá para detectar “fechamento inesperado” de verdade). Homepage oferece restaurar as que faltam; Verificações › Sessões salvas escolhe abas, pula abertas, carrega sob demanda (aba descartada).
 - Nova aba única (`general.reuseNewTab`, padrão ligado): o Chrome não cancela a criação; com `tabs` decide em `onCreated`; sem ela a página avisa (claim) e o worker pergunta (ping) às abas mais antigas; a primeira “vazia” ganha foco ANTES de a nova fechar; só para aba com <10 s e ativa.
+
+
+## Decisões da F9 (0.10.0)
+- Sem i18n (decisão do Lucas). A versão **1.0.0 só sai quando ele declarar as funções completas**; as fases seguintes continuam em 0.x.
+- Auditoria das opções: as de `ui.*`, `appearance.density`, `duplicates.*`, `automation.skipAssets` e `links.allowPrivateHosts` estavam no registro sem efeito ou sem tela. Agora todas têm efeito e tela (Aparência › Listas e cartões, Gerenciar, Verificações). `ui.folderThumbs` foi **removida** (nunca teve efeito; chave antiga em importação é ignorada).
+- `ui.folderSort` só reordena a árvore lateral (`sortTree`, função pura); a ordem real no Chrome e o arraste não mudam.
+- `ui.detailsPanel` = botão “Detalhes e relacionados” na linha do favorito no Gerenciar. `ui.showTagsOnCards` vale para a lista do Gerenciar e carrosséis confortáveis; `showDomainOnCards` não esconde o subtítulo que a busca da Homepage usa (pasta).
+- Densidade compacta = atributo `data-density` no `<html>` (aplicado junto com tema e cor) + regras em `components.css`.
+- Permissões: tela única que chama `chrome.permissions` (contains/request/remove) via `ui-core/browser.ts`; o pedido sai direto do clique. Atualiza sozinha se a permissão for alterada em `chrome://extensions`.
+- Desempenho (20 mil favoritos, `tests/perf.test.ts`, orçamentos folgados): 1ª chamada com reconciliação ≈0,5 s; árvore ≈0,1 s; índice de busca ≈0,2 s (reconstruído a cada mudança; consulta ≈20 ms); duplicatas ≈0,1 s. Em Chromium real, 3000 itens numa pasta renderizam em ≈0,5 s e rolam sem travar, então **não há virtualização**.
+- Suíte e2e: `e2e/run-all.cjs` (`npm run e2e`) roda `f1`…`f9`; falha por saída ≠ 0, exceção ou `pageerror`. `e2e/lib.cjs` tem `expandAll` (a árvore começa recolhida desde a 0.3.1; era o que quebrava `f1` e `f2`). Só o `f9` tem asserções de valores; os demais continuam sendo roteiros com saída para conferir.
+- README e `docs/PRIVACIDADE.md` descrevem apenas o que o código faz (sem servidor, sem telemetria; rede só por ação do usuário).

@@ -8,7 +8,7 @@ import { useItemOps } from '@/ui-core/manager-ops';
 import { navigate, useRoute } from '@/ui-core/router';
 import { Button, EmptyState, Icon, MenuPopup, Segmented, Spinner } from '@/components/ui';
 import type { FolderNode } from '@/core/types';
-import { descendantIdsOf, findNode, pathTo, type PaneState } from './location';
+import { descendantIdsOf, findNode, pathTo, sortTree, type PaneState } from './location';
 import { Pane, type PaneHandle } from './Pane';
 
 type ViewMode = 'list' | 'thumbs' | 'reorganize';
@@ -109,7 +109,7 @@ export function ManagerPage() {
       {mode !== 'reorganize' && (
         <div className="split">
           <div className="card" role="tree" aria-label="Pastas" style={{ padding: 'var(--sp-2)' }}>
-            <TreeRows onCtx={(node, x, y) => setCtx({ node, x, y })} root={nodes} open={open} toggle={toggle} nodes={nodes} depth={0} sel={selId} hint={treeHint} setHint={setTreeHint}
+            <TreeRows onCtx={(node, x, y) => setCtx({ node, x, y })} root={nodes} open={open} toggle={toggle} nodes={sortTree(nodes, settings?.ui.folderSort ?? 'default')} depth={0} sel={selId} hint={treeHint} setHint={setTreeHint}
               onSelect={(id) => setSingle({ tabs: [{ kind: 'folder', ref: id }], active: 0 })}
               onDropOn={(ev, n) => { const p = dragging(); if (!p) return; void (wantsCopy(ev) ? ops.copy : ops.move)(p.items, n.id, n.name); }} />
           </div>

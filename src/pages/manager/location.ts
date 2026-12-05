@@ -43,3 +43,17 @@ export function folderEntries(node: FolderNode, bookmarks: Bookmark[]): Entry[] 
     ...bookmarks.map((b): Entry => ({ kind: 'bookmark', bm: b, position: b.position })),
   ].sort((a, b) => a.position - b.position);
 }
+
+export type FolderSort = 'default' | 'recent' | 'oldest' | 'alpha' | 'count';
+/** Só a ordem de exibição da árvore lateral (ui.folderSort); a ordem real no Chrome não muda. */
+export function sortTree(nodes: FolderNode[], by: FolderSort): FolderNode[] {
+  if (by === 'default') return nodes;
+  const cmp: Record<Exclude<FolderSort, 'default'>, (a: FolderNode, b: FolderNode) => number> = {
+    recent: (a, b) => b.updatedAt - a.updatedAt,
+    oldest: (a, b) => a.createdAt - b.createdAt,
+    alpha: (a, b) => a.name.localeCompare(b.name, 'pt', { sensitivity: 'base', numeric: true }),
+    count: (a, b) => b.totalCount - a.totalCount,
+  };
+  return [...nodes].sort(cmp[by]).map((n) => (n.children.length ? { ...n, children: sortTree(n.children, by) } : n));
+}
+

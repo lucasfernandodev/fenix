@@ -10,15 +10,16 @@ import { SideNav, type NavGroup } from '@/components/layout/SideNav';
 import { ImportExport } from './ImportExport';
 import { SessionSettings } from './SessionSettings';
 import { Backups } from './Backups';
+import { Permissions } from './Permissions';
 import { getDomain } from '@/core/utils/url';
 import { plural } from '@/core/i18n';
 import { CHANGELOG } from '@/core/changelog';
 import { APP_VERSION } from '@/core/constants';
 
 export const SETTINGS_NAV: NavGroup[] = [
-  { id: 'general', label: 'Geral', items: [{ id: 'general', label: 'Geral' }, { id: 'sessions', label: 'Sessões' }] },
+  { id: 'general', label: 'Geral', items: [{ id: 'general', label: 'Geral' }, { id: 'permissions', label: 'Permissões' }, { id: 'sessions', label: 'Sessões' }] },
   { id: 'look', label: 'Aparência e layout', items: [{ id: 'appearance', label: 'Aparência' }, { id: 'homepage', label: 'Homepage' }, { id: 'manager', label: 'Gerenciar' }, { id: 'thumbnails', label: 'Miniaturas' }] },
-  { id: 'find', label: 'Busca e organização', items: [{ id: 'search', label: 'Busca' }] },
+  { id: 'find', label: 'Busca e organização', items: [{ id: 'search', label: 'Busca' }, { id: 'checks', label: 'Verificações' }] },
   { id: 'data', label: 'Dados e proteção', items: [{ id: 'safety', label: 'Dados e segurança' }, { id: 'io', label: 'Importar e exportar' }, { id: 'backups', label: 'Backups' }, { id: 'sync', label: 'Sincronização' }, { id: 'trash', label: 'Lixeira' }] },
   { id: 'about', label: 'Sobre', items: [{ id: 'news', label: 'Novidades' }] },
 ];
@@ -50,6 +51,13 @@ function Appearance() {
         <Field label="Tema">{() => <Segmented label="Tema" value={a.theme} onChange={(v) => void updateSettings({ appearance: { theme: v } })} options={[{ value: 'dark', label: 'Escuro' }, { value: 'light', label: 'Claro' }, { value: 'system', label: 'Sistema' }]} />}</Field>
         <Field label="Densidade">{() => <Segmented label="Densidade" value={a.density} onChange={(v) => void updateSettings({ appearance: { density: v } })} options={[{ value: 'comfortable', label: 'Confortável' }, { value: 'compact', label: 'Compacta' }]} />}</Field>
         <Field label="Cor de destaque">{(id) => <Input id={id} type="color" value={a.accent} style={{ width: 64, padding: 2 }} onChange={(e) => void updateSettings({ appearance: { accent: e.target.value } })} />}</Field>
+      </div>
+      <h2>Listas e cartões</h2>
+      <div className="card">
+        <SwitchRow title="Mostrar ícones dos sites" checked={settings.ui.showFavicons} onChange={(v) => void updateSettings({ ui: { showFavicons: v } })} />
+        <SwitchRow title="Mostrar tags nos favoritos" help="No Gerenciar (lista) e nos carrosséis confortáveis." checked={settings.ui.showTagsOnCards} onChange={(v) => void updateSettings({ ui: { showTagsOnCards: v } })} />
+        <SwitchRow title="Mostrar o domínio nos cartões" checked={settings.ui.showDomainOnCards} onChange={(v) => void updateSettings({ ui: { showDomainOnCards: v } })} />
+        <SwitchRow title="Botão “Detalhes e relacionados”" help="Desligado: some da linha do favorito no Gerenciar." checked={settings.ui.detailsPanel} onChange={(v) => void updateSettings({ ui: { detailsPanel: v } })} />
       </div>
     </div>
   );
@@ -146,6 +154,7 @@ function ManagerSettings() {
       <h2>Gerenciar</h2>
       <div className="card stack">
         <Field label="Modo de exibição" hint="Também pode ser trocado no topo da página Gerenciar. “Reorganizar” mostra dois painéis lado a lado.">{() => <Segmented label="Modo de exibição" value={settings.manager.viewMode} onChange={(v) => void updateSettings({ manager: { viewMode: v } })} options={[{ value: 'list', label: 'Lista' }, { value: 'thumbs', label: 'Miniaturas' }, { value: 'reorganize', label: 'Reorganizar' }]} />}</Field>
+        <Field label="Ordem das pastas na árvore" hint="Só muda como a árvore lateral é exibida; a ordem das pastas no Chrome não é alterada.">{() => <Segmented label="Ordem das pastas" value={settings.ui.folderSort} onChange={(v) => void updateSettings({ ui: { folderSort: v } })} options={[{ value: 'default', label: 'Do Chrome' }, { value: 'recent', label: 'Recentes' }, { value: 'oldest', label: 'Antigas' }, { value: 'alpha', label: 'A–Z' }, { value: 'count', label: 'Mais itens' }]} />}</Field>
       </div>
     </div>
   );
@@ -219,6 +228,28 @@ export function NumberField({ label, value, min, max, hint, onCommit }: { label:
   return <Field label={label} hint={hint ?? `Entre ${min} e ${max}.`}>{(id) => <Input id={id} type="number" min={min} max={max} value={text} style={{ width: 120 }} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />}</Field>;
 }
 
+function ChecksSettings() {
+  const { settings, updateSettings } = useApp();
+  if (!settings) return null;
+  const d = settings.duplicates;
+  return (
+    <div className="stack">
+      <h2>Duplicatas: o que conta como a mesma URL</h2>
+      <div className="card">
+        <SwitchRow title="Ignorar http × https" checked={d.ignoreProtocol} onChange={(v) => void updateSettings({ duplicates: { ignoreProtocol: v } })} />
+        <SwitchRow title="Ignorar “www.”" checked={d.ignoreWww} onChange={(v) => void updateSettings({ duplicates: { ignoreWww: v } })} />
+        <SwitchRow title="Ignorar o trecho #âncora" checked={d.ignoreHash} onChange={(v) => void updateSettings({ duplicates: { ignoreHash: v } })} />
+        <SwitchRow title="Ignorar parâmetros de rastreamento (utm_*, fbclid…)" checked={d.ignoreTrackingParams} onChange={(v) => void updateSettings({ duplicates: { ignoreTrackingParams: v } })} />
+      </div>
+      <h2>Verificação automática</h2>
+      <div className="card">
+        <SwitchRow title="Pular assets (tag “assets”) nas verificações e miniaturas" help="Valor padrão. Favoritos e pastas marcados como “ignorar” são sempre pulados." checked={settings.automation.skipAssets} onChange={(v) => void updateSettings({ automation: { skipAssets: v } })} />
+        <SwitchRow title="Verificar links da rede local" help="Desligado: localhost e IPs privados nunca são consultados (a URL final também é conferida)." checked={settings.links.allowPrivateHosts} onChange={(v) => void updateSettings({ links: { allowPrivateHosts: v } })} />
+      </div>
+    </div>
+  );
+}
+
 function Sync() {
   const { settings, updateSettings, attempt, toast } = useApp();
   if (!settings) return null;
@@ -266,7 +297,7 @@ function News() {
   );
 }
 
-const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, homepage: HomepageSettings, manager: ManagerSettings, search: SearchSettings, safety: Safety, io: ImportExport, backups: Backups, sync: Sync, trash: TrashSettings, news: News, thumbnails: ThumbnailSettings, sessions: SessionSettings };
+const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, permissions: Permissions, checks: ChecksSettings, appearance: Appearance, homepage: HomepageSettings, manager: ManagerSettings, search: SearchSettings, safety: Safety, io: ImportExport, backups: Backups, sync: Sync, trash: TrashSettings, news: News, thumbnails: ThumbnailSettings, sessions: SessionSettings };
 
 export function SettingsPage() {
   const route = useRoute();

@@ -159,3 +159,17 @@ Verificado em Chromium real (`e2e/f7.cjs`: servidor local com og:image, só íco
 - [ ] Detecção de fechamento inesperado; sessões só rotacionam na abertura do navegador.
 - [ ] Monitoramento de abas de grupo só vive em `chrome.storage.session` (some ao fechar o navegador). Grupos continuam fora de backup/exportação.
 - [ ] Abrir a nova aba com a Homepage digitando algo: considerada “não vazia”, não testado em profundidade.
+
+## 0.10.0 — Configurações completas, permissões, desempenho, suíte e2e
+- [ ] Configurações › Permissões: conceder `topSites`, `history`, `tabs` e “Acesso a todos os sites” pelo prompt nativo; remover cada uma e ver o selo mudar; remover em `chrome://extensions` com a tela aberta.
+- [ ] Aparência › Listas e cartões: desligar ícones, tags, domínio e “Detalhes” e conferir Gerenciar (lista e miniaturas) e carrosséis. Densidade “Compacta” em todas as telas.
+- [ ] Gerenciar › ordem das pastas (cada opção) com árvore profunda.
+- [ ] Configurações › Verificações: mudar critérios de duplicatas e rodar Verificações › Duplicatas; assets e rede local.
+- [ ] Com os seus favoritos reais (milhares): abrir Gerenciar, buscar, rolar uma pasta grande.
+
+**NÃO verificado nesta versão:**
+- [ ] Prompts nativos de permissão e remoção real (o e2e roda com manifesto já concedido para `tabs`; “concedida/não concedida” foi lido de `chrome.permissions.contains`).
+- [ ] Densidade e opções de cartões na Homepage e no popup em tema claro (capturas só no tema escuro).
+- [ ] Desempenho da interface com 20 mil favoritos (a medição de 20 mil foi no backend; a de interface, com 3000 itens numa pasta).
+- [ ] Os e2e antigos (`f1`…`f8`) só detectam exceção/erro de página; os valores continuam sendo conferidos à mão.
+- [ ] Pendências antigas: confirmação ao copiar >50 itens; “Detalhes” no aviso de mover; indicador Mover/Copiar no ponteiro; setas na árvore; autocompletar de filtros; índice de busca não incremental; grupos fora de backup/exportação.

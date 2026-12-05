@@ -2,6 +2,17 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.10.0', date: '2026-12-05',
+    added: [
+      'Configurações › Permissões: mostra, para cada permissão opcional (topSites, history, tabs e acesso a todos os sites), se está concedida, para que serve, onde é usada e o que deixa de funcionar; permite conceder e remover. Lista também as permissões fixas da instalação.',
+      'Configurações › Verificações: o que conta como a mesma URL nas duplicatas (http × https, www, #âncora, parâmetros de rastreamento), pular assets por padrão e permitir (ou não) a rede local na verificação de links.',
+      'Aparência › Listas e cartões: mostrar ícones dos sites, tags e domínio nos cartões e o botão “Detalhes e relacionados”. Gerenciar › ordem das pastas na árvore (do Chrome, recentes, antigas, A–Z, mais itens): só a exibição, a ordem real no Chrome não muda.',
+      'Suíte e2e em Chromium real (`npm run e2e`) e teste de desempenho com 20 mil favoritos. Documentos novos: README e política de privacidade.',
+    ],
+    improved: ['Densidade “Compacta” agora tem efeito (listas, árvore, cartões e controles mais justos).'],
+    fixed: ['Opções que existiam no registro sem tela nem efeito (ícones, tags e domínio nos cartões, painel de detalhes, ordem das pastas, densidade, assets, rede local nas verificações) agora funcionam. A opção “miniaturas de pastas” foi removida: nunca teve efeito.'],
+  },
+  {
     version: '0.9.0', date: '2026-12-04',
     added: [
       'Popup da barra do Chrome (380 px): navegar por pastas e favoritos, busca rápida, “Gerenciar” e “Adicionar a aba atual” com título, pasta, tags sugeridas pelo domínio, descrição da página, texto selecionado como anotação e escolha da miniatura (baixar, capturar a aba ou nenhuma).',

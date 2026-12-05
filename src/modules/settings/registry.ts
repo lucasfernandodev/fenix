@@ -82,7 +82,7 @@ export const OPTIONS: readonly OptionDef[] = [
   { key: 'appearance.accent', type: 'color', default: '#6ea8fe', since: '0.1.0' },
   en('appearance.density', 'comfortable', ['comfortable', 'compact']),
   bool('ui.showFavicons', true), bool('ui.showTagsOnCards', true), bool('ui.showDomainOnCards', true),
-  bool('ui.detailsPanel', true), bool('ui.folderThumbs', true),
+  bool('ui.detailsPanel', true),
   en('ui.folderSort', 'default', ['default', 'recent', 'oldest', 'alpha', 'count']),
   en('manager.viewMode', 'list', ['list', 'thumbs', 'reorganize']),
   { key: 'manager.reorganize', type: 'custom', default: cleanReorganize({}), clean: cleanReorganize, since: '0.1.0', local: true },
@@ -178,7 +178,7 @@ export interface Settings {
   schemaVersion: number;
   general: { confirmSingleDelete: boolean; openInBackground: boolean; reuseNewTab: boolean };
   appearance: { theme: 'dark' | 'light' | 'system'; accent: string; density: 'comfortable' | 'compact' };
-  ui: { showFavicons: boolean; showTagsOnCards: boolean; showDomainOnCards: boolean; detailsPanel: boolean; folderThumbs: boolean; folderSort: 'default' | 'recent' | 'oldest' | 'alpha' | 'count' };
+  ui: { showFavicons: boolean; showTagsOnCards: boolean; showDomainOnCards: boolean; detailsPanel: boolean; folderSort: 'default' | 'recent' | 'oldest' | 'alpha' | 'count' };
   manager: { viewMode: 'list' | 'thumbs' | 'reorganize'; reorganize: unknown };
   carousels: { items: unknown[]; defaultLayout: 'comfortable' | 'compact' | 'tile'; defaultVisible: number };
   search: { saveRecent: boolean; maxResults: number; history: boolean; historySort: 'recent' | 'relevance' | 'visits' | 'alpha' };

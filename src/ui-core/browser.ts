@@ -42,3 +42,17 @@ export async function listOpenTabs(): Promise<Array<{ url: string; title: string
 export async function openMany(urls: string[]): Promise<void> {
   for (const [i, url] of urls.entries()) await chrome.tabs.create({ url, active: i === 0 });
 }
+
+/** Permissões opcionais que a Tela de Permissões gerencia. */
+export type OptionalPermission = 'topSites' | 'tabs' | 'history' | 'hosts';
+const optArg = (p: OptionalPermission): chrome.permissions.Permissions => (p === 'hosts' ? { origins: ['<all_urls>'] } : { permissions: [p] });
+export async function hasOptionalPermission(p: OptionalPermission): Promise<boolean> {
+  try { return await chrome.permissions.contains(optArg(p)); } catch { return false; }
+}
+/** Chamar DIRETO de um clique, antes de qualquer await. */
+export function grantOptionalPermission(p: OptionalPermission): Promise<boolean> {
+  try { return chrome.permissions.request(optArg(p)); } catch { return Promise.resolve(false); }
+}
+export async function revokeOptionalPermission(p: OptionalPermission): Promise<boolean> {
+  try { return await chrome.permissions.remove(optArg(p)); } catch { return false; }
+}

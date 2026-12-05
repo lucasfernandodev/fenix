@@ -1,5 +1,6 @@
 // Verificação em Chromium real da F2 (lista/miniaturas, arraste central, Reorganizar). Uso: NODE_PATH=$(npm root -g) node e2e/f2.cjs
 const { chromium } = require('playwright');
+const { expandAll } = require('./lib.cjs');
 const { execSync } = require('node:child_process');
 execSync('rm -rf /tmp/fenix-e2e && cp -r dist /tmp/fenix-e2e');
 (async () => {
@@ -105,6 +106,7 @@ execSync('rm -rf /tmp/fenix-e2e && cp -r dist /tmp/fenix-e2e');
 
   // 10) Lista com árvore + miniaturas
   await page.getByRole('radio', { name: 'Lista' }).click(); await wait(600);
+  await expandAll(page);
   const tr = (n) => page.locator('.tree-row').filter({ has: page.getByText(n, { exact: true }) }).first();
   await tr('A').click(); await wait(500);
   await shot('list');

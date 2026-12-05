@@ -195,7 +195,8 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   const closeTab = (i: number) => { if (state.tabs.length < 2) return; const tabs = state.tabs.filter((_, j) => j !== i); onState({ tabs, active: Math.min(i < state.active ? state.active - 1 : state.active, tabs.length - 1) }); };
 
   const path = node ? pathTo(tree, node.id) : [];
-  const fav = (e: Entry) => e.kind === 'folder' ? <Icon name="folder" size={thumbs() ? 28 : 16} /> : <img className="fav" src={faviconUrl(e.bm.url, thumbs() ? 64 : 32)} alt="" width={thumbs() ? 32 : 16} height={thumbs() ? 32 : 16} loading="lazy" />;
+  const ui = settings?.ui;
+  const fav = (e: Entry) => e.kind === 'folder' ? <Icon name="folder" size={thumbs() ? 28 : 16} /> : ui?.showFavicons === false ? null : <img className="fav" src={faviconUrl(e.bm.url, thumbs() ? 64 : 32)} alt="" width={thumbs() ? 32 : 16} height={thumbs() ? 32 : 16} loading="lazy" />;
   function thumbs() { return view === 'thumbs'; }
   const tagMap = new Map(tags.map((t) => [t.id, t]));
   const thumbMap = useThumbs(view === 'thumbs' ? entries.flatMap((e) => (e.kind === 'bookmark' ? [e.bm.url] : [])) : [], view === 'thumbs');
@@ -205,7 +206,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
     const bm = e.kind === 'bookmark' ? e.bm : null;
     const actions = (
       <div className="item-actions">
-        {e.kind === 'bookmark' && <Button size="sm" variant="ghost" icon="info" aria-label={`Detalhes de ${titleOf(e)}`} title="Detalhes e relacionados" onClick={(ev) => { ev.stopPropagation(); setDialog({ t: 'details', bm: e.bm }); }} />}
+        {e.kind === 'bookmark' && ui?.detailsPanel !== false && <Button size="sm" variant="ghost" icon="info" aria-label={`Detalhes de ${titleOf(e)}`} title="Detalhes e relacionados" onClick={(ev) => { ev.stopPropagation(); setDialog({ t: 'details', bm: e.bm }); }} />}
         <Button size="sm" variant="ghost" icon="edit" aria-label={`Editar ${titleOf(e)}`} title="Editar" onClick={(ev) => { ev.stopPropagation(); setDialog(e.kind === 'folder' ? { t: 'folder', edit: e.node } : { t: 'bookmark', edit: e.bm }); }} />
         <Button size="sm" variant="ghost" icon="move" aria-label={`Mover ${titleOf(e)}`} title="Mover para…" onClick={(ev) => { ev.stopPropagation(); setDialog({ t: 'move', items: [refOf(e)], disabled: e.kind === 'folder' ? descendantIdsOf(e.node) : undefined }); }} />
         <Button size="sm" variant="ghost" icon="trash" aria-label={`Excluir ${titleOf(e)}`} title="Excluir" onClick={(ev) => { ev.stopPropagation(); requestDelete([refOf(e)]); }} />
@@ -213,14 +214,14 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
     );
     const common = { 'data-key': k, 'data-selected': on || undefined, 'data-cursor': cursor === k || undefined, 'data-drop': h?.zone, 'data-copy': h?.copy || undefined, 'aria-selected': on, onClick: (ev: React.MouseEvent) => pick(e, ev), onDoubleClick: () => openEntry(e), ...itemDnd(e) };
     const check = <input type="checkbox" tabIndex={-1} aria-label={`Selecionar ${titleOf(e)}`} checked={on} onClick={(ev) => ev.stopPropagation()} onChange={() => pick(e, { ctrlKey: true, metaKey: false, shiftKey: false })} />;
-    const tagsLine = bm && bm.tags.length > 0 && <div className="tagline">{bm.tags.map((t) => tagMap.get(t)).filter(Boolean).map((t) => <span key={t!.id} className="tagchip tagchip--static" style={{ ['--tag' as string]: t!.color }}>{t!.name}</span>)}</div>;
+    const tagsLine = bm && ui?.showTagsOnCards !== false && bm.tags.length > 0 && <div className="tagline">{bm.tags.map((t) => tagMap.get(t)).filter(Boolean).map((t) => <span key={t!.id} className="tagchip tagchip--static" style={{ ['--tag' as string]: t!.color }}>{t!.name}</span>)}</div>;
     if (view === 'thumbs') {
       return (
         <div key={k} role="option" className="card-item" {...common}>
           <div className="card-item-top">{check}{actions}</div>
           <div className="card-item-img">{e.kind === 'bookmark' && thumbMap[e.bm.url] ? <img className="card-item-thumb" src={thumbMap[e.bm.url]} alt="" loading="lazy" /> : fav(e)}</div>
           <div className="card-item-title truncate">{titleOf(e)}{(e.kind === 'folder' ? e.node.excluded : e.bm.excluded) && <span className="badge" style={{ marginLeft: 6 }}>ignorado</span>}</div>
-          <div className="bm-url truncate">{e.kind === 'folder' ? plural(e.node.totalCount, 'favorito', 'favoritos') : e.bm.domain}</div>
+          {(e.kind === 'folder' || ui?.showDomainOnCards !== false) && <div className="bm-url truncate">{e.kind === 'folder' ? plural(e.node.totalCount, 'favorito', 'favoritos') : e.bm.domain}</div>}
         </div>
       );
     }

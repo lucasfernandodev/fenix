@@ -1,5 +1,6 @@
 // Verificação em Chromium real da F1. Uso: NODE_PATH=$(npm root -g) node e2e/f1.cjs  (depois de `npm run build`)
 const { chromium } = require('playwright');
+const { expandAll } = require('./lib.cjs');
 const { execSync } = require('node:child_process');
 execSync('rm -rf /tmp/fenix-e2e && cp -r dist /tmp/fenix-e2e');
 (async () => {
@@ -19,10 +20,10 @@ execSync('rm -rf /tmp/fenix-e2e && cp -r dist /tmp/fenix-e2e');
   out.tagsList = (await page.locator('.list-row').allInnerTexts()).map((s) => s.replace(/\n+/g, ' | '));
   // Gerenciar
   await page.goto(app + '#/manager'); await wait(800);
-  await page.locator('.tree-row', { hasText: 'Estudos' }).click(); await wait(400);
+  await expandAll(page); await page.locator('.tree-row', { hasText: 'Estudos' }).click(); await wait(400);
   await page.getByRole('button', { name: 'Favorito' }).first().click();
   await page.getByLabel('Endereço').fill('https://novo.example.com/p'); await page.getByLabel('Título').fill('Novo site');
-  await page.getByRole('button', { name: 'estudo' }).click(); await shot('bookmark-dialog');
+  await page.getByRole('button', { name: 'estudo', exact: true }).click(); await shot('bookmark-dialog');
   out.modalGeo = await page.evaluate(() => { const m = document.querySelector('.modal').getBoundingClientRect(); return { x: Math.round(m.x), y: Math.round(m.y), w: Math.round(m.width), h: Math.round(m.height), vw: innerWidth }; });
   await page.getByRole('button', { name: 'Salvar' }).click(); await wait(800);
   out.chromeAfterCreate = await chromeFind('Novo site');
@@ -62,7 +63,7 @@ execSync('rm -rf /tmp/fenix-e2e && cp -r dist /tmp/fenix-e2e');
   await page.goto(app + '#/manager'); await wait(800);
   await page.getByRole('button', { name: 'Pasta' }).first().click(); await page.getByLabel('Nome').fill('Sub'); await page.getByRole('switch').click();
   await page.getByRole('button', { name: 'Salvar' }).click(); await wait(900);
-  out.tree = await page.locator('.tree-row').allInnerTexts();
+  await expandAll(page); out.tree = await page.locator('.tree-row').allInnerTexts();
   out.subInChrome = await chromeFind('Sub');
   // Configurações novas
   await page.goto(app + '#/settings/sync'); await wait(800); await shot('settings-sync');

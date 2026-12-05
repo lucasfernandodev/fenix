@@ -333,3 +333,13 @@ code, kbd { font-family: var(--font-mono, monospace); font-size: .9em; backgroun
 .grp-row-thumb { width: 64px; height: 40px; object-fit: cover; border-radius: 4px; flex: none; }
 .grp-pick { display: flex; flex-direction: column; max-height: 320px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .grp-pick-row { display: flex; align-items: center; gap: var(--sp-2); padding: 6px 10px; border-bottom: 1px solid var(--border); } .grp-pick-row[data-present] { opacity: .6; }
+
+/* Densidade compacta (appearance.density): menos respiro em listas, cartões e controles */
+:root[data-density='compact'] { --control-h: 30px; }
+:root[data-density='compact'] .bm-row { padding: 4px 10px; gap: var(--sp-2); }
+:root[data-density='compact'] .tree-row { padding-block: 2px; }
+:root[data-density='compact'] .switch-row { padding: var(--sp-2) 0; }
+:root[data-density='compact'] .card, :root[data-density='compact'] .panel { padding: var(--sp-3); }
+:root[data-density='compact'] .main { padding-top: var(--sp-3); }
+:root[data-density='compact'] .ccard-main { padding-block: 6px; }
+.badge--ok { background: color-mix(in srgb, var(--success, #3fb950) 22%, transparent); color: var(--success, #3fb950); }
