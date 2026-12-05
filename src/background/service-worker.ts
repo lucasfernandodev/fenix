@@ -40,7 +40,7 @@ runtime.bus.subscribe((entities) => { void chrome.runtime.sendMessage({ [MESSAGE
 
 const quiet = (e: unknown) => void e;
 const rebuildMenus = () => { void runtime.groupTabs.rebuild().then(() => runtime.groupTabs.refresh()).catch(quiet); };
-chrome.runtime.onInstalled.addListener(() => { void runtime.boot().then(rebuildMenus).catch(quiet); });
+chrome.runtime.onInstalled.addListener((d) => { void runtime.boot().then(() => (d.reason === 'install' ? runtime.applyFirstInstallDefaults() : undefined)).then(rebuildMenus).catch(quiet); });
 chrome.runtime.onStartup.addListener(() => { void runtime.boot().then(rebuildMenus).catch(quiet); });
 runtime.bus.subscribe((entities) => { if (entities.includes('group')) rebuildMenus(); });
 

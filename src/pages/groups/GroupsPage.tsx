@@ -6,7 +6,7 @@ import { navigate, useRoute } from '@/ui-core/router';
 import { faviconUrl } from '@/ui-core/favicon';
 import { hasTabsPermission, listOpenTabs, requestTabsPermission } from '@/ui-core/browser';
 import { useThumbs } from '@/ui-core/thumbs';
-import { ThumbsJobButton } from '@/components/ThumbsJob';
+import { ThumbsJobButton } from '@/components/ThumbsModal';
 import { Button, EmptyState, Field, Input, Modal, Spinner } from '@/components/ui';
 import { plural } from '@/core/i18n';
 import { DEFAULT_NORMALIZE, normalizeUrl } from '@/core/utils/url';

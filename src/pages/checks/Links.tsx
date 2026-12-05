@@ -77,7 +77,7 @@ export function Links() {
           <Button disabled={!!job?.running || !picked.length} onClick={() => void start(picked.map((r) => r.bookmark.id))}>Reverificar selecionados</Button>
           {job?.running && <Button variant="danger" onClick={() => void api.checks.linkCancel()}>Cancelar</Button>}
         </div>
-        <SwitchRow title="Pular excluídos" help="Favoritos e pastas marcados para não verificar, e arquivos (assets), não geram nenhuma requisição. Desligue só para esta execução." checked={skip} onChange={setSkip} />
+        <SwitchRow title="Pular excluídos" help="Favoritos e pastas marcados para não verificar, e recursos (tag “resources”), não geram nenhuma requisição. Desligue só para esta execução." checked={skip} onChange={setSkip} />
         <p className="muted small">A verificação roda sem cookies. Sites que bloqueiam robôs (403, 429, Cloudflare, AWS WAF) aparecem como “Bloquearam”, não como quebrados. Endereços da rede local não são acessados{settings?.links.allowPrivateHosts ? ' (liberado em Configurações)' : ''}. Redirecionamentos: só o destino final é checado.</p>
         {job && (job.running || job.startedAt > 0) && (
           <div role="status" className="small">

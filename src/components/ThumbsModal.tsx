@@ -1,0 +1,152 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { api } from '@/ui-core/client';
+import { useApp } from '@/ui-core/context';
+import { hasHostAccess, requestHostAccess } from '@/ui-core/browser';
+import { Button, Modal, Spinner, SwitchRow } from '@/components/ui';
+import { plural } from '@/core/i18n';
+import type { ThumbJob, ThumbPlan, ThumbTarget } from '@/modules/thumbs/service';
+
+export type { ThumbTarget };
+type Phase = 'config' | 'run' | 'done';
+const clip = (s: string, n = 56): string => (s.length > n ? s.slice(0, n) + '...' : s);
+
+/**
+ * ÚNICA janela de miniaturas: pasta (menu de contexto, Gerenciar), favorito (menu, detalhes, edição), grupos e teste.
+ * Opções, prévia dos ignorados, progresso, falhas e “Refazer miniaturas falhadas” vivem só aqui.
+ */
+export function ThumbsModal({ target, title, onClose }: { target: ThumbTarget; title?: string; onClose: () => void }) {
+  const { toast, attempt, rev } = useApp();
+  const [phase, setPhase] = useState<Phase>('config');
+  const [og, setOg] = useState(true); // padrão: baixar og:image
+  const [capture, setCapture] = useState(false);
+  const [update, setUpdate] = useState(false);
+  const [skipBad, setSkipBad] = useState(false);
+  const [sub, setSub] = useState(false);
+  const [job, setJob] = useState<ThumbJob | null>(null);
+  const [busy, setBusy] = useState(false);
+  const started = useRef(0);
+  const t: ThumbTarget = useMemo(() => ({ ...target, subfolders: target.folderId ? sub : undefined }), [target, sub]);
+  const [plan, setPlan] = useState<ThumbPlan | null>(null);
+  const [planErr, setPlanErr] = useState('');
+
+  // prévia (muda com “subpastas”); se já há um download em andamento, abre direto no progresso
+  useEffect(() => { void api.thumbs.jobStatus().then((s) => { if (s.running) { setJob(s); setPhase('run'); } }); }, []);
+  useEffect(() => {
+    let live = true; setPlan(null); setPlanErr('');
+    void api.thumbs.plan(t).then((p) => { if (live) setPlan(p); }).catch((e) => { if (live) setPlanErr(e instanceof Error ? e.message : 'Não foi possível preparar a lista.'); });
+    return () => { live = false; };
+  }, [t, rev.bookmark, rev.folder]);
+  useEffect(() => {
+    if (phase !== 'run') return;
+    const tm = setInterval(() => { void api.thumbs.jobStatus().then((s) => { setJob(s); if (!s.running && s.startedAt >= started.current) setPhase('done'); }); }, 400);
+    return () => clearInterval(tm);
+  }, [phase]);
+
+  const mode = og && capture ? 'auto' : capture ? 'capture' : 'og';
+  const run = async (o: { urls?: string[]; redo: 'failed' | 'all'; skipBrokenRedirect: boolean; folder?: boolean }) => {
+    // a permissão de acesso aos sites é pedida direto no clique, antes de qualquer await
+    const granted = await requestHostAccess();
+    if (!granted && !(await hasHostAccess())) { toast('Sem a permissão de acesso aos sites não dá para baixar miniaturas.', 'error'); return; }
+    setBusy(true);
+    started.current = Date.now() - 2000;
+    const s = await attempt(() => api.thumbs.start({ ...(o.urls ? { urls: o.urls } : t), mode, redo: o.redo, skipBrokenRedirect: o.skipBrokenRedirect }));
+    setBusy(false);
+    if (s) { setJob(s); setPhase(s.running ? 'run' : 'done'); }
+  };
+  const start = () => void run({ redo: update ? 'all' : 'failed', skipBrokenRedirect: skipBad /* sem “atualizar”: tudo que ainda não tem miniatura boa, inclusive as que falharam antes */ });
+  const retry = () => { const urls = (job?.failures ?? []).filter((f) => f.kind === 'failed').map((f) => f.url); if (urls.length) void run({ urls, redo: 'all', skipBrokenRedirect: false }); };
+
+  const nothing = !og && !capture;
+  const empty = !!plan && plan.total === 0;
+  const failed = job?.failures.filter((f) => f.kind === 'failed') ?? [];
+  const pct = job && job.total ? Math.round((job.done / job.total) * 100) : 0;
+  const single = !target.folderId;
+  const heading = title ?? (single ? (target.urls && target.urls.length > 1 ? 'Baixar miniaturas' : 'Miniatura do favorito') : 'Baixar miniaturas da pasta');
+
+  const footer = phase === 'config' ? (
+    <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={busy || nothing || empty || !plan} onClick={start}>{update ? 'Atualizar miniaturas' : 'Baixar miniaturas'}</Button></>
+  ) : phase === 'run' ? (
+    <><Button onClick={onClose}>Continuar em segundo plano</Button><Button variant="danger" onClick={() => void api.thumbs.cancel()}>Cancelar download</Button></>
+  ) : (
+    <><Button onClick={onClose}>Fechar</Button>{failed.length > 0 && <Button variant="primary" disabled={busy} onClick={retry}>Refazer miniaturas falhadas ({failed.length})</Button>}</>
+  );
+
+  return (
+    <Modal wide title={heading} onClose={onClose} footer={footer}>
+      <div className="stack" data-testid="thumbs-modal" data-phase={phase}>
+        {phase === 'config' && (<>
+          <p className="muted small" role="status">
+            {planErr ? planErr : !plan ? 'Preparando a lista…' : empty ? 'Nenhum endereço para baixar (veja os ignorados abaixo).' : `${plural(plan.total, 'endereço', 'endereços')} na fila · ${plan.withThumb} já ${plan.withThumb === 1 ? 'tem' : 'têm'} miniatura.`}
+          </p>
+          <div className="card stack">
+            <h3 className="h3">Como obter a imagem</h3>
+            <SwitchRow title="Baixar og:image" help="Usa a imagem de destaque que a própria página informa (og:image). Não abre nenhuma aba." checked={og} onChange={setOg} />
+            <SwitchRow title="Usar captura de tela" help="Abre o favorito no navegador e fotografa a página. Se o endereço já estiver aberto em alguma aba, essa aba é usada; senão, uma aba nova é aberta e fechada em seguida." checked={capture} onChange={setCapture} />
+            {og && capture && <p className="hint">Com as duas ligadas, a captura só é usada quando a página não tem og:image utilizável.</p>}
+            {nothing && <p className="small" style={{ color: 'var(--danger)' }} role="alert">Escolha ao menos um método.</p>}
+          </div>
+          <div className="card stack">
+            <h3 className="h3">Favoritos que já têm miniatura</h3>
+            <SwitchRow title="Atualizar miniaturas" help="Baixa de novo e troca a atual somente se der certo; se falhar, a atual é mantida." checked={update} onChange={setUpdate} />
+            <SwitchRow title="Pular sites quebrados/redirecionados" help={`Ignora favoritos cujo último resultado da verificação de links foi “quebrado” ou “redirecionado”.${plan && plan.brokenOrRedirect ? ` Agora: ${plural(plan.brokenOrRedirect, 'favorito', 'favoritos')}.` : ''}`} checked={skipBad} onChange={setSkipBad} />
+            {plan?.isFolder && plan.hasSubfolders && <SwitchRow title="Baixar miniaturas também em subpastas" help="Percorre todas as subpastas da pasta escolhida, com os respectivos favoritos." checked={sub} onChange={setSub} />}
+          </div>
+          {plan && plan.excluded.length > 0 && (
+            <div className="card stack" role="note" data-testid="thumbs-excluded">
+              <h3 className="h3">Verificação automática desativada ({plan.excluded.length})</h3>
+              <p className="small">Estes sites serão ignorados e não terão miniaturas geradas.</p>
+              <ul className="plain-list small">{plan.excluded.slice(0, 40).map((e) => <li key={e.id} title={e.url}><strong>{clip(e.title || e.url, 40)}</strong> <span className="muted">{clip(e.url, 60)}</span></li>)}</ul>
+              {plan.excluded.length > 40 && <p className="muted small">e mais {plan.excluded.length - 40}…</p>}
+            </div>
+          )}
+        </>)}
+        {phase !== 'config' && (
+          <div className="stack">
+            {!job ? <Spinner /> : (<>
+              <div role="status">{job.running ? `Baixando… ${job.done} de ${job.total} (${pct}%)` : job.cancelled ? `Cancelado: ${job.done} de ${job.total} processados.` : job.total === 0 ? 'Nada a baixar: todos já têm miniatura ou foram ignorados.' : `Concluído: ${job.done} de ${job.total} processados.`}</div>
+              <div className="chk-bar" aria-hidden="true"><div style={{ width: `${pct}%` }} /></div>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }} data-testid="thumbs-counters">
+                <span className="badge badge--ok">{plural(job.ok, 'ok', 'ok')}</span>
+                {job.fallback > 0 && <span className="badge">{job.fallback} só ícone</span>}
+                <span className={`badge ${job.failed ? 'badge--broken' : ''}`}>{plural(job.failed, 'falhou', 'falharam')}</span>
+                {job.skipped > 0 && <span className="badge" title={`${job.skippedExcluded} com verificação automática desativada, ${job.skippedStatus} quebrados/redirecionados`}>{job.skipped} ignorados</span>}
+              </div>
+              {!job.running && failed.length > 0 && (
+                <div className="card stack" role="alert" data-testid="thumbs-errors" style={{ borderColor: 'var(--danger)' }}>
+                  <strong>{plural(failed.length, 'miniatura falhou', 'miniaturas falharam')}.</strong>
+                  {job.preserved > 0 && <span className="small">Em {job.preserved} delas já havia miniatura e a anterior foi mantida.</span>}
+                  <ul className="plain-list small">{failed.slice(0, 30).map((f) => <li key={f.url} title={f.url}><strong>{clip(f.url, 48)}</strong> <span className="muted">{clip(f.reason, 90)}</span></li>)}</ul>
+                  {failed.length > 30 && <span className="muted small">e mais {failed.length - 30}…</span>}
+                </div>
+              )}
+            </>)}
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+type Opener = (target: ThumbTarget, title?: string) => void;
+const Ctx = createContext<Opener>(() => undefined);
+/** Abre a janela de miniaturas de qualquer ponto da interface (todos usam o mesmo mecanismo). */
+export const useOpenThumbs = (): Opener => useContext(Ctx);
+export function ThumbsHost({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState<{ target: ThumbTarget; title?: string; k: number } | null>(null);
+  const k = useRef(0);
+  const opener = useCallback<Opener>((target, title) => setOpen({ target, title, k: ++k.current }), []);
+  return <Ctx.Provider value={opener}>{children}{open && <ThumbsModal key={open.k} target={open.target} title={open.title} onClose={() => setOpen(null)} />}</Ctx.Provider>;
+}
+
+/** Botão “Baixar miniaturas”: abre a janela; durante um download vira “Miniaturas (feitas/total)”. */
+export function ThumbsJobButton({ target, size = 'sm' }: { target: ThumbTarget; size?: 'sm' | 'md' }) {
+  const open = useOpenThumbs();
+  const [job, setJob] = useState<ThumbJob | null>(null);
+  useEffect(() => { void api.thumbs.jobStatus().then(setJob); }, []);
+  useEffect(() => {
+    if (!job?.running) return;
+    const tm = setInterval(() => { void api.thumbs.jobStatus().then(setJob); }, 700);
+    return () => clearInterval(tm);
+  }, [job?.running]);
+  return <Button size={size} onClick={() => open(target)}>{job?.running ? `Miniaturas (${job.done}/${job.total})` : 'Baixar miniaturas'}</Button>;
+}

@@ -51,7 +51,6 @@ export function SearchView({ hero = false, onActive, renderResults }: { hero?: b
   const [cursor, setCursor] = useState(-1);
   const tree = useAsync(() => api.folders.tree(), [rev.folder]);
   const tags = useAsync(() => api.tags.list(), [rev.tag]);
-  const recent = useAsync(() => api.search.recent(), [committed]);
 
   useEffect(() => { onActive?.(text.trim().length > 0); }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
   const parsed = useMemo(() => parseQuery(text), [text]);
@@ -75,7 +74,7 @@ export function SearchView({ hero = false, onActive, renderResults }: { hero?: b
   useEffect(() => { if (cparsed.prefix === 'h' && cparsed.rest) void runHistory(cparsed.rest); else setHist(null); }, [committed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const local = useAsync(() => (committed && !cparsed.prefix ? api.search.run(committed) : Promise.resolve(null)), [committed, rev.bookmark, rev.tag, rev.folder]);
-  useEffect(() => { if (committed && !cparsed.prefix && local.data && local.data.total > 0 && local.data.query.rest === committed.trim()) void api.search.addRecent(committed).then(() => recent.reload()).catch(() => undefined); }, [local.data?.total, committed]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (committed && !cparsed.prefix && local.data && local.data.total > 0 && local.data.query.rest === committed.trim()) void api.search.addRecent(committed).catch(() => undefined); }, [local.data?.total, committed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const commitNow = (background: boolean) => {
     const q = parseQuery(text);
@@ -91,7 +90,6 @@ export function SearchView({ hero = false, onActive, renderResults }: { hero?: b
   const grant = async () => { const ok = await requestPermission('history'); if (ok) { toast('Acesso ao histórico liberado.', 'success'); void runHistory(cparsed.rest); } else toast('Permissão negada. O histórico não será consultado.', 'info'); };
 
   const paneState: PaneState = { tabs: [{ kind: 'search', ref: committed }], active: 0 };
-  const showRecent = !text.trim() && settings?.search.saveRecent && (recent.data?.length ?? 0) > 0;
   const external = parsed.prefix === 'g' ? 'Google' : parsed.prefix === 'd' ? 'DuckDuckGo' : null;
 
   return (
@@ -109,19 +107,6 @@ export function SearchView({ hero = false, onActive, renderResults }: { hero?: b
           : local.data?.query.warnings.length ? local.data.query.warnings.join(' ')
           : 'Filtros: tag: pasta: dominio: recente:  ·  clique em ? para ver a sintaxe.'}
       </div>
-
-      {showRecent && (
-        <div className="card" style={{ padding: 0 }}>
-          <div className="toolbar"><strong className="grow">Pesquisas recentes</strong><Button size="sm" variant="ghost" onClick={() => void attempt(async () => { await api.search.clearRecent(); recent.reload(); })}>Limpar</Button></div>
-          {recent.data!.map((r) => (
-            <div key={r} className="list-row">
-              <Icon name="clock" size={14} />
-              <button type="button" className="recent-link grow truncate" onClick={() => { setText(r); setCommitted(r); }}>{r}</button>
-              <Button size="sm" variant="ghost" icon="x" aria-label={`Remover “${r}” das recentes`} onClick={() => void attempt(async () => { await api.search.removeRecent(r); recent.reload(); })} />
-            </div>
-          ))}
-        </div>
-      )}
 
       {cparsed.prefix === 'h' && (
         <div className="card" style={{ padding: 0 }}>

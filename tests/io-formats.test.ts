@@ -62,7 +62,7 @@ describe('ida e volta (o que o Fenix exporta, ele importa)', () => {
     { id: 'r1', name: 'Barra de favoritos', parentId: null, position: 0, chromeFolderId: '1', createdAt: 1700000000000, updatedAt: 1700000000000, metadata: {} },
     { id: 'c1', name: 'Dev <&> "x"', parentId: 'r1', position: 0, chromeFolderId: '10', excluded: true, createdAt: 1700000000000, updatedAt: 1700000000000, metadata: {} },
   ];
-  const tags: Tag[] = [{ id: 't1', name: 'a--b', color: '#6ea8fe', createdAt: 1, updatedAt: 1 }, { id: 'sys', name: 'assets', color: '#a8b2c1', system: 'assets', createdAt: 1, updatedAt: 1 }];
+  const tags: Tag[] = [{ id: 't1', name: 'a--b', color: '#6ea8fe', createdAt: 1, updatedAt: 1 }, { id: 'sys', name: 'resources', color: '#a8b2c1', system: 'resources', createdAt: 1, updatedAt: 1 }];
   const bms: Bookmark[] = [{ id: 'b1', title: 'Título <b>', url: 'https://ex.com/?a=1&b=2', domain: 'ex.com', folderId: 'c1', tags: ['t1', 'sys'], description: 'd --> x', notes: 'n -->\n<script>', position: 0, createdAt: 1700000000000, updatedAt: 1700000000000, excluded: true, metadata: {} }];
   it('backup JSON', () => {
     const p = parseBackup(JSON.stringify(buildBackup({ folders, bookmarks: bms, tags, settings: DEFAULT_SETTINGS, version: V, now: 1 })), V);

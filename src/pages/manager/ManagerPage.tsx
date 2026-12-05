@@ -1,4 +1,4 @@
-import { ThumbsJobButton } from '@/components/ThumbsJob';
+import { ThumbsJobButton, useOpenThumbs } from '@/components/ThumbsModal';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
@@ -37,6 +37,7 @@ function TreeRows({ onCtx, nodes, depth, sel, onSelect, hint, setHint, onDropOn,
 export function ManagerPage() {
   const { rev, settings, updateSettings, toast } = useApp();
   const ops = useItemOps();
+  const openThumbs = useOpenThumbs();
   const route = useRoute();
   const wanted = route.path.startsWith('/manager') ? route.query.get('folder') : null;
   const appliedFolder = useRef<string | null>(null);
@@ -113,7 +114,7 @@ export function ManagerPage() {
               onSelect={(id) => setSingle({ tabs: [{ kind: 'folder', ref: id }], active: 0 })}
               onDropOn={(ev, n) => { const p = dragging(); if (!p) return; void (wantsCopy(ev) ? ops.copy : ops.move)(p.items, n.id, n.name); }} />
           </div>
-          {ctx && <MenuPopup label={`Ações da pasta ${ctx.node.name}`} point={{ x: ctx.x, y: ctx.y }} onClose={() => setCtx(null)} groups={[{ items: [{ label: 'Comparar com outra pasta…', onSelect: () => navigate(`/checks/compare?a=${encodeURIComponent(ctx.node.id)}`) }] }]} />}
+          {ctx && <MenuPopup label={`Ações da pasta ${ctx.node.name}`} point={{ x: ctx.x, y: ctx.y }} onClose={() => setCtx(null)} groups={[{ items: [{ label: 'Baixar miniaturas…', onSelect: () => openThumbs({ folderId: ctx.node.id }) }, { label: 'Comparar com outra pasta…', onSelect: () => navigate(`/checks/compare?a=${encodeURIComponent(ctx.node.id)}`) }] }]} />}
           <div className="card pane-card">
             <Pane id="main" state={{ tabs: [{ kind: 'folder', ref: selId }], active: 0 }} onState={setSingle} tree={nodes} tags={tagList} view={mode === 'thumbs' ? 'thumbs' : 'list'} dual={false} active onActivate={() => undefined} />
           </div>

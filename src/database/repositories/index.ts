@@ -1,4 +1,5 @@
 import { req, withTx } from '../db';
+import { LINK_STATUSES } from '@/core/types';
 import type { BackupRow, Bookmark, Folder, Group, Tag, ThumbBlob, ThumbRef, TrashEntry } from '@/core/types';
 
 /** Repositório genérico por store. Componentes nunca chegam aqui: só serviços. */
@@ -28,7 +29,12 @@ export class Repo<T extends object> {
   clear(tx: IDBTransaction): Promise<unknown> { return req(tx.objectStore(this.store).clear()); }
 }
 
-export const bookmarksRepo = new Repo<Bookmark>('bookmarks');
+/** Todo favorito gravado tem `status` (padrão `not verify`): vale para criação, sincronização, importação e restauração. */
+class BookmarkRepo extends Repo<Bookmark> {
+  constructor() { super('bookmarks'); }
+  override put(tx: IDBTransaction, v: Bookmark): Promise<unknown> { return super.put(tx, v.status && LINK_STATUSES.includes(v.status) ? v : { ...v, status: 'not verify' }); }
+}
+export const bookmarksRepo = new BookmarkRepo();
 export const foldersRepo = new Repo<Folder>('folders');
 export const tagsRepo = new Repo<Tag>('tags');
 export const trashRepo = new Repo<TrashEntry>('trash');

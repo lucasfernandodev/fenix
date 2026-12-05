@@ -6,7 +6,10 @@ import { useAsync } from '@/ui-core/hooks';
 import { dragging, endDrag, startDrag, useDragging, wantsCopy, zoneOf } from '@/ui-core/dnd';
 import { useItemOps } from '@/ui-core/manager-ops';
 import { faviconUrl } from '@/ui-core/favicon';
-import { Button, EmptyState, Icon, Input, Spinner } from '@/components/ui';
+import { Button, EmptyState, Icon, Input, MenuPopup, Spinner, type MenuGroup } from '@/components/ui';
+import { useOpenThumbs } from '@/components/ThumbsModal';
+import { navigate } from '@/ui-core/router';
+import { openUrl } from '@/ui-core/browser';
 import { BatchTagsModal, BookmarkDialog, FolderDialog } from '@/components/dialogs/EditDialogs';
 import { DetailsModal } from '@/components/dialogs/DetailsModal';
 import { ConfirmModal } from '@/components/dialogs/ConfirmModal';
@@ -54,6 +57,8 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   const [cursor, setCursor] = useState<string | null>(null);
   const anchor = useRef<string | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; e: Entry } | null>(null);
+  const openThumbs = useOpenThumbs();
   const [hint, setHint] = useState<Hint | null>(null);
   const [searchText, setSearchText] = useState(loc.kind === 'search' ? loc.ref ?? '' : '');
 
@@ -212,7 +217,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
         <Button size="sm" variant="ghost" icon="trash" aria-label={`Excluir ${titleOf(e)}`} title="Excluir" onClick={(ev) => { ev.stopPropagation(); requestDelete([refOf(e)]); }} />
       </div>
     );
-    const common = { 'data-key': k, 'data-selected': on || undefined, 'data-cursor': cursor === k || undefined, 'data-drop': h?.zone, 'data-copy': h?.copy || undefined, 'aria-selected': on, onClick: (ev: React.MouseEvent) => pick(e, ev), onDoubleClick: () => openEntry(e), ...itemDnd(e) };
+    const common = { 'onContextMenu': (ev: React.MouseEvent) => { ev.preventDefault(); ev.stopPropagation(); if (!sel.has(k)) { setSel(new Set([k])); anchor.current = k; } setCursor(k); setMenu({ x: ev.clientX, y: ev.clientY, e }); }, 'data-key': k, 'data-selected': on || undefined, 'data-cursor': cursor === k || undefined, 'data-drop': h?.zone, 'data-copy': h?.copy || undefined, 'aria-selected': on, onClick: (ev: React.MouseEvent) => pick(e, ev), onDoubleClick: () => openEntry(e), ...itemDnd(e) };
     const check = <input type="checkbox" tabIndex={-1} aria-label={`Selecionar ${titleOf(e)}`} checked={on} onClick={(ev) => ev.stopPropagation()} onChange={() => pick(e, { ctrlKey: true, metaKey: false, shiftKey: false })} />;
     const tagsLine = bm && ui?.showTagsOnCards !== false && bm.tags.length > 0 && <div className="tagline">{bm.tags.map((t) => tagMap.get(t)).filter(Boolean).map((t) => <span key={t!.id} className="tagchip tagchip--static" style={{ ['--tag' as string]: t!.color }}>{t!.name}</span>)}</div>;
     if (view === 'thumbs') {
@@ -238,6 +243,35 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
     );
   };
 
+  /** Menu de contexto: age no que está selecionado (se o item clicado não estava, ele passa a ser o único selecionado). */
+  const menuGroups = (e: Entry): MenuGroup[] => {
+    const group = sel.has(keyOf(e)) ? selected : [e];
+    const refs = group.map(refOf); const bms = group.flatMap((x) => (x.kind === 'bookmark' ? [x.bm] : []));
+    const disabled = new Set(group.filter((x) => x.kind === 'folder').flatMap((x) => [...descendantIdsOf((x as { node: FolderNode }).node)]));
+    const one = group.length === 1 ? group[0] : null;
+    const head: MenuGroup['items'] = !one ? [] : one.kind === 'folder'
+      ? [{ label: 'Abrir pasta', onSelect: () => openEntry(one) }]
+      : [{ label: 'Abrir em nova aba', onSelect: () => openUrl(one.bm.url, !!settings?.general.openInBackground) }, { label: 'Abrir em segundo plano', onSelect: () => openUrl(one.bm.url, true) },
+         { label: 'Copiar endereço', onSelect: () => { void navigator.clipboard?.writeText(one.bm.url).then(() => toast('Endereço copiado.', 'success')).catch(() => toast('Não foi possível copiar.', 'error')); } }];
+    const edit: MenuGroup['items'] = !one ? [] : [
+      ...(one.kind === 'bookmark' && ui?.detailsPanel !== false ? [{ label: 'Detalhes e relacionados', onSelect: () => setDialog({ t: 'details', bm: one.bm }) }] : []),
+      { label: 'Editar', onSelect: () => setDialog(one.kind === 'folder' ? { t: 'folder', edit: one.node } : { t: 'bookmark', edit: one.bm }) },
+    ];
+    const folders = group.flatMap((x) => (x.kind === 'folder' ? [x.node] : []));
+    return [
+      { items: head }, { items: edit },
+      { items: [
+        { label: 'Mover para…', onSelect: () => setDialog({ t: 'move', items: refs, disabled }) },
+        { label: 'Copiar para…', onSelect: () => setDialog({ t: 'copy', items: refs }) },
+        ...(bms.length ? [{ label: 'Tags…', onSelect: () => setDialog({ t: 'tags' }) }] : []),
+      ] },
+      { items: [
+        ...(bms.length ? [{ label: bms.length > 1 ? 'Atualizar miniaturas' : 'Atualizar miniatura', onSelect: () => openThumbs({ urls: bms.map((b) => b.url) }) }] : []),
+        ...(folders.length === 1 && !bms.length ? [{ label: 'Baixar miniaturas…', onSelect: () => openThumbs({ folderId: folders[0].id }) }, { label: 'Comparar com outra pasta…', onSelect: () => navigate(`/checks/compare?a=${encodeURIComponent(folders[0].id)}`) }] : []),
+      ] },
+      { items: [{ label: 'Excluir', danger: true, onSelect: () => requestDelete(refs) }] },
+    ].filter((g) => g.items.length);
+  };
   const modeText = hint ? (hint.copy ? 'Copiar' : 'Mover') : null;
   return (
     <div ref={rootRef} className={`pane ${dual ? 'pane--dual' : ''}`} data-active={active || undefined} data-drop={hint?.zone === 'pane' ? 'pane' : undefined} data-pane={id} tabIndex={0} onFocus={onActivate} onMouseDown={onActivate} onKeyDown={onKeyDown} aria-label={dual ? `Painel ${id === 'left' ? 'esquerdo' : 'direito'}` : 'Itens'} {...paneDnd}>
@@ -308,6 +342,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
           : entries.map(renderEntry)}
       </div>
 
+      {menu && <MenuPopup label={`Ações de ${titleOf(menu.e)}`} point={{ x: menu.x, y: menu.y }} groups={menuGroups(menu.e)} onClose={() => setMenu(null)} />}
       {dialog?.t === 'bookmark' && (node || dialog.edit) && <BookmarkDialog initial={dialog.edit} tags={tags} onClose={() => setDialog(null)} onSave={async (f) => !!(await attempt(() => dialog.edit ? api.bookmarks.update(dialog.edit.id, f) : api.bookmarks.create({ ...f, folderId: (node as FolderNode).id })))} />}
       {dialog?.t === 'folder' && node && <FolderDialog initial={dialog.edit} onClose={() => setDialog(null)} onSave={async (name, excluded) => !!(await attempt(async () => {
         if (!dialog.edit) return api.folders.create(name, node.id, excluded);

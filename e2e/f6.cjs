@@ -96,15 +96,13 @@ const server = http.createServer((req, res) => {
   // ── Excluídos nunca geram requisição
   const bms = await rpc('bookmarks.find', { query: 'L ' });
   const ex = bms.find((b) => b.title === 'L gone'); await rpc('checks.setExcludedMany', [ex.id], true);
-  const asset = (await rpc('bookmarks.find', { query: 'Foto' }))[0]; await rpc('checks.markAssets', [asset.id]);
+  const asset = (await rpc('bookmarks.find', { query: 'Foto' }))[0]; const resTag = (await rpc('tags.list')).find((t) => t.system === 'resources'); await rpc('tags.apply', [asset.id], [resTag.id]);
   hits.length = 0; await rpc('checks.linkStart'); for (let i = 0; i < 40; i++) { const s = await rpc('checks.linkStatus'); if (!s.running) break; await wait(300); }
   out.excludedHit = hits.some((h) => h.includes('/gone')); out.afterExclusionHits = hits.length;
 
   // ── Classificador
   await page.goto(app + '#/checks/classifier'); await wait(900); await shot('classifier');
-  out.candidates = await page.locator('.list-row .badge').allInnerTexts();
-  await page.locator('.list-row input[type=checkbox]').first().check(); await page.getByRole('button', { name: 'Adicionar marcador assets' }).click(); await wait(900);
-  out.afterMark = await page.locator('.toast').last().innerText().catch(() => ''); out.tags = (await rpc('tags.list')).filter((t) => t.system).map((t) => t.name + ':' + t.count);
+  out.tags = (await rpc('tags.list')).filter((t) => t.system).map((t) => t.name + ':' + t.count);
   out.sideNavCurrent = await page.locator('.side-item[aria-current=page]').innerText();
   out.errors = errors; console.log(JSON.stringify(out, null, 1)); await ctx.close(); server.close();
 })().catch((e) => { console.error(e.message.slice(0,300)); console.error(JSON.stringify(globalThis.__out, null, 1)); process.exit(1); });

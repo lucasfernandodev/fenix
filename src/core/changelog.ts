@@ -2,6 +2,28 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.11.0', date: '2026-12-05',
+    added: [
+      'Verificação de links: cada favorito ganha `status` — `working` (acessível), `broken` (inacessível, erro de conexão ou HTTP de erro), `redirect` (redireciona, mesmo que o destino esteja fora do ar) ou `not verify` (nunca analisado, ignorado na verificação ou sem conclusão, como sites que bloqueiam robôs). Cada nova verificação atualiza o status; mudar o endereço do favorito volta para `not verify`.',
+      'Verificações › Arquivos › Classificador reformulado: percorre os favoritos e identifica endereços que levam direto a um arquivo (mp4, mp3, pdf, css, js…) pela extensão, pelo Content-Type e pelo Content-Disposition (funciona em endereços sem extensão). Só lê cabeçalhos. Se não houver certeza, o favorito continua como documento, sem a tag. Filtros: pular links quebrados, bloqueados e redirecionados (também em Configurações › Verificações); sites com verificação automática desativada são sempre ignorados.',
+      'Verificações › Arquivos › Recursos: lista os recursos por categoria (imagens, vídeos, áudios, PDFs, documentos, CSS, JS, fontes, compactados, dados, outros) e permite “Não é recurso” (tira só a tag; o favorito e o endereço não mudam e o classificador não marca de novo).',
+      'Tags › Tags do sistema: lista somente leitura com os favoritos de cada tag e “Remover tag” por favorito. Tags do sistema sempre existem (mesmo sem uso), não podem ser excluídas nem renomeadas e podem ser aplicadas ou removidas favorito a favorito (também na edição do favorito e em Tags no Gerenciar). A tag `resources` (antiga `assets`) é a primeira.',
+      'Janela única “Baixar miniaturas” (pasta, favorito, edição do favorito, grupos): escolha independente entre baixar og:image (padrão) e captura de tela; atualizar miniaturas (só troca se der certo); pular sites quebrados/redirecionados; incluir subpastas (só aparece para pasta com subpastas); lista dos sites com verificação automática desativada, que são ignorados; progresso, contagem de falhas, aviso de erro e “Refazer miniaturas falhadas”. Uma falha nunca apaga a miniatura que já existia.',
+      'Captura de tela reaproveita a aba já aberta com o mesmo endereço; sem aba aberta, abre uma aba nova e a fecha em seguida.',
+      'Menu de contexto nos favoritos e pastas do Gerenciar (abrir, copiar endereço, detalhes, editar, mover/copiar, tags, miniaturas, excluir). “Baixar miniaturas…” no menu das pastas (árvore e lista) e “Atualizar miniatura” no menu dos favoritos, nos detalhes e na edição.',
+      'Lixeira: a quantidade de itens aparece no menu e atualiza em tempo real.',
+    ],
+    improved: [
+      'A lista de pesquisas recentes saiu da Homepage e está em Configurações › Busca › Histórico, com botão para ocultar a lista (ocultar não apaga o histórico).',
+      'Gerenciar abre em miniaturas somente na primeira instalação; quem atualiza mantém a visualização escolhida.',
+      'Sem “Atualizar miniaturas”, a janela baixa tudo que ainda não tem miniatura boa, inclusive as que falharam antes.',
+    ],
+    fixed: [
+      'Atualizar miniatura com ícone de reserva ou falha de gravação não conta mais como sucesso nem troca a miniatura boa.',
+      'Opção “Pular assets” agora se chama “Pular recursos”; a tag antiga `assets` e as marcas “não é asset” são migradas automaticamente para `resources`.',
+    ],
+  },
+  {
     version: '0.10.0', date: '2026-12-05',
     added: [
       'Configurações › Permissões: mostra, para cada permissão opcional (topSites, history, tabs e acesso a todos os sites), se está concedida, para que serve, onde é usada e o que deixa de funcionar; permite conceder e remover. Lista também as permissões fixas da instalação.',

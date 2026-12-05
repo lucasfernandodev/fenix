@@ -4,6 +4,8 @@ import { AppProvider, useApp } from '@/ui-core/context';
 import { navigate, useRoute } from '@/ui-core/router';
 import { ensurePersistence } from '@/ui-core/persistence';
 import { Icon, Spinner, Toasts, type IconName } from '@/components/ui';
+import { ThumbsHost } from '@/components/ThumbsModal';
+import { useAsync } from '@/ui-core/hooks';
 import { DataGuardScreen } from '@/pages/safety/DataGuardScreen';
 import { HomePage } from '@/pages/home/HomePage';
 import { ManagerPage } from '@/pages/manager/ManagerPage';
@@ -25,7 +27,8 @@ const NAV: Array<{ to: string; key: MsgKey; icon: IconName }> = [
 
 function Shell() {
   const route = useRoute();
-  const { settings } = useApp();
+  const { settings, rev } = useApp();
+  const trash = useAsync(() => api.trash.count(), [rev.trash]); // em tempo real: o barramento avisa a cada mudança na lixeira
   const top = '/' + (route.path.split('/')[1] ?? '');
   // `/` ou Ctrl+K abrem a busca de qualquer página (a menos que se esteja digitando)
   useEffect(() => {
@@ -53,11 +56,12 @@ function Shell() {
     return () => chrome.runtime.onMessage.removeListener(on);
   }, [!settings]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
+    <ThumbsHost>
     <div className="app">
       <header className="topbar">
         <a className="brand" href="#/"><span className="brand-mark"><Icon name="bookmark" size={14} /></span>Fenix</a>
         <nav className="nav" aria-label="Navegação principal">
-          {NAV.map((n) => <button key={n.to} type="button" className="nav-btn" aria-current={top === n.to ? 'page' : undefined} onClick={() => navigate(n.to)}><Icon name={n.icon} size={16} />{t(n.key)}</button>)}
+          {NAV.map((n) => <button key={n.to} type="button" className="nav-btn" aria-current={top === n.to ? 'page' : undefined} onClick={() => navigate(n.to)}><Icon name={n.icon} size={16} />{t(n.key)}{n.to === '/trash' && (trash.data ?? 0) > 0 && <span className="nav-count" data-testid="trash-count" aria-label={`${trash.data} ${trash.data === 1 ? 'item' : 'itens'} na lixeira`}>{trash.data}</span>}</button>)}
         </nav>
       </header>
       <main className="main">
@@ -72,6 +76,7 @@ function Shell() {
       </main>
       <Toasts />
     </div>
+    </ThumbsHost>
   );
 }
 

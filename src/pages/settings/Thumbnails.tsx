@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
-import { hasHostAccess, requestHostAccess } from '@/ui-core/browser';
 import { Button, Field, Input, Modal, Segmented, SwitchRow } from '@/components/ui';
 import { NumberField } from './SettingsPage';
+import { useOpenThumbs } from '@/components/ThumbsModal';
 
 const mb = (n: number): string => `${(n / 1048576).toFixed(1)} MB`;
 
@@ -14,15 +14,10 @@ export function ThumbnailSettings() {
   const [domain, setDomain] = useState(''); const [testUrl, setTestUrl] = useState(''); const [excl, setExcl] = useState<string | null>(null);
   const [resp, setResp] = useState<Awaited<ReturnType<typeof api.thumbs.lastResponse>> | 'none' | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const openThumbs = useOpenThumbs();
   if (!settings) return null;
   const t = settings.thumbnails; const u = usage.data;
   const removeBy = async (scope: Parameters<typeof api.thumbs.remove>[0], what: string) => { const r = await attempt(() => api.thumbs.remove(scope)); if (r) toast(`${r.removed} miniatura(s) removida(s) ${what}.`, 'success'); };
-  const test = async () => {
-    const granted = await requestHostAccess(); // direto no clique
-    if (!granted && !(await hasHostAccess())) { toast('Sem a permissão de acesso aos sites.', 'error'); return; }
-    await attempt(() => api.thumbs.start({ urls: [testUrl.trim()], mode: 'auto', redo: 'all' }));
-    toast('Baixando… use “Ver resposta” em seguida.', 'info');
-  };
   const excludedText = excl ?? t.excludedDomains.join('\n');
   return (
     <div className="stack">
@@ -50,7 +45,7 @@ export function ThumbnailSettings() {
         <h3>Testar um endereço</h3>
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <Input aria-label="Endereço para testar" placeholder="https://…" value={testUrl} style={{ width: 320 }} onChange={(e) => setTestUrl(e.target.value)} />
-          <Button disabled={!testUrl.trim()} onClick={() => void test()}>Baixar miniatura</Button>
+          <Button disabled={!testUrl.trim()} onClick={() => openThumbs({ urls: [testUrl.trim()] }, 'Testar um endereço')}>Baixar miniatura</Button>
           <Button disabled={!testUrl.trim()} onClick={() => void api.thumbs.lastResponse(testUrl.trim()).then((r) => setResp(r ?? 'none'))}>Ver resposta</Button>
         </div>
       </div>

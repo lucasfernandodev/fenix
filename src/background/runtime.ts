@@ -2,7 +2,7 @@ import { APP_VERSION, MESSAGE_TAG } from '@/core/constants';
 import { ChangeBus } from '@/core/change-bus';
 import { AppError, serializeError, type SerializedError } from '@/core/errors';
 import { ChromeBookmarksAdapter, type BookmarksApi } from '@/integrations/chrome-bookmarks/adapter';
-import { metaRepo } from '@/database/repositories';
+import { bookmarksRepo, metaRepo } from '@/database/repositories';
 import { SafetyService } from '@/modules/data-safety/service';
 import type { MarkerStore } from '@/modules/data-safety/markers';
 import { SettingsService } from '@/modules/settings/service';
@@ -17,7 +17,7 @@ import { BookmarkService, type BookmarkInput, type BookmarkPatch } from '@/modul
 import { TagService } from '@/modules/tags/service';
 import { TrashService } from '@/modules/trash/service';
 import { SyncEngine, type NativeEventKind } from '@/modules/sync/engine';
-import { deleteDatabase } from '@/database/db';
+import { deleteDatabase, withTx } from '@/database/db';
 import { ChecksService } from '@/modules/checks/service';
 import type { Criterion, GroupSort, CompareMode } from '@/modules/checks/duplicates';
 import { browserFetcher, hasHostAccess } from '@/integrations/http/fetcher';
@@ -94,7 +94,7 @@ export class Runtime {
     this.search = new SearchService(this.bus, now);
     this.tags = new TagService(ctx);
     this.trash = new TrashService(ctx);
-    this.checks = new ChecksService({ ctx, hasHostAccess: deps.hasHostAccess ?? hasHostAccess, fetcher: deps.fetcher ?? browserFetcher, removeBookmarks: (ids) => this.bookmarks.delete(ids), updateBookmark: (id, p) => this.bookmarks.update(id, p) });
+    this.checks = new ChecksService({ ctx, ensureSystemTags: () => this.tags.ensureSystem(), hasHostAccess: deps.hasHostAccess ?? hasHostAccess, fetcher: deps.fetcher ?? browserFetcher, removeBookmarks: (ids) => this.bookmarks.delete(ids), updateBookmark: (id, p) => this.bookmarks.update(id, p) });
     this.thumbs = new ThumbService({ ctx, fetcher: deps.fetcher ?? browserFetcher, encoder: deps.encoder ?? browserEncoder, capturer: deps.capturer ?? browserCapturer, hasHostAccess: deps.hasHostAccess ?? hasHostAccess });
     this.groups = new GroupService(ctx);
     const tabs = deps.tabs ?? chromeTabsPort; const mem = new Map<string, unknown>(); let flagged = false;
@@ -121,9 +121,30 @@ export class Runtime {
         await this.engine.recover();
       }
       await this.safety.afterBoot();
+      await this.migrate011();
       this.bus.emit('bookmark', 'folder');
     })().catch((e) => { this.booting = null; throw e; });
     return this.booting;
+  }
+
+  /**
+   * Só na PRIMEIRA instalação: padrões que não valem para quem atualiza (o Gerenciar abre em miniaturas).
+   * Atualizações nunca passam por aqui, então a visualização escolhida pelo usuário é respeitada. Roda no máximo uma vez.
+   */
+  async applyFirstInstallDefaults(): Promise<void> {
+    await this.boot();
+    if (await metaRepo.get<boolean>('firstInstallDefaults')) return;
+    await metaRepo.put('firstInstallDefaults', true);
+    await this.settings.update({ manager: { viewMode: 'thumbs' } });
+  }
+
+  /** 0.11.0: tags do sistema sempre presentes (`assets` → `resources`) e `status` em todo favorito. Idempotente. */
+  private async migrate011(): Promise<void> {
+    await this.tags.ensureSystem();
+    if (await metaRepo.get<boolean>('migrated.0.11.0')) return;
+    const missing = (await bookmarksRepo.all()).filter((b) => !b.status);
+    for (let i = 0; i < missing.length; i += 500) await withTx(['bookmarks'], 'readwrite', async (tx) => { for (const b of missing.slice(i, i + 500)) await bookmarksRepo.put(tx, b); }); // o repositório completa o `status`
+    await metaRepo.put('migrated.0.11.0', true);
   }
 
   private guard(): void {
@@ -218,6 +239,7 @@ export class Runtime {
       create: async (name: string, color?: string, description?: string) => { await this.ready(); return this.tags.create(name, color, description); },
       update: async (id: string, patch: { name?: string; color?: string; description?: string }) => { await this.ready(); return this.tags.update(id, patch); },
       delete: async (id: string) => { await this.ready(); return this.tags.delete(id); },
+      bookmarksOf: async (id: string) => { await this.ready(); return this.tags.bookmarksOf(String(id)); },
       apply: async (bookmarkIds: string[], add: string[], remove?: string[]) => { await this.ready(); return this.tags.apply(bookmarkIds, add, remove); },
     },
     trash: {
@@ -248,7 +270,8 @@ export class Runtime {
       status: async (urls: string[]) => { await this.ready(); return this.thumbs.status(urls.map(String).slice(0, 500)); },
       usage: async () => { await this.ready(); return this.thumbs.usage(); },
       jobStatus: async () => { await this.ready(); return this.thumbs.jobStatus(); },
-      start: async (o: { urls?: string[]; folderId?: string; subfolders?: boolean; mode: ThumbMode; redo: Redo }) => { await this.ready(); return this.thumbs.start(o); },
+      plan: async (t: { urls?: string[]; folderId?: string; subfolders?: boolean }) => { await this.ready(); return this.thumbs.plan({ urls: Array.isArray(t.urls) ? t.urls.map(String).slice(0, 5000) : undefined, folderId: t.folderId === undefined ? undefined : String(t.folderId), subfolders: t.subfolders === true }); },
+      start: async (o: { urls?: string[]; folderId?: string; subfolders?: boolean; mode: ThumbMode; redo: Redo; skipBrokenRedirect?: boolean }) => { await this.ready(); return this.thumbs.start({ ...o, urls: Array.isArray(o.urls) ? o.urls.map(String).slice(0, 5000) : undefined, folderId: o.folderId === undefined ? undefined : String(o.folderId), subfolders: o.subfolders === true, skipBrokenRedirect: o.skipBrokenRedirect === true }); },
       cancel: async () => { await this.ready(); this.thumbs.cancel(); },
       setManual: async (url: string, spec: ManualSpec) => { await this.ready(); return this.thumbs.setManual(String(url), spec); },
       remove: async (scope: Parameters<ThumbService['remove']>[0]) => { await this.ready(); return this.thumbs.remove(scope); },
@@ -284,9 +307,11 @@ export class Runtime {
       keepOne: async (keepId: string, removeIds: string[], merge: boolean) => { await this.ready(); return this.checks.keepOne(keepId, removeIds, merge === true); },
       compare: async (a: string, b: string, mode: CompareMode, subfolders: boolean) => { await this.ready(); return this.checks.compare(String(a), String(b), mode, subfolders === true); },
       setExcludedMany: async (ids: string[], value: boolean) => { await this.ready(); return this.checks.setExcludedMany(ids, value === true); },
-      assetCandidates: async () => { await this.ready(); return this.checks.assetCandidates(); },
-      markAssets: async (ids: string[]) => { await this.ready(); return this.checks.markAssets(ids); },
-      notAssets: async (ids: string[]) => { await this.ready(); return this.checks.notAssets(ids); },
+      classifyStart: async (o?: { skipBroken?: boolean; skipBlocked?: boolean; skipRedirected?: boolean }) => { await this.ready(); return this.checks.classifyStart({ skipBroken: o?.skipBroken === undefined ? undefined : o.skipBroken === true, skipBlocked: o?.skipBlocked === undefined ? undefined : o.skipBlocked === true, skipRedirected: o?.skipRedirected === undefined ? undefined : o.skipRedirected === true }); },
+      classifyStatus: async () => { await this.ready(); return this.checks.classifyStatus(); },
+      classifyCancel: async () => { await this.ready(); this.checks.classifyCancel(); },
+      resourceList: async () => { await this.ready(); return this.checks.resourceList(); },
+      removeResourceTag: async (ids: string[]) => { await this.ready(); return this.checks.removeResourceTag(ids); },
       linkResults: async () => { await this.ready(); return this.checks.results(); },
       linkReport: async () => { await this.ready(); return this.checks.linkReport(); },
       linkStatus: async () => { await this.ready(); return this.checks.status(); },

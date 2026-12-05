@@ -41,8 +41,9 @@ const server = http.createServer((req, res) => {
   out.viewButtons = await page.getByRole('button', { name: /miniaturas/i }).allInnerTexts();
 
   // ── lote og (auto = og, cai na captura)
-  await page.getByRole('button', { name: 'Baixar miniaturas' }).click(); await wait(400); await shot('running');
-  out.job = await job(); await wait(800); await shot('thumbs-view');
+  await page.getByRole('button', { name: 'Baixar miniaturas' }).click(); await wait(300); await page.getByRole('switch', { name: 'Usar captura de tela' }).click(); // og + captura = auto
+  await page.locator('.modal-foot').getByRole('button', { name: 'Baixar miniaturas' }).click(); await wait(400); await shot('running');
+  out.job = await job(); await wait(800); await page.locator('.modal-foot').getByRole('button', { name: 'Fechar' }).click(); await wait(300); await shot('thumbs-view');
   const st = await rpc('thumbs.status', ['/og', '/icononly', '/cap', '/cf', '/gone'].map((p) => base + p));
   out.status = Object.fromEntries(Object.entries(st).map(([u, v]) => [u.replace(base, ''), v.status + ':' + (v.source || '-') + (v.reason ? ' (' + v.reason + ')' : '')]));
   out.attemptsGone = st[base + '/gone']?.attempts;
@@ -85,7 +86,8 @@ const server = http.createServer((req, res) => {
   out.items = await page.locator('.list-row .chk-title').allInnerTexts();
   await page.getByRole('button', { name: 'Adicionar sites' }).click(); await wait(500); await page.getByRole('radio', { name: 'Favoritos' }).click(); await page.getByLabel('Buscar favoritos').fill('Para captura'); await wait(600);
   out.lockedRow = await page.locator('.grp-pick-row[data-present]').allInnerTexts(); await page.locator('.modal-foot').getByRole('button', { name: 'Cancelar' }).click();
-  await page.locator('.page-head').getByRole('button', { name: /^Baixar miniaturas/ }).click(); out.gJob = await job(); await wait(800); await shot('group-detail');
+  await page.locator('.page-head').getByRole('button', { name: /^Baixar miniaturas/ }).click(); await wait(300); await page.getByRole('switch', { name: 'Usar captura de tela' }).click();
+  await page.locator('.modal-foot').getByRole('button', { name: 'Baixar miniaturas' }).click(); out.gJob = await job(); await wait(800); await page.locator('.modal-foot').getByRole('button', { name: 'Fechar' }).click(); await wait(300); await shot('group-detail');
   const before = (await ctx.pages()).length; await page.getByRole('button', { name: 'Abrir todos' }).click(); await wait(1500); out.tabsOpened = (await ctx.pages()).length - before;
   await page.goto(app + '#/groups'); await wait(900); await shot('groups-list'); out.collageImgs = await page.locator('.grp-collage img').count();
   await page.getByRole('button', { name: 'Duplicar Estudo de teste' }).click({ force: true }); await wait(600); out.groupCount = await page.locator('.grp-card').count();

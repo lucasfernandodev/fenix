@@ -399,6 +399,7 @@ Permissões mínimas e opcionais; sem conta/servidor/telemetria; `credentials:'o
 | F7 | Miniaturas (og, captura, lote), grupos de sites | 0.8.0 |
 | F8 | Popup, menu de contexto, atalhos, nova aba única | 0.9.0 |
 | F9 | Configurações completas, permissões, novidades, desempenho, suíte e2e, README/privacidade (sem i18n) | 0.10.0 |
+| F10 | Status de links, Classificador/Recursos, tags do sistema, janela única de miniaturas, ajustes gerais | 0.11.0 |
 | — | Versão 1.0.0: só quando o Lucas declarar as funções completas | 1.0.0 |
 
 Cada fase: objetivo → arquivos → implementação completa → como os módulos se comunicam → testes → compatibilidade com as fases anteriores → limitações e decisões. **Não avançar com erro crítico ou teste essencial pendente.**
@@ -535,3 +536,12 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Desempenho (20 mil favoritos, `tests/perf.test.ts`, orçamentos folgados): 1ª chamada com reconciliação ≈0,5 s; árvore ≈0,1 s; índice de busca ≈0,2 s (reconstruído a cada mudança; consulta ≈20 ms); duplicatas ≈0,1 s. Em Chromium real, 3000 itens numa pasta renderizam em ≈0,5 s e rolam sem travar, então **não há virtualização**.
 - Suíte e2e: `e2e/run-all.cjs` (`npm run e2e`) roda `f1`…`f9`; falha por saída ≠ 0, exceção ou `pageerror`. `e2e/lib.cjs` tem `expandAll` (a árvore começa recolhida desde a 0.3.1; era o que quebrava `f1` e `f2`). Só o `f9` tem asserções de valores; os demais continuam sendo roteiros com saída para conferir.
 - README e `docs/PRIVACIDADE.md` descrevem apenas o que o código faz (sem servidor, sem telemetria; rede só por ação do usuário).
+
+## Decisões da F10 (0.11.0)
+- **`status` do favorito** (`working|broken|redirect|not verify`): gravado só pela verificação de links (sem mexer em `updatedAt`); o repositório garante o valor em toda gravação e uma migração única completa os antigos. `redirect` vence `broken` quando houve redirecionamento. **Bloqueado** (anti-robô) vira `not verify`, porque não prova nada; “Pular links bloqueados” usa o último resultado detalhado (`state: blocked`) da verificação, não o `status`.
+- **Recursos**: `detectResource` combina extensão, Content-Type e Content-Disposition. Se o servidor diz HTML e não manda como download, nunca é recurso. Sem resposta legível, vale a extensão. Ambíguos (`text/plain`, `octet-stream` sem disposição) continuam documentos. O classificador só lê cabeçalhos (HEAD, com GET cancelado se o HEAD for recusado).
+- **Tag `resources`**: tag de sistema criada sempre (`TagService.ensureSystem`), migrada da antiga `assets`. Tirar a tag à mão (Recursos, Tags ou edição) grava `metadata.notResource` e o classificador respeita; pôr de volta desfaz.
+- **Miniaturas**: uma só janela (`ThumbsModal`) para todos os pontos de entrada. `thumbs.plan` alimenta a prévia (ignorados, subpastas); `thumbs.start` aceita `skipBrokenRedirect` e `subfolders`. Miniatura existente só é trocada por uma nova boa. Sem “Atualizar”, a janela usa `redo: 'failed'` (tudo sem miniatura boa).
+- **Captura**: procura aba aberta com o mesmo endereço (ignora `#` e barra final); se achar, ativa, fotografa e devolve o foco; senão abre aba nova e fecha.
+- **Opções novas**: `classifier.skipBroken/skipBlocked/skipRedirected` (padrão true/true/false) e `search.recentListVisible` (true). `automation.skipAssets` manteve a chave (rótulo agora “recursos”).
+

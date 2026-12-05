@@ -33,7 +33,7 @@ describe('backup: ida e volta pelo Chrome falso', () => {
     expect(await treeNames(rt)).toEqual(['Barra de favoritos', 'Barra de favoritos/Docs', 'Outros favoritos']);
     const mdn = (await all(rt)).find((b) => b.title === 'MDN')!;
     expect(mdn).toMatchObject({ description: 'Docs web', notes: 'anotação' }); expect(mdn.tags).toHaveLength(1);
-    expect((await call<Array<{ name: string }>>(rt, 'tags.list')).map((t) => t.name)).toEqual(['Estudo']);
+    expect((await call<Array<{ name: string; system?: string }>>(rt, 'tags.list')).filter((t) => !t.system).map((t) => t.name)).toEqual(['Estudo']);
   });
   it('estratégias com duplicatas (mesma URL na mesma pasta); nunca apaga', async () => {
     const text = await sourceBackup();
@@ -199,7 +199,7 @@ describe('modo pasta de importação (padrão), ordem e desfazer', () => {
     expect((await all(rt)).some((b) => b.title === 'MDN novo')).toBe(true); expect((await all(rt)).some((b) => b.title === 'Extra')).toBe(true);
     await call(rt, 'io.undoImport');
     expect((await all(rt)).map((b) => [b.title, b.notes, b.tags.length]).sort()).toEqual(snapBefore);
-    expect(await call<unknown[]>(rt, 'tags.list')).toEqual([]);
+    expect((await call<Array<{ system?: string }>>(rt, 'tags.list')).filter((t) => !t.system)).toEqual([]);
     expect(await call<unknown[]>(rt, 'io.listBackups')).toHaveLength(0);
   });
   it('uma nova importação substitui o registro (e o backup) da anterior', async () => {

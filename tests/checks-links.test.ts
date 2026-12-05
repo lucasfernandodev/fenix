@@ -62,9 +62,9 @@ describe('verificador de links', () => {
 
 describe('quem nunca gera requisição', () => {
   const folders = new Map<string, Folder>([['f', { id: 'f', name: 'F', parentId: null, position: 0 } as Folder], ['fx', { id: 'fx', name: 'X', parentId: 'f', position: 0, excluded: true } as Folder], ['fy', { id: 'fy', name: 'Y', parentId: 'fx', position: 0 } as Folder]]);
-  const tags = new Map<string, Tag>([['t-assets', { id: 't-assets', name: 'assets', system: 'assets' } as Tag]]);
+  const tags = new Map<string, Tag>([['t-resources', { id: 't-resources', name: 'resources', system: 'resources' } as Tag]]);
   const ctx = { folders, tags, skipAssets: true, allowPrivate: false, skipExcluded: true };
-  const list = [B('https://ok.com'), B('https://ex.com', { excluded: true }), B('https://infolder.com', { folderId: 'fy' }), B('https://asset.com/a.png', { tags: ['t-assets'] }), B('http://localhost:3000'), B('chrome://x')];
+  const list = [B('https://ok.com'), B('https://ex.com', { excluded: true }), B('https://infolder.com', { folderId: 'fy' }), B('https://asset.com/a.png', { tags: ['t-resources'] }), B('http://localhost:3000'), B('chrome://x')];
   it('seleção', () => {
     const s = selectCheckable(list, ctx);
     expect(s.run.map((b) => b.url)).toEqual(['https://ok.com']);

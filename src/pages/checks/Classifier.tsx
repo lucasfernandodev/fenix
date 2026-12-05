@@ -1,54 +1,70 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
-import { useAsync } from '@/ui-core/hooks';
-import { Button, EmptyState, Spinner } from '@/components/ui';
+import { navigate } from '@/ui-core/router';
+import { hasHostAccess, requestHostAccess } from '@/ui-core/browser';
+import { Button, SwitchRow } from '@/components/ui';
 import { plural } from '@/core/i18n';
-import { BmLine } from './shared';
+import { RESOURCE_LABEL, RESOURCE_ORDER } from '@/modules/checks/resources';
+import type { ClassifyJob } from '@/modules/checks/service';
 
-const KIND: Record<string, string> = { image: 'Imagem', video: 'Vídeo', audio: 'Áudio', script: 'Script', style: 'CSS', font: 'Fonte', pdf: 'PDF', archive: 'Compactado', document: 'Documento', data: 'Dados' };
-
+/** Classificador: percorre os favoritos e aplica a tag de sistema `resources` aos que levam direto a um arquivo. */
 export function Classifier() {
-  const { rev, toast, attempt } = useApp();
-  const data = useAsync(() => api.checks.assetCandidates(), [rev.bookmark, rev.tag, rev.meta]);
-  const [sel, setSel] = useState<Set<string>>(new Set());
-  const cands = data.data?.candidates ?? []; const marked = data.data?.marked ?? [];
-  const picked = cands.filter((c) => sel.has(c.bookmark.id)).map((c) => c.bookmark.id);
-  const run = async (what: 'mark' | 'not' | 'excl' | 'unmark', ids: string[]) => {
-    const r = await attempt(() => (what === 'mark' ? api.checks.markAssets(ids) : what === 'not' ? api.checks.notAssets(ids) : api.checks.setExcludedMany(ids, what === 'excl')));
-    if (r) { setSel(new Set()); toast(`${plural(r.changed, 'favorito atualizado', 'favoritos atualizados')}.`, 'success'); }
+  const { settings, updateSettings, toast, attempt } = useApp();
+  const [job, setJob] = useState<ClassifyJob | null>(null);
+  useEffect(() => { void api.checks.classifyStatus().then(setJob); }, []);
+  useEffect(() => {
+    if (!job?.running) return;
+    const t = setInterval(() => { void api.checks.classifyStatus().then(setJob); }, 600);
+    return () => clearInterval(t);
+  }, [job?.running]);
+  if (!settings) return null;
+  const c = settings.classifier;
+  const set = (patch: Partial<typeof c>) => void updateSettings({ classifier: patch });
+  // a permissão de acesso aos sites é pedida direto no clique, antes de qualquer await
+  const start = async () => {
+    const granted = await requestHostAccess();
+    if (!granted && !(await hasHostAccess())) { toast('Sem a permissão de acesso aos sites não dá para ler os cabeçalhos dos endereços.', 'error'); return; }
+    const s = await attempt(() => api.checks.classifyStart());
+    if (s) setJob(s);
   };
+  const pct = job && job.total ? Math.round((job.done / job.total) * 100) : 0;
+  const skippedTotal = job ? Object.values(job.skipped).reduce((a, b) => a + b, 0) : 0;
   return (
     <div className="stack">
       <div className="card stack">
-        <p>Procura arquivos que não são páginas (imagens, PDFs, vídeos, scripts…) pela extensão do endereço e pelo Content-Type visto na verificação de links. O marcador <span className="badge">assets</span> é uma tag de sistema, só alterada aqui. Com a opção “Não verificar assets” ligada (Configurações), favoritos marcados não geram requisições.</p>
+        <p>Percorre os favoritos e marca com a tag <span className="badge">resources</span> os endereços que levam <strong>direto a um arquivo</strong> (vídeo, áudio, PDF, imagem, CSS, JS…). A decisão não depende só da extensão: o classificador também lê o <code>Content-Type</code> e o <code>Content-Disposition</code> da resposta, o que identifica arquivos em endereços sem extensão.</p>
+        <p className="muted small">Se não der para ter certeza, o favorito continua como documento, sem a tag. Só os cabeçalhos são lidos; nenhum arquivo é baixado. Os marcados aparecem em <a href="#/checks/resources" onClick={(e) => { e.preventDefault(); navigate('/checks/resources'); }}>Recursos</a>, onde a tag pode ser removida de quem foi marcado por engano.</p>
       </div>
-      <div className="card" style={{ padding: 0 }}>
-        <div className={`toolbar toolbar--wrap ${picked.length ? 'toolbar--sel' : ''}`}>
-          <span className="grow small">{picked.length ? plural(picked.length, 'selecionado', 'selecionados') : `${plural(cands.length, 'sugestão', 'sugestões')} · ${plural(marked.length, 'já marcado', 'já marcados')}`}</span>
-          <Button size="sm" onClick={() => setSel(sel.size === cands.length ? new Set() : new Set(cands.map((c) => c.bookmark.id)))} disabled={!cands.length}>{sel.size === cands.length && cands.length ? 'Limpar' : 'Selecionar todos'}</Button>
-          <Button size="sm" variant="primary" disabled={!picked.length} onClick={() => void run('mark', picked)}>Adicionar marcador assets</Button>
-          <Button size="sm" disabled={!picked.length} onClick={() => void run('not', picked)}>Não é asset</Button>
-          <Button size="sm" disabled={!picked.length} onClick={() => void run('excl', picked)}>Não verificar automaticamente</Button>
+      <div className="card stack">
+        <h3 className="h3">Filtros</h3>
+        <SwitchRow title="Pular links quebrados" help="Usa o resultado da última verificação de links (status “broken”)." checked={c.skipBroken} onChange={(v) => set({ skipBroken: v })} />
+        <SwitchRow title="Pular links bloqueados" help="Sites que barraram a verificação (proteção anti-robô), conforme o último resultado da verificação de links." checked={c.skipBlocked} onChange={(v) => set({ skipBlocked: v })} />
+        <SwitchRow title="Pular links redirecionados" help="Usa o resultado da última verificação de links (status “redirect”)." checked={c.skipRedirected} onChange={(v) => set({ skipRedirected: v })} />
+        <p className="muted small">Favoritos e pastas com a verificação automática desativada são sempre ignorados. Quem nunca foi verificado entra normalmente.</p>
+      </div>
+      <div className="card stack">
+        <div className="row" style={{ gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Button variant="primary" disabled={!!job?.running} onClick={() => void start()}>Classificar favoritos</Button>
+          {job?.running && <Button variant="danger" onClick={() => void api.checks.classifyCancel()}>Cancelar</Button>}
         </div>
-        {data.loading && !data.data ? <div className="center" style={{ padding: 24 }}><Spinner /></div>
-          : !cands.length ? <EmptyState icon="check" title="Nenhuma sugestão">Nenhum favorito parece ser um arquivo ainda sem marcador.</EmptyState>
-          : cands.map((c) => (
-            <div key={c.bookmark.id} className="list-row">
-              <input type="checkbox" aria-label={`Selecionar ${c.bookmark.title}`} checked={sel.has(c.bookmark.id)} onChange={() => setSel((s) => { const n = new Set(s); if (n.has(c.bookmark.id)) n.delete(c.bookmark.id); else n.add(c.bookmark.id); return n; })} />
-              <div className="grow" style={{ minWidth: 0 }}><BmLine b={c.bookmark} /></div>
-              <span className="badge" title={c.source === 'url' ? 'Detectado pela extensão do endereço' : 'Detectado pelo Content-Type'}>{KIND[c.kind] ?? c.kind}</span>
+        {job && job.startedAt > 0 && (
+          <div className="stack" data-testid="classifier-result">
+            <div role="status">{job.running ? <>Classificando… {job.done} de {job.total} ({pct}%)</> : <>{job.cancelled ? 'Cancelado' : 'Concluído'}: {job.done} de {job.total} analisados</>}</div>
+            <div className="chk-bar" aria-hidden="true"><div style={{ width: `${pct}%` }} /></div>
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <span className="badge badge--ok">{plural(job.found, 'recurso identificado', 'recursos identificados')}</span>
+              {RESOURCE_ORDER.filter((k) => job.byKind[k]).map((k) => <span key={k} className="badge">{RESOURCE_LABEL[k]}: {job.byKind[k]}</span>)}
             </div>
-          ))}
+            <p className="muted small">
+              {job.already > 0 && <>{plural(job.already, 'já tinha a tag', 'já tinham a tag')} · </>}
+              {skippedTotal > 0 && <>ignorados: {[['excluded', 'verificação automática desativada'], ['broken', 'quebrados'], ['blocked', 'bloqueados'], ['redirected', 'redirecionados'], ['private', 'rede local'], ['rejected', 'marcados como “não é recurso”']].filter(([k]) => job.skipped[k as keyof ClassifyJob['skipped']] > 0).map(([k, l]) => `${job.skipped[k as keyof ClassifyJob['skipped']]} ${l}`).join(', ')} · </>}
+              {job.noResponse > 0 && <>{plural(job.noResponse, 'endereço sem resposta (só a extensão foi considerada)', 'endereços sem resposta (só a extensão foi considerada)')}</>}
+            </p>
+            {!job.running && job.found > 0 && <div><Button size="sm" onClick={() => navigate('/checks/resources')}>Ver recursos</Button></div>}
+          </div>
+        )}
       </div>
-      {marked.length > 0 && (
-        <div className="card" style={{ padding: 0 }}>
-          <div className="toolbar"><span className="grow small">Já marcados como asset ({marked.length})</span></div>
-          {marked.slice(0, 200).map((b) => (
-            <div key={b.id} className="list-row"><div className="grow" style={{ minWidth: 0 }}><BmLine b={b} /></div><Button size="sm" onClick={() => void run('not', [b.id])}>Não é asset</Button></div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

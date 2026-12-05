@@ -1,17 +1,25 @@
 import { AppError } from '@/core/errors';
 import { newId } from '@/core/ids';
-import type { Bookmark, Folder, Tag } from '@/core/types';
+import type { Bookmark, Folder, LinkStatus, Tag } from '@/core/types';
 import { withTx } from '@/database/db';
 import { bookmarksRepo, foldersRepo, metaRepo, tagsRepo } from '@/database/repositories';
 import type { NormalizeOptions } from '@/core/utils/url';
 import type { Ctx } from '../shared-context';
-import { assetKindByContentType, assetKindByUrl, type AssetKind } from './assets';
+import { isExcluded } from '../automation/exclusion';
+import { isPrivateHost } from '@/core/utils/url';
+import { detectResource, isResourceKind, resourceKindByUrl, type ResourceHeaders, type ResourceHit, type ResourceKind, type ResourceSource } from './resources';
 import { compareSets, findDuplicates, mergeMetadata, sortGroups, type CompareMode, type Comparison, type Criterion, type DupGroup, type GroupSort } from './duplicates';
-import { runChecks, selectCheckable, type Fetcher, type LinkResult } from './links';
+import { linkStatusOf, runChecks, selectCheckable, type Fetcher, type LinkResult } from './links';
 
-export interface ChecksDeps { ctx: Ctx; hasHostAccess: () => Promise<boolean>; fetcher: Fetcher; removeBookmarks: (ids: string[]) => Promise<{ trashed: number; entryIds: string[] }>; updateBookmark: (id: string, patch: { url?: string; tags?: string[]; description?: string; notes?: string }) => Promise<Bookmark> }
+export interface ChecksDeps { ctx: Ctx; ensureSystemTags: () => Promise<Tag[]>; hasHostAccess: () => Promise<boolean>; fetcher: Fetcher; removeBookmarks: (ids: string[]) => Promise<{ trashed: number; entryIds: string[] }>; updateBookmark: (id: string, patch: { url?: string; tags?: string[]; description?: string; notes?: string }) => Promise<Bookmark> }
 export interface JobStatus { running: boolean; total: number; done: number; skippedExcluded: number; skippedPrivate: number; startedAt: number; finishedAt?: number; cancelled?: boolean }
-export interface AssetCandidate { bookmark: Bookmark; kind: AssetKind; source: 'url' | 'content-type' }
+export interface ClassifyOptions { skipBroken: boolean; skipBlocked: boolean; skipRedirected: boolean }
+export interface ClassifyJob {
+  running: boolean; total: number; done: number; found: number; already: number; noResponse: number; errors: number;
+  skipped: { excluded: number; broken: number; blocked: number; redirected: number; private: number; rejected: number };
+  byKind: Partial<Record<ResourceKind, number>>; startedAt: number; finishedAt?: number; cancelled?: boolean;
+}
+const cIdle = (): ClassifyJob => ({ running: false, total: 0, done: 0, found: 0, already: 0, noResponse: 0, errors: 0, skipped: { excluded: 0, broken: 0, blocked: 0, redirected: 0, private: 0, rejected: 0 }, byKind: {}, startedAt: 0 });
 
 const RESULTS_KEY = 'linkResults';
 const CONCURRENCY = 4;
@@ -83,47 +91,100 @@ export class ChecksService {
     return { changed };
   }
 
-  // ───── Classificador de assets ─────
-  private async assetsTag(create: boolean): Promise<Tag | undefined> {
-    const ex = (await tagsRepo.all()).find((t) => t.system === 'assets');
-    if (ex || !create) return ex;
-    const now = this.c.now(); const tag: Tag = { id: newId(), name: 'assets', color: '#8b8b8b', system: 'assets', description: 'Arquivos que não são páginas (imagens, PDFs…). Não são verificados automaticamente.', createdAt: now, updatedAt: now };
-    await withTx(['tags'], 'readwrite', (tx) => tagsRepo.put(tx, tag)); this.c.bus.emit('tag');
-    return tag;
+  // ───── Classificador de recursos ─────
+  private cJob: ClassifyJob = cIdle();
+  private cCtl: AbortController | null = null;
+
+  /** A tag de sistema `resources` (sempre existe; ver TagService.ensureSystem). */
+  private async resourcesTag(): Promise<Tag> {
+    const t = (await tagsRepo.all()).find((x) => x.system === 'resources');
+    if (t) return t;
+    const all = await this.d.ensureSystemTags();
+    return all.find((x) => x.system === 'resources') as Tag;
   }
-  async assetCandidates(): Promise<{ candidates: AssetCandidate[]; marked: Bookmark[] }> {
-    const [bms, tag, results] = await Promise.all([bookmarksRepo.all(), this.assetsTag(false), this.results()]);
-    const candidates: AssetCandidate[] = []; const marked: Bookmark[] = [];
-    for (const b of bms) {
-      if (tag && b.tags.includes(tag.id)) { marked.push(b); continue; }
-      if (b.metadata.notAsset === true) continue;
-      const byUrl = assetKindByUrl(b.url);
-      if (byUrl) { candidates.push({ bookmark: b, kind: byUrl, source: 'url' }); continue; }
-      const byCt = assetKindByContentType(results[b.id]?.contentType);
-      if (byCt) candidates.push({ bookmark: b, kind: byCt, source: 'content-type' });
+  classifyStatus(): ClassifyJob { return { ...this.cJob, skipped: { ...this.cJob.skipped }, byKind: { ...this.cJob.byKind } }; }
+  classifyCancel(): void { this.cCtl?.abort(); }
+
+  /** Lê só os cabeçalhos: HEAD e, se o servidor não aceitar, GET cancelado assim que a resposta chega (o corpo nunca é baixado). */
+  private async probe(url: string, signal: AbortSignal): Promise<ResourceHeaders | null> {
+    for (const method of ['HEAD', 'GET'] as const) {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), TIMEOUT_MS); const ab = () => ctl.abort(); signal.addEventListener('abort', ab);
+      try {
+        const res = await this.d.fetcher(url, { method, mode: 'cors', signal: ctl.signal });
+        void res.body?.cancel().catch(() => undefined);
+        const h = { contentType: res.headers.get('content-type'), contentDisposition: res.headers.get('content-disposition') };
+        if (method === 'HEAD' && (res.status === 405 || res.status === 501 || res.status === 403 || (!h.contentType && !h.contentDisposition))) continue; // HEAD mal suportado: confirma com GET
+        return h;
+      } catch { /* tenta o próximo método */ } finally { clearTimeout(t); signal.removeEventListener('abort', ab); }
     }
-    return { candidates, marked };
+    return null;
   }
-  async markAssets(ids: string[]): Promise<{ changed: number }> {
-    const tag = (await this.assetsTag(true)) as Tag; let changed = 0;
-    await withTx(['bookmarks'], 'readwrite', async (tx) => {
-      for (const id of [...new Set(ids.map(String))]) {
-        const b = await bookmarksRepo.get(id, tx); if (!b) continue;
-        const { notAsset: _n, ...metadata } = b.metadata; void _n;
-        if (b.tags.includes(tag.id) && b.metadata.notAsset === undefined) continue;
-        await bookmarksRepo.put(tx, { ...b, tags: [...new Set([...b.tags, tag.id])], metadata, updatedAt: this.c.now() }); changed++;
+
+  /** Percorre os favoritos e aplica a tag `resources` aos que levam direto a um arquivo. Roda em segundo plano (a página consulta `classifyStatus`). */
+  async classifyStart(o: Partial<ClassifyOptions> = {}): Promise<ClassifyJob> {
+    if (this.cJob.running) throw new AppError('CONFLICT', 'O classificador já está em andamento.');
+    if (!(await this.d.hasHostAccess())) throw new AppError('PERMISSION', 'Falta a permissão de acesso aos sites. Clique em “Classificar” de novo e permita.');
+    const st = await this.c.settings();
+    const opt: ClassifyOptions = { skipBroken: o.skipBroken ?? st.classifier.skipBroken, skipBlocked: o.skipBlocked ?? st.classifier.skipBlocked, skipRedirected: o.skipRedirected ?? st.classifier.skipRedirected };
+    const [all, folders, tags, results, tag] = await Promise.all([bookmarksRepo.all(), foldersRepo.all(), tagsRepo.all(), this.results(), this.resourcesTag()]);
+    const fm = new Map(folders.map((f) => [f.id, f])), tm = new Map(tags.map((t) => [t.id, t]));
+    const job = { ...cIdle(), running: true, startedAt: this.c.now() }; const run: Bookmark[] = [];
+    for (const b of all) {
+      if (!/^https?:/i.test(b.url)) continue;
+      if (b.tags.includes(tag.id)) { job.already++; continue; }
+      if (b.metadata.notResource === true) { job.skipped.rejected++; continue; }
+      if (isExcluded(b, fm, tm, false)) { job.skipped.excluded++; continue; }
+      if (!st.links.allowPrivateHosts && isPrivateHost(b.url)) { job.skipped.private++; continue; }
+      if (opt.skipBroken && b.status === 'broken') { job.skipped.broken++; continue; }
+      if (opt.skipRedirected && b.status === 'redirect') { job.skipped.redirected++; continue; }
+      if (opt.skipBlocked && results[b.id]?.state === 'blocked' && results[b.id].url === b.url) { job.skipped.blocked++; continue; }
+      run.push(b);
+    }
+    job.total = run.length; this.cJob = job; this.cCtl = new AbortController(); const signal = this.cCtl.signal;
+    let i = 0; let sinceEmit = 0;
+    const worker = async () => {
+      while (!signal.aborted) {
+        const b = run[i++]; if (!b) return;
+        try {
+          const headers = await this.probe(b.url, signal); if (signal.aborted) return;
+          if (!headers) job.noResponse++;
+          const hit = detectResource(b.url, headers);
+          if (hit) { await this.tagResource(b.id, tag.id, hit); job.found++; job.byKind[hit.kind] = (job.byKind[hit.kind] ?? 0) + 1; if (++sinceEmit >= 25) { sinceEmit = 0; this.c.bus.emit('bookmark', 'tag'); } }
+        } catch { job.errors++; }
+        job.done++;
       }
+    };
+    void Promise.all(Array.from({ length: Math.max(1, Math.min(CONCURRENCY, run.length)) }, worker)).finally(() => {
+      this.cJob.cancelled = signal.aborted || undefined; this.cJob.running = false; this.cJob.finishedAt = this.c.now(); this.c.bus.emit('bookmark', 'tag', 'meta');
     });
-    if (changed) this.c.bus.emit('bookmark', 'tag');
-    return { changed };
+    return this.classifyStatus();
   }
-  /** "Não é asset": tira o marcador (se houver) e nunca mais sugere. */
-  async notAssets(ids: string[]): Promise<{ changed: number }> {
-    const tag = await this.assetsTag(false); let changed = 0;
+  private async tagResource(id: string, tagId: string, hit: ResourceHit): Promise<void> {
+    await withTx(['bookmarks'], 'readwrite', async (tx) => {
+      const b = await bookmarksRepo.get(id, tx); if (!b) return;
+      const { notResource: _n, ...metadata } = b.metadata; void _n;
+      await bookmarksRepo.put(tx, { ...b, tags: [...new Set([...b.tags, tagId])], metadata: { ...metadata, resourceKind: hit.kind, resourceSource: hit.source }, updatedAt: this.c.now() });
+    });
+  }
+
+  /** Favoritos com a tag `resources`, com a categoria (guardada pelo classificador ou deduzida da URL). */
+  async resourceList(): Promise<{ rows: Array<{ bookmark: Bookmark; kind: ResourceKind; source?: ResourceSource }>; paths: Record<string, string> }> {
+    const tag = await this.resourcesTag();
+    const bms = await bookmarksRepo.byIndex('tags', tag.id);
+    const rows = bms.map((b) => {
+      const k = b.metadata.resourceKind; const kind: ResourceKind = isResourceKind(k) ? k : resourceKindByUrl(b.url) ?? 'other';
+      const src = b.metadata.resourceSource; const source: ResourceSource | undefined = src === 'url' || src === 'content-type' || src === 'content-disposition' ? src : undefined; return { bookmark: b, kind, source };
+    }).sort((a, b) => a.bookmark.title.localeCompare(b.bookmark.title, 'pt-BR'));
+    return { rows, paths: await this.paths() };
+  }
+  /** “Não é recurso”: tira a tag (o favorito e o endereço ficam como estão) e o classificador não marca de novo. */
+  async removeResourceTag(ids: string[]): Promise<{ changed: number }> {
+    const tag = await this.resourcesTag(); let changed = 0;
     await withTx(['bookmarks'], 'readwrite', async (tx) => {
       for (const id of [...new Set(ids.map(String))]) {
-        const b = await bookmarksRepo.get(id, tx); if (!b) continue;
-        await bookmarksRepo.put(tx, { ...b, tags: tag ? b.tags.filter((t) => t !== tag.id) : b.tags, metadata: { ...b.metadata, notAsset: true }, updatedAt: this.c.now() }); changed++;
+        const b = await bookmarksRepo.get(id, tx); if (!b || !b.tags.includes(tag.id)) continue;
+        const { resourceKind: _k, resourceSource: _s, ...metadata } = b.metadata; void _k; void _s;
+        await bookmarksRepo.put(tx, { ...b, tags: b.tags.filter((t) => t !== tag.id), metadata: { ...metadata, notResource: true }, updatedAt: this.c.now() }); changed++;
       }
     });
     if (changed) this.c.bus.emit('bookmark', 'tag');
@@ -155,19 +216,31 @@ export class ChecksService {
     this.job = { running: true, total: sel.run.length, done: 0, skippedExcluded: sel.skippedExcluded.length, skippedPrivate: sel.skippedPrivate.length, startedAt: this.c.now() };
     const prev = await this.results(); const buffer: Record<string, LinkResult> = { ...prev };
     const signal = this.ctl.signal; let sinceSave = 0;
-    const save = () => metaRepo.put(RESULTS_KEY, buffer);
+    // `status` do favorito: quem foi ignorado nesta verificação volta a `not verify`; quem foi analisado recebe o resultado mais recente.
+    const pending = new Map<string, LinkStatus>([...sel.skippedExcluded, ...sel.skippedPrivate].map((b) => [b.id, 'not verify' as const]));
+    const flushStatus = async () => { if (!pending.size) return; const batch = new Map(pending); pending.clear(); await this.writeStatus(batch); };
+    await flushStatus();
+    const save = async () => { await metaRepo.put(RESULTS_KEY, buffer); await flushStatus(); };
     void (async () => {
       try {
         await runChecks(sel.run, this.d.fetcher, { timeoutMs: TIMEOUT_MS, allowPrivate: st.links.allowPrivateHosts }, CONCURRENCY, async (r) => {
           buffer[r.bookmarkId] = { ...r, ignored: prev[r.bookmarkId]?.ignored && prev[r.bookmarkId].state === r.state ? true : undefined };
+          pending.set(r.bookmarkId, linkStatusOf(r));
           this.job.done++; if (++sinceSave >= 20) { sinceSave = 0; await save(); this.c.bus.emit('meta'); }
         }, signal);
       } finally {
         this.job.cancelled = signal.aborted || undefined; this.job.running = false; this.job.finishedAt = this.c.now();
-        await save().catch(() => undefined); this.c.bus.emit('meta');
+        await save().catch(() => undefined); this.c.bus.emit('meta', 'bookmark');
       }
     })();
     return this.status();
+  }
+
+  /** Grava `status` nos favoritos (sem mexer em `updatedAt`: não é edição do usuário). */
+  private async writeStatus(batch: ReadonlyMap<string, LinkStatus>): Promise<void> {
+    await withTx(['bookmarks'], 'readwrite', async (tx) => {
+      for (const [id, status] of batch) { const b = await bookmarksRepo.get(id, tx); if (b && b.status !== status) await bookmarksRepo.put(tx, { ...b, status }); }
+    });
   }
 
   /** Ações da lista de resultados. */
@@ -176,7 +249,7 @@ export class ChecksService {
     for (const id of [...new Set(ids.map(String))]) {
       const r = res[id]; if (!r) continue;
       if (action === 'useFinalUrl') { if (!r.finalUrl) continue; await this.d.updateBookmark(id, { url: r.finalUrl }); delete res[id]; changed++; }
-      else if (action === 'forget') { delete res[id]; changed++; }
+      else if (action === 'forget') { delete res[id]; await this.writeStatus(new Map([[id, 'not verify' as const]])); changed++; }
       else { res[id] = { ...r, ignored: action === 'ignore' ? true : undefined }; changed++; }
     }
     await metaRepo.put(RESULTS_KEY, res); this.c.bus.emit('meta');

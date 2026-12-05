@@ -72,6 +72,7 @@ export class BookmarkService {
       }
       const next: Bookmark = {
         ...cur, title, url, domain: getDomain(url), updatedAt: this.c.now(),
+        status: url !== cur.url ? 'not verify' : cur.status, // outro endereço: o resultado antigo não vale
         tags: patch.tags !== undefined ? await this.validTags(patch.tags) : cur.tags,
         description: patch.description !== undefined ? clip(patch.description, 2000) : cur.description,
         notes: patch.notes !== undefined ? clip(patch.notes, 20000) : cur.notes,

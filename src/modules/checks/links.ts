@@ -1,4 +1,4 @@
-import type { Bookmark, Folder, Tag } from '@/core/types';
+import type { Bookmark, Folder, LinkStatus, Tag } from '@/core/types';
 import { isPrivateHost } from '@/core/utils/url';
 import { isExcluded } from '@/modules/automation/exclusion';
 
@@ -99,6 +99,13 @@ export async function runChecks(list: readonly Bookmark[], fetcher: Fetcher, o: 
   let i = 0;
   const worker = async () => { while (!signal?.aborted) { const b = list[i++]; if (!b) return; await onResult(await checkLink(b, fetcher, o)); } };
   await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, list.length)) }, worker));
+}
+
+/** Estado detalhado → `status` do favorito. Bloqueio anti-robô não prova nada (`not verify`); qualquer redirecionamento conta como `redirect`, mesmo que o destino esteja fora do ar. */
+export function linkStatusOf(r: Pick<LinkResult, 'state' | 'finalUrl'>): LinkStatus {
+  if (r.state === 'blocked') return 'not verify';
+  if (r.state === 'redirected' || ((r.state === 'broken' || r.state === 'server') && r.finalUrl)) return 'redirect';
+  return r.state === 'ok' ? 'working' : 'broken';
 }
 
 export const STATE_LABEL: Record<LinkState, string> = { ok: 'Funcionando', redirected: 'Redirecionado', broken: 'Quebrado', server: 'Erro do servidor', unreachable: 'Inacessível', blocked: 'Bloqueou a verificação' };

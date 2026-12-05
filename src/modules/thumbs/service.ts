@@ -13,7 +13,27 @@ import { imageCandidates, youtubeThumb, type Candidate } from './extract';
 export interface ThumbsDeps { ctx: Ctx; fetcher: Fetcher; encoder: Encoder; capturer: Capturer; hasHostAccess: () => Promise<boolean> }
 export type ThumbMode = 'auto' | 'og' | 'capture';
 export type Redo = 'missing' | 'failed' | 'all';
-export interface ThumbJob { running: boolean; total: number; done: number; ok: number; fallback: number; failed: number; skipped: number; startedAt: number; finishedAt?: number; cancelled?: boolean; failures: Array<{ url: string; reason: string }> }
+export interface ThumbFailure { url: string; reason: string; kind: 'failed' | 'fallback' }
+export interface ThumbJob {
+  running: boolean; total: number; done: number; ok: number; fallback: number; failed: number; skipped: number;
+  /** Dos `failed`: quantos já tinham miniatura e a anterior foi mantida. */
+  preserved: number;
+  /** Dos `skipped`: ignorados por status quebrado/redirecionado e por “verificação automática desativada”. */
+  skippedStatus: number; skippedExcluded: number;
+  startedAt: number; finishedAt?: number; cancelled?: boolean; failures: ThumbFailure[];
+}
+export interface ThumbTarget { urls?: string[]; folderId?: string; subfolders?: boolean }
+export interface ThumbStartOptions extends ThumbTarget { mode: ThumbMode; redo: Redo; skipBrokenRedirect?: boolean }
+export interface ThumbPlan {
+  /** Endereços que entrariam na fila (sem contar o filtro de status). */
+  total: number; withThumb: number;
+  /** Favoritos com “verificação automática” desativada (do favorito, da pasta ou recurso): não terão miniatura. */
+  excluded: Array<{ id: string; title: string; url: string }>;
+  /** Favoritos com status quebrado/redirecionado (ficam de fora se o usuário pedir). */
+  brokenOrRedirect: number;
+  /** A pasta escolhida tem subpastas (a opção “também em subpastas” só aparece nesse caso). */
+  hasSubfolders: boolean; isFolder: boolean;
+}
 export interface LastResponse { url: string; status: number; headers: Record<string, string>; body: string; at: number }
 export type ManualSpec = { kind: 'none' } | { kind: 'link'; url: string } | { kind: 'data'; dataUrl: string };
 
@@ -21,7 +41,7 @@ const WIDTH = { small: 160, medium: 320, large: 480 } as const;
 const QUALITY = { low: 0.5, normal: 0.75, high: 0.9 } as const;
 const TIMEOUT = 12000; const MAX_HTML = 600_000; const MAX_IMG = 8_000_000;
 const PROFILES: Array<{ name: string; headers?: Record<string, string> }> = [{ name: 'A (cabeçalhos de navegador)', headers: { Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8', 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8' } }, { name: 'B (simples)' }];
-const idle = (): ThumbJob => ({ running: false, total: 0, done: 0, ok: 0, fallback: 0, failed: 0, skipped: 0, startedAt: 0, failures: [] });
+const idle = (): ThumbJob => ({ running: false, total: 0, done: 0, ok: 0, fallback: 0, failed: 0, skipped: 0, preserved: 0, skippedStatus: 0, skippedExcluded: 0, startedAt: 0, failures: [] });
 export const thumbKey = (url: string): string => normalizeUrl(url, DEFAULT_NORMALIZE);
 const hostOfKey = (key: string): string => key.split(/[/?#]/)[0].replace(/:\d+$/, '').toLowerCase();
 
@@ -168,21 +188,28 @@ export class ThumbService {
     const p = this.capLock.then(run, run); this.capLock = p.catch(() => undefined); return p; // captura sempre 1 por vez
   }
 
-  /** Processa uma URL; grava o resultado. Nunca troca imagem boa por reserva/falha. */
-  private async processOne(url: string, mode: ThumbMode): Promise<ThumbRef> {
+  /**
+   * Processa uma URL e grava o resultado. A miniatura que já existe SÓ é trocada por uma nova boa:
+   * falha, ícone de reserva ou erro de gravação deixam a anterior exatamente como estava.
+   */
+  private async processOne(url: string, mode: ThumbMode): Promise<{ ref: ThumbRef; outcome: 'ok' | 'fallback' | 'failed'; reason?: string; preserved?: boolean }> {
     const key = thumbKey(url); const attempts: string[] = []; const existing = await thumbRefsRepo.get(key);
+    const hadGood = existing?.status === 'ok';
     let res: Awaited<ReturnType<ThumbService['viaOg']>> | null = null; let reason = ''; let pageGone = false;
     const tryM = async (m: 'og' | 'capture') => { try { res = await (m === 'og' ? this.viaOg(url, attempts) : this.viaCapture(url, attempts)); return res.ref.status === 'ok'; } catch (e) { reason = errText(e); if (e instanceof Fail && e.gone) pageGone = true; return false; } };
     if (mode === 'capture') await tryM('capture');
     else { const ok = await tryM('og'); if (!ok && mode === 'auto' && !pageGone) { const prev = res; if (await tryM('capture')) { /* captura salvou */ } else if (prev) res = prev; } }
     const now = this.c.now();
     if (res) {
-      const r = res as Awaited<ReturnType<ThumbService['viaOg']>>;
-      if (existing?.status === 'ok' && r.ref.status !== 'ok') return existing;
-      const ref: ThumbRef = { key, ...r.ref, createdAt: now, attempts }; await this.put(ref, { buf: r.buf, mime: r.mime }); return ref;
+      const r = res as Awaited<ReturnType<typeof this.viaOg>>;
+      if (r.ref.status !== 'ok' && hadGood) return { ref: existing as ThumbRef, outcome: 'failed', reason: `${r.ref.reason ?? 'Só o ícone do site foi encontrado'} A miniatura anterior foi mantida.`, preserved: true };
+      const ref: ThumbRef = { key, ...r.ref, createdAt: now, attempts };
+      try { await this.put(ref, { buf: r.buf, mime: r.mime }); } catch (e) { if (hadGood) return { ref: existing as ThumbRef, outcome: 'failed', reason: `Não foi possível gravar a nova miniatura (${errText(e)}). A anterior foi mantida.`, preserved: true }; throw e; }
+      return r.ref.status === 'ok' ? { ref, outcome: 'ok' } : { ref, outcome: 'fallback', reason: r.ref.reason };
     }
-    if (existing?.status === 'ok') return existing;
-    const ref: ThumbRef = { key, status: 'failed', reason: reason || 'Falhou.', bytes: 0, createdAt: now, attempts }; await this.put(ref); return ref;
+    if (hadGood) return { ref: existing as ThumbRef, outcome: 'failed', reason: `${reason || 'Falhou.'} A miniatura anterior foi mantida.`, preserved: true };
+    const ref: ThumbRef = { key, status: 'failed', reason: reason || 'Falhou.', bytes: 0, createdAt: now, attempts }; await this.put(ref);
+    return { ref, outcome: 'failed', reason: ref.reason };
   }
 
   async setManual(url: string, spec: ManualSpec): Promise<ThumbRef | null> {
@@ -197,36 +224,67 @@ export class ThumbService {
   }
 
   // ───── lote ─────
-  async start(o: { urls?: string[]; folderId?: string; subfolders?: boolean; mode: ThumbMode; redo: Redo }): Promise<ThumbJob> {
+  /** Quem entra na fila: favoritos da pasta (com ou sem subpastas), ou os endereços dados (ligados aos favoritos de mesma URL, quando existem). */
+  private async resolve(t: ThumbTarget): Promise<{ items: Array<{ url: string; bookmark?: Bookmark }>; hasSubfolders: boolean; isFolder: boolean }> {
+    if (t.folderId) {
+      const fs = await foldersRepo.all();
+      const hasSubfolders = fs.some((f) => f.parentId === t.folderId);
+      return { items: (await this.inFolder(t.folderId, t.subfolders === true)).map((b) => ({ url: b.url, bookmark: b })), hasSubfolders, isFolder: true };
+    }
+    const items: Array<{ url: string; bookmark?: Bookmark }> = [];
+    for (const u of [...new Set((t.urls ?? []).map(String))]) { const bs = /^https?:/i.test(u) ? await bookmarksRepo.byIndex('url', u) : []; items.push({ url: u, bookmark: bs[0] }); }
+    return { items, hasSubfolders: false, isFolder: false };
+  }
+
+  /** Prévia para a janela “Baixar miniaturas”: o que entra, o que será ignorado e se há subpastas. */
+  async plan(t: ThumbTarget): Promise<ThumbPlan> {
+    const st = await this.c.settings();
+    const [r, folders, tags, refs] = await Promise.all([this.resolve(t), foldersRepo.all(), tagsRepo.all(), thumbRefsRepo.all()]);
+    const fm = new Map(folders.map((f) => [f.id, f])), tm = new Map(tags.map((x) => [x.id, x])), have = new Set(refs.filter((x) => x.status === 'ok').map((x) => x.key));
+    const excluded: ThumbPlan['excluded'] = []; let total = 0, withThumb = 0, bad = 0; const seen = new Set<string>();
+    for (const it of r.items) {
+      if (it.bookmark && isExcluded(it.bookmark, fm, tm, st.automation.skipAssets)) { excluded.push({ id: it.bookmark.id, title: it.bookmark.title, url: it.bookmark.url }); continue; }
+      const k = thumbKey(it.url); if (seen.has(k) || !/^https?:/i.test(it.url)) continue; seen.add(k); total++;
+      if (have.has(k)) withThumb++;
+      if (it.bookmark?.status === 'broken' || it.bookmark?.status === 'redirect') bad++;
+    }
+    return { total, withThumb, excluded, brokenOrRedirect: bad, hasSubfolders: r.hasSubfolders, isFolder: r.isFolder };
+  }
+
+  async start(o: ThumbStartOptions): Promise<ThumbJob> {
     if (this.job.running) throw new AppError('CONFLICT', 'Já há um download de miniaturas em andamento.');
     if (!['auto', 'og', 'capture'].includes(o.mode) || !['missing', 'failed', 'all'].includes(o.redo)) throw new AppError('INVALID', 'Opções inválidas.');
     if (!(await this.d.hasHostAccess())) throw new AppError('PERMISSION', 'Falta a permissão de acesso aos sites. Clique de novo e permita.');
+    const skipStatus = o.skipBrokenRedirect === true; const sub = o.subfolders === true;
     const st = await this.c.settings(); const t = st.thumbnails;
-    let targets: string[]; let skipped = 0;
-    if (o.folderId) {
-      const [bms, folders, tags] = await Promise.all([this.inFolder(o.folderId, o.subfolders === true), foldersRepo.all(), tagsRepo.all()]);
-      const fm = new Map(folders.map((f) => [f.id, f])), tm = new Map(tags.map((x) => [x.id, x]));
-      targets = bms.filter((b) => { const ex = isExcluded(b, fm, tm, st.automation.skipAssets); if (ex) skipped++; return !ex; }).map((b) => b.url);
-    } else targets = o.urls ?? [];
-    const seen = new Set<string>(); const list: string[] = []; const refs = new Map((await thumbRefsRepo.all()).map((r) => [r.key, r]));
-    for (const u of targets) {
-      const k = thumbKey(u); if (seen.has(k) || !/^https?:/i.test(u)) continue; seen.add(k);
+    const [r, folders, tags] = await Promise.all([this.resolve({ urls: o.urls, folderId: o.folderId, subfolders: sub }), foldersRepo.all(), tagsRepo.all()]);
+    const fm = new Map(folders.map((f) => [f.id, f])), tm = new Map(tags.map((x) => [x.id, x]));
+    let skipped = 0, skippedStatus = 0, skippedExcluded = 0;
+    const seen = new Set<string>(); const list: string[] = []; const refs = new Map((await thumbRefsRepo.all()).map((x) => [x.key, x]));
+    for (const it of r.items) {
+      const u = it.url; const k = thumbKey(u); if (seen.has(k) || !/^https?:/i.test(u)) continue; seen.add(k);
+      if (it.bookmark && isExcluded(it.bookmark, fm, tm, st.automation.skipAssets)) { skipped++; skippedExcluded++; continue; }
       const host = hostOfKey(k);
       if ((!t.allowPrivateHosts && isPrivateHost(u)) || t.excludedDomains.some((d) => host === d || host.endsWith('.' + d))) { skipped++; continue; }
-      const r = refs.get(k);
-      if (o.redo === 'missing' && r) continue;
-      if (o.redo === 'failed' && r?.status === 'ok') continue;
-      if (o.mode !== 'capture' && r?.status === 'ok' && r.source === 'capture') continue; // captura feita não é trocada por og
+      if (skipStatus && (it.bookmark?.status === 'broken' || it.bookmark?.status === 'redirect')) { skipped++; skippedStatus++; continue; }
+      const ref = refs.get(k);
+      if (o.redo === 'missing' && ref) continue;
+      if (o.redo === 'failed' && ref?.status === 'ok') continue;
+      if (o.mode !== 'capture' && ref?.status === 'ok' && ref.source === 'capture') continue; // captura feita não é trocada por og
       list.push(u);
     }
     this.ctl = new AbortController(); const signal = this.ctl.signal;
-    this.job = { ...idle(), running: true, total: list.length, skipped, startedAt: this.c.now() };
+    this.job = { ...idle(), running: true, total: list.length, skipped, skippedStatus, skippedExcluded, startedAt: this.c.now() };
     let i = 0; const conc = o.mode === 'capture' ? 1 : t.concurrency;
     const worker = async () => {
       while (!signal.aborted) {
         const u = list[i++]; if (u === undefined) return;
-        try { const r = await this.processOne(u, o.mode); if (r.status === 'ok') this.job.ok++; else if (r.status === 'fallback') { this.job.fallback++; this.job.failures.push({ url: u, reason: r.reason ?? 'só ícone' }); } else { this.job.failed++; this.job.failures.push({ url: u, reason: r.reason ?? 'falhou' }); } }
-        catch (e) { this.job.failed++; this.job.failures.push({ url: u, reason: errText(e) }); }
+        try {
+          const r1 = await this.processOne(u, o.mode);
+          if (r1.outcome === 'ok') this.job.ok++;
+          else if (r1.outcome === 'fallback') { this.job.fallback++; this.job.failures.push({ url: u, reason: r1.reason ?? 'só ícone', kind: 'fallback' }); }
+          else { this.job.failed++; if (r1.preserved) this.job.preserved++; this.job.failures.push({ url: u, reason: r1.reason ?? 'falhou', kind: 'failed' }); }
+        } catch (e) { this.job.failed++; this.job.failures.push({ url: u, reason: errText(e), kind: 'failed' }); }
         this.job.done++;
       }
     };

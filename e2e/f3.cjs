@@ -58,12 +58,8 @@ if (GRANT) { const m = JSON.parse(fs.readFileSync('/tmp/fenix-e2e/manifest.json'
   // excluir a partir da busca
   await page.locator('.results-grid .ccard', { hasText: 'Referência' }).click({ button: 'right' }); await page.getByRole('menuitem', { name: 'Excluir' }).click(); await wait(500); if (await page.getByRole('dialog').count()) await page.getByRole('dialog').getByRole('button', { name: 'Excluir' }).click(); await wait(900); out.deleteToast = await page.locator('.toast').last().innerText().catch(() => null);
   out.afterDelete = await page.locator('.results-grid .ccard-title').allInnerTexts();
-  // recentes
-  await box.fill(''); await wait(600); out.recents = await page.locator('.list-row .recent-link').allInnerTexts(); await shot('recent');
-  await page.locator('.recent-link', { hasText: 'react' }).first().click(); await wait(800); out.recentClick = await box.inputValue();
-  await box.fill(''); await wait(400);
-  await page.getByRole('button', { name: /Remover “react”/ }).click(); await wait(500); out.afterRemoveRecent = await page.locator('.list-row .recent-link').allInnerTexts();
-  await page.getByRole('button', { name: 'Limpar', exact: true }).click(); await wait(500); out.afterClearRecent = await page.locator('.list-row .recent-link').count();
+  // recentes: a Homepage não mostra mais a lista (ela fica em Configurações › Busca › Histórico; ver f10)
+  await box.fill(''); await wait(600); out.homeRecentLinks = await page.locator('.recent-link').count(); if (out.homeRecentLinks) throw new Error('Homepage não deve listar pesquisas recentes'); await shot('recent');
   // :g abre nova aba
   await box.fill(':g café com leite'); out.gHint = await page.locator('.search-hint').innerText(); out.gLocalPane = await page.locator('.results-grid').count();
   const [np] = await Promise.all([ctx.waitForEvent('page', { timeout: 8000 }).catch(() => null), box.press('Enter')]);

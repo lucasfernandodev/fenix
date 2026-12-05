@@ -1,3 +1,4 @@
+import { SYSTEM_TAG_NAMES } from '../tags/system';
 import { APP_VERSION } from '@/core/constants';
 import { AppError } from '@/core/errors';
 import { newId } from '@/core/ids';
@@ -239,7 +240,7 @@ export class IoService {
     const usedNames = new Map<string, string>();
     for (const b of p.bookmarks) if (keep.has(b.folderKey)) for (const t of b.tags) if (!usedNames.has(lc(t))) usedNames.set(lc(t), t);
     for (const [k, name] of usedNames) {
-      if (tagByName.has(k) || k === 'assets') continue;
+      if (tagByName.has(k) || SYSTEM_TAG_NAMES.has(k)) continue;
       const src = color.get(k);
       const t: Tag = { id: newId(), name: src?.name ?? name, color: src?.color ?? '#6ea8fe', description: src?.description, createdAt: now, updatedAt: now };
       newTags.push(t); tagByName.set(k, t); res.tagsCreated++;

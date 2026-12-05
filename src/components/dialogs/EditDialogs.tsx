@@ -3,6 +3,7 @@ import { Button, Field, Input, Modal, Segmented, SwitchRow } from '@/components/
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { requestHostAccess } from '@/ui-core/browser';
+import { useOpenThumbs } from '@/components/ThumbsModal';
 import { useThumbs } from '@/ui-core/thumbs';
 import { TagChips } from './TagChips';
 import type { Bookmark, Folder, Tag } from '@/core/types';
@@ -13,12 +14,13 @@ export function BookmarkDialog({ initial, tags, onSave, onClose }: { initial?: B
   const [f, setF] = useState<BookmarkForm>({ title: initial?.title ?? '', url: initial?.url ?? '', description: initial?.description ?? '', notes: initial?.notes ?? '', tags: initial?.tags ?? [], excluded: initial?.excluded ?? false });
   const [busy, setBusy] = useState(false);
   const { toast } = useApp();
-  type TChoice = 'keep' | 'auto' | 'capture' | 'link' | 'none';
+  type TChoice = 'keep' | 'link' | 'none';
+  const openThumbs = useOpenThumbs();
   const [tc, setTc] = useState<TChoice>('keep'); const [tLink, setTLink] = useState('');
   const current = useThumbs(initial ? [initial.url] : [])[initial?.url ?? ''];
   const submit = async () => {
     // permissão de acesso aos sites: pedida direto no clique, antes de qualquer await
-    const needsNet = tc === 'auto' || tc === 'capture' || tc === 'link';
+    const needsNet = tc === 'link';
     const granted = needsNet ? await requestHostAccess() : true;
     setBusy(true); const ok = await onSave(f);
     if (ok && tc !== 'keep') {
@@ -26,7 +28,6 @@ export function BookmarkDialog({ initial, tags, onSave, onClose }: { initial?: B
         if (tc === 'none') await api.thumbs.setManual(f.url, { kind: 'none' });
         else if (!granted) toast('Sem a permissão de acesso aos sites, a miniatura não foi baixada.', 'error');
         else if (tc === 'link') await api.thumbs.setManual(f.url, { kind: 'link', url: tLink.trim() });
-        else await api.thumbs.start({ urls: [f.url], mode: tc === 'capture' ? 'capture' : 'auto', redo: 'all' });
       } catch (e) { toast(e instanceof Error ? e.message : 'Não foi possível definir a miniatura.', 'error'); }
     }
     setBusy(false); if (ok) onClose();
@@ -42,9 +43,9 @@ export function BookmarkDialog({ initial, tags, onSave, onClose }: { initial?: B
         <div className="field">
           <span className="field-label">Miniatura</span>
           {current && <img className="card-item-thumb" src={current} alt="Miniatura atual" style={{ width: 160, height: 100, borderRadius: 6 }} />}
-          <Segmented<TChoice> label="Miniatura" value={tc} onChange={setTc} options={[{ value: 'keep', label: initial ? 'Manter' : 'Nenhuma' }, { value: 'auto', label: 'Automática' }, { value: 'capture', label: 'Captura' }, { value: 'link', label: 'Link da imagem' }, ...(initial ? [{ value: 'none' as const, label: 'Remover' }] : [])]} />
+          <Segmented<TChoice> label="Miniatura" value={tc} onChange={setTc} options={[{ value: 'keep', label: initial ? 'Manter' : 'Nenhuma' }, { value: 'link', label: 'Link da imagem' }, ...(initial ? [{ value: 'none' as const, label: 'Remover' }] : [])]} />
           {tc === 'link' && <Input aria-label="Endereço da imagem" placeholder="https://…/imagem.png" value={tLink} onChange={(e) => setTLink(e.target.value)} />}
-          {tc === 'capture' && <p className="muted small">Abre a página numa janela temporária e fotografa. Pede a permissão de acesso aos sites.</p>}
+          <div><Button size="sm" disabled={!f.url.trim()} onClick={() => openThumbs({ urls: [f.url.trim()] })}>Baixar miniatura…</Button></div>
         </div>
         <SwitchRow title="Não verificar automaticamente" help="Ignorado por verificações em lote (links quebrados, miniaturas…)." checked={f.excluded} onChange={(excluded) => setF({ ...f, excluded })} />
         <button type="submit" hidden />

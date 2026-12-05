@@ -173,3 +173,22 @@ Verificado em Chromium real (`e2e/f7.cjs`: servidor local com og:image, só íco
 - [ ] Desempenho da interface com 20 mil favoritos (a medição de 20 mil foi no backend; a de interface, com 3000 itens numa pasta).
 - [ ] Os e2e antigos (`f1`…`f8`) só detectam exceção/erro de página; os valores continuam sendo conferidos à mão.
 - [ ] Pendências antigas: confirmação ao copiar >50 itens; “Detalhes” no aviso de mover; indicador Mover/Copiar no ponteiro; setas na árvore; autocompletar de filtros; índice de busca não incremental; grupos fora de backup/exportação.
+
+## 0.11.0 — Status de links, Classificador/Recursos, tags do sistema, miniaturas
+- [ ] Verificações › Links com seus favoritos reais: conferir que `working/broken/redirect/not verify` fazem sentido (inclusive sites que bloqueiam robôs → `not verify`).
+- [ ] Classificador com seus favoritos reais: endereços de download sem extensão (Content-Disposition), CDNs, links que pedem login e devolvem HTML; conferir falsos positivos em Recursos e usar “Não é recurso”.
+- [ ] Tags › Tags do sistema: aplicar/remover `resources` na edição de um favorito e em Tags no Gerenciar; confirmar que excluir/renomear não existem.
+- [ ] Baixar miniaturas: pasta com subpastas (opção aparece), pasta sem subpastas (não aparece), favorito (não aparece); atualizar com falha de rede e conferir que a miniatura antiga fica; “Refazer miniaturas falhadas”.
+- [ ] Captura com a aba já aberta numa OUTRA janela e em janela minimizada; captura sem aba aberta (a aba nova abre e fecha).
+- [ ] Atualização de uma instalação antiga: a visualização do Gerenciar escolhida antes não muda; instalação limpa abre em miniaturas.
+- [ ] Menu de contexto no Gerenciar com seleção múltipla (mover/copiar/tags/miniaturas/excluir) e no tema claro.
+- [ ] Migração `assets` → `resources` numa base da 0.10.x com favoritos já marcados.
+
+**NÃO verificado nesta versão:**
+- [ ] Prompt nativo de permissão de acesso aos sites ao clicar em baixar/classificar (o e2e roda com o acesso já concedido no manifesto).
+- [ ] Captura reaproveitando aba em janela diferente da do Fenix, janela minimizada e aba descartada (o e2e testou aba na mesma janela).
+- [ ] Classificador e miniaturas contra sites reais (o e2e usa servidor local); desempenho do classificador com milhares de favoritos.
+- [ ] Temas claros nas telas novas (capturas só no tema escuro); status dos links na interface (só existe como propriedade do favorito).
+- [ ] Grupos e backup/exportação continuam sem guardar `status` e a aplicação das tags do sistema (derivados; refaça a verificação/classificação após restaurar).
+- [ ] Pendências antigas listadas nas versões anteriores.
+

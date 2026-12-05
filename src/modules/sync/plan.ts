@@ -33,7 +33,7 @@ export function planReconcile(roots: NativeNode[], folders: Folder[], bookmarks:
         plan.putBookmarks.push({ id: newId(), chromeBookmarkId: node.id, title: node.title || url, url, domain: getDomain(url), folderId: parentInternal, tags: [], createdAt: node.dateAdded ?? now, updatedAt: now, position, metadata: {} });
         plan.stats.created++;
       } else if (cur.title !== (node.title || url) || cur.url !== url || cur.folderId !== parentInternal || cur.position !== position) {
-        plan.putBookmarks.push({ ...cur, title: node.title || url, url, domain: getDomain(url), folderId: parentInternal, position, updatedAt: now });
+        plan.putBookmarks.push({ ...cur, title: node.title || url, url, domain: getDomain(url), folderId: parentInternal, position, updatedAt: now, status: cur.url !== url ? 'not verify' : cur.status });
         plan.stats.updated++;
       }
       return;

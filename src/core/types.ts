@@ -1,3 +1,7 @@
+/** Resultado mais recente da verificação de links. `not verify` = nunca analisado, ignorado na última verificação ou sem conclusão (ex.: o site bloqueou a verificação). */
+export type LinkStatus = 'working' | 'broken' | 'redirect' | 'not verify';
+export const LINK_STATUSES: readonly LinkStatus[] = ['working', 'broken', 'redirect', 'not verify'];
+
 export interface Bookmark {
   id: string;
   chromeBookmarkId?: string;
@@ -15,6 +19,8 @@ export interface Bookmark {
   position: number;
   /** "Não verificar automaticamente": nenhum job automático (links, miniaturas em lote…) toca neste favorito. */
   excluded?: boolean;
+  /** Atualizado só pela verificação de links; todo favorito tem um valor (padrão `not verify`). */
+  status?: LinkStatus;
   metadata: Record<string, unknown>;
 }
 
@@ -37,7 +43,7 @@ export interface Tag {
   color: string;
   description?: string;
   /** Tags de sistema são somente leitura. */
-  system?: 'assets';
+  system?: 'resources';
   createdAt: number;
   updatedAt: number;
 }

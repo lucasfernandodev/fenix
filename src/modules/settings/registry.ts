@@ -89,7 +89,7 @@ export const OPTIONS: readonly OptionDef[] = [
   { key: 'carousels.items', type: 'custom', default: [], clean: cleanCarousels, since: '0.1.0' },
   en('carousels.defaultLayout', 'comfortable', LAYOUTS),
   int('carousels.defaultVisible', 0, 0, 12),
-  bool('search.saveRecent', true), int('search.maxResults', 200, 20, 1000), bool('search.history', true),
+  bool('search.saveRecent', true), bool('search.recentListVisible', true, '0.11.0'), int('search.maxResults', 200, 20, 1000), bool('search.history', true),
   en('search.historySort', 'recent', ['recent', 'relevance', 'visits', 'alpha']),
   en('sync.onNativeDelete', 'remove', ['remove', 'keep']),
   int('sync.reconcileMinutes', 30, 5, 1440),
@@ -109,6 +109,7 @@ export const OPTIONS: readonly OptionDef[] = [
   int('thumbnails.concurrency', 3, 1, 6), int('thumbnails.captureDelayMs', 1500, 500, 8000),
   list('thumbnails.excludedDomains', 300), bool('thumbnails.allowPrivateHosts', false), int('thumbnails.maxMB', 300, 50, 5000),
   bool('automation.skipAssets', true), bool('links.allowPrivateHosts', false),
+  bool('classifier.skipBroken', true, '0.11.0'), bool('classifier.skipBlocked', true, '0.11.0'), bool('classifier.skipRedirected', false, '0.11.0'),
   { ...bool('sessions.enabled', false), needsPermission: 'tabs' },
   int('sessions.keep', 10, 1, 50), int('sessions.retentionDays', 7, 1, 90), list('sessions.excludedDomains', 300),
 ];
@@ -181,7 +182,7 @@ export interface Settings {
   ui: { showFavicons: boolean; showTagsOnCards: boolean; showDomainOnCards: boolean; detailsPanel: boolean; folderSort: 'default' | 'recent' | 'oldest' | 'alpha' | 'count' };
   manager: { viewMode: 'list' | 'thumbs' | 'reorganize'; reorganize: unknown };
   carousels: { items: unknown[]; defaultLayout: 'comfortable' | 'compact' | 'tile'; defaultVisible: number };
-  search: { saveRecent: boolean; maxResults: number; history: boolean; historySort: 'recent' | 'relevance' | 'visits' | 'alpha' };
+  search: { saveRecent: boolean; recentListVisible: boolean; maxResults: number; history: boolean; historySort: 'recent' | 'relevance' | 'visits' | 'alpha' };
   sync: { onNativeDelete: 'remove' | 'keep'; reconcileMinutes: number };
   duplicates: { ignoreProtocol: boolean; ignoreWww: boolean; ignoreHash: boolean; ignoreTrackingParams: boolean };
   importExport: { defaultStrategy: 'all' | 'skip' | 'update' | 'merge' };
@@ -192,6 +193,7 @@ export interface Settings {
   backup: { enabled: boolean; keepCount: number };
   thumbnails: { size: 'small' | 'medium' | 'large'; quality: 'low' | 'normal' | 'high'; concurrency: number; captureDelayMs: number; excludedDomains: string[]; allowPrivateHosts: boolean; maxMB: number };
   automation: { skipAssets: boolean };
+  classifier: { skipBroken: boolean; skipBlocked: boolean; skipRedirected: boolean };
   links: { allowPrivateHosts: boolean };
   sessions: { enabled: boolean; keep: number; retentionDays: number; excludedDomains: string[] };
 }

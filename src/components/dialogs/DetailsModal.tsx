@@ -1,4 +1,5 @@
 import { Button, Icon, Modal, Spinner } from '@/components/ui';
+import { useOpenThumbs } from '@/components/ThumbsModal';
 import { api } from '@/ui-core/client';
 import { useAsync } from '@/ui-core/hooks';
 import { openUrl } from '@/ui-core/browser';
@@ -9,6 +10,7 @@ const fmt = (ts: number) => (ts ? new Date(ts).toLocaleString('pt-BR', { dateSty
 
 /** Painel de detalhes: todos os campos do favorito + relacionados (critérios em Configurações › Busca). */
 export function DetailsModal({ bookmark: b, folderPath, tags, onEdit, onClose }: { bookmark: Bookmark; folderPath: string[]; tags: Tag[]; onEdit: () => void; onClose: () => void }) {
+  const openThumbs = useOpenThumbs();
   const related = useAsync(() => api.bookmarks.related(b.id), [b.id]);
   const mine = b.tags.map((id) => tags.find((t) => t.id === id)).filter((t): t is Tag => !!t);
   const rows: Array<[string, React.ReactNode]> = [
@@ -22,7 +24,7 @@ export function DetailsModal({ bookmark: b, folderPath, tags, onEdit, onClose }:
     ['Verificação automática', b.excluded ? 'Ignorado (“não verificar automaticamente”)' : 'Normal'],
   ];
   return (
-    <Modal wide title={b.title || b.url} onClose={onClose} footer={<><Button onClick={onClose}>Fechar</Button><Button icon="edit" onClick={() => { onClose(); onEdit(); }}>Editar</Button><Button variant="primary" icon="external" onClick={() => openUrl(b.url)}>Abrir</Button></>}>
+    <Modal wide title={b.title || b.url} onClose={onClose} footer={<><Button onClick={onClose}>Fechar</Button><Button icon="edit" onClick={() => { onClose(); onEdit(); }}>Editar</Button><Button onClick={() => { onClose(); openThumbs({ urls: [b.url] }); }}>Atualizar miniatura</Button><Button variant="primary" icon="external" onClick={() => openUrl(b.url)}>Abrir</Button></>}>
       <div className="stack">
         <dl className="details">{rows.map(([k, v]) => <div key={k} className="details-row"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         <div>

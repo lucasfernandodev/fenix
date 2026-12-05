@@ -18,11 +18,11 @@ async function setup() {
 }
 
 describe('tags', () => {
-  it('criar, contar, aplicar em lote, nome único (sem diferenciar caixa) e "assets" reservado', async () => {
+  it('criar, contar, aplicar em lote, nome único (sem diferenciar caixa) e "resources" reservado', async () => {
     const { rt, items } = await setup();
     const a = await call<Tag>(rt, 'tags.create', 'Estudo', '#7ee0a8');
     expect(await code(call(rt, 'tags.create', 'estudo'))).toBe('CONFLICT');
-    expect(await code(call(rt, 'tags.create', 'assets'))).not.toBe('ok');
+    expect(await code(call(rt, 'tags.create', 'resources'))).not.toBe('ok');
     expect(await code(call(rt, 'tags.create', '   '))).toBe('INVALID');
     await call(rt, 'tags.apply', items.map((b) => b.id), [a.id]);
     expect((await call<Array<Tag & { count: number }>>(rt, 'tags.list')).find((t) => t.id === a.id)?.count).toBe(items.length);
@@ -114,7 +114,7 @@ describe('migração do banco', () => {
 describe('isExcluded (regra única)', () => {
   const F = (id: string, parentId: string | null, excluded?: boolean): Folder => ({ id, name: id, parentId, position: 0, excluded, createdAt: 1, updatedAt: 1, metadata: {} });
   const folders = new Map([F('root', null), F('a', 'root', true), F('b', 'a'), F('c', 'root')].map((f) => [f.id, f]));
-  const tags = new Map<string, Tag>([['as', { id: 'as', name: 'assets', color: '#fff', system: 'assets', createdAt: 1, updatedAt: 1 }], ['x', { id: 'x', name: 'x', color: '#fff', createdAt: 1, updatedAt: 1 }]]);
+  const tags = new Map<string, Tag>([['as', { id: 'as', name: 'resources', color: '#fff', system: 'resources', createdAt: 1, updatedAt: 1 }], ['x', { id: 'x', name: 'x', color: '#fff', createdAt: 1, updatedAt: 1 }]]);
   const B = (o: Partial<Bookmark>): Bookmark => ({ id: 'i', title: 't', url: 'https://t.com/', domain: 't.com', folderId: 'c', tags: [], createdAt: 1, updatedAt: 1, position: 0, metadata: {}, ...o });
   it('favorito marcado, pasta ancestral marcada, assets só com skipAssets', () => {
     expect(isExcluded(B({}), folders, tags, true)).toBe(false);

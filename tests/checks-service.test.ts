@@ -47,21 +47,6 @@ describe('checks.* (runtime)', () => {
     await expect(call(rt, 'checks.compare', 'nope', bar.id, 'equivalent', false)).rejects.toThrow();
   });
 
-  it('classificador: marcar cria a tag de sistema; "não é asset" some das sugestões', async () => {
-    const { rt } = await makeRuntime({ tree: TREE });
-    let c = await call<{ candidates: Array<{ bookmark: Bookmark; kind: string }> }>(rt, 'checks.assetCandidates');
-    expect(c.candidates.map((x) => x.kind)).toEqual(['image']);
-    const id = c.candidates[0].bookmark.id;
-    await call(rt, 'checks.markAssets', [id]);
-    const tags = await call<Array<{ id: string; system?: string }>>(rt, 'tags.list');
-    expect(tags.filter((t) => t.system === 'assets')).toHaveLength(1);
-    c = await call(rt, 'checks.assetCandidates'); expect(c.candidates).toHaveLength(0);
-    await call(rt, 'checks.markAssets', [id]); // idempotente
-    expect((await call<unknown[]>(rt, 'tags.list')).length).toBe(1);
-    await call(rt, 'checks.notAssets', [id]);
-    c = await call(rt, 'checks.assetCandidates'); expect(c.candidates).toHaveLength(0);
-    expect((await flat(rt)).all.find((b) => b.id === id)!.tags).toHaveLength(0);
-  });
 
   it('sem permissão de acesso aos sites, recusa iniciar (nada de "tudo funciona")', async () => {
     const fetcher = vi.fn(async () => R(200));
@@ -94,7 +79,7 @@ describe('checks.* (runtime)', () => {
     await waitJob(rt);
   });
 
-  it('OBRIGATÓRIO: excluídos (favorito, pasta, asset) e hosts privados nunca geram requisição', async () => {
+  it('OBRIGATÓRIO: excluídos (favorito, pasta, recurso) e hosts privados nunca geram requisição', async () => {
     const tree = [folder('0', '', [
       folder('1', 'Barra de favoritos', [bm('a', 'Livre', 'https://livre.com/'), bm('b', 'Excluído', 'https://excluido.com/'), bm('c', 'Local', 'http://localhost:8080/'), bm('f', 'Img', 'https://img.com/p.png'),
         folder('d', 'Pasta X', [bm('e', 'Dentro', 'https://dentro.com/'), folder('d2', 'Neta', [bm('h', 'Neto', 'https://neto.com/')])])]),
@@ -107,13 +92,14 @@ describe('checks.* (runtime)', () => {
     await call(rt, 'checks.setExcludedMany', [id('Excluído')], true);
     const pasta = t[0].children.find((n) => n.name === 'Pasta X')!;
     await call(rt, 'folders.setExcluded', pasta.id, true);
-    await call(rt, 'checks.markAssets', [id('Img')]);
+    const resTag = (await call<Array<{ id: string; system?: string }>>(rt, 'tags.list')).find((t) => t.system === 'resources')!;
+    await call(rt, 'tags.apply', [id('Img')], [resTag.id]);
     await call(rt, 'checks.linkStart'); await waitJob(rt);
     const urls = fetcher.mock.calls.map((c) => c[0] as string);
     expect(urls.length).toBeGreaterThan(0);
     for (const bad of ['excluido.com', 'dentro.com', 'neto.com', 'img.com', 'localhost']) expect(urls.some((u) => u.includes(bad)), bad).toBe(false);
     expect(urls.some((u) => u.includes('livre.com'))).toBe(true);
-    // com a opção global de assets desligada, o asset volta a ser verificado
+    // com a opção global de recursos desligada, o recurso volta a ser verificado
     await call(rt, 'settings.update', { automation: { skipAssets: false } });
     fetcher.mockClear(); await call(rt, 'checks.linkStart'); await waitJob(rt);
     expect(fetcher.mock.calls.some((c) => String(c[0]).includes('img.com'))).toBe(true);

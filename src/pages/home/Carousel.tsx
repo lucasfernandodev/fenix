@@ -2,6 +2,7 @@ import { useThumbs } from '@/ui-core/thumbs';
 import { useRef, useState } from 'react';
 import { useApp } from '@/ui-core/context';
 import { Button, Icon, MenuButton, MenuPopup, type MenuGroup } from '@/components/ui';
+import { useOpenThumbs } from '@/components/ThumbsModal';
 import { dragging, endDrag, startDrag, useDragging, wantsCopy } from '@/ui-core/dnd';
 import { faviconUrl } from '@/ui-core/favicon';
 import { openUrl } from '@/ui-core/browser';
@@ -25,6 +26,7 @@ export function BookmarkCard({ thumb, b, layout, source, sourceFolderId, subtitl
   thumb?: string; b: Bookmark; layout: CardLayout; source: string; sourceFolderId: string; subtitle?: string; tags: Tag[]; selected: boolean; anySelected: boolean; actions: CardActions; openInBackground: boolean; domainRank?: 'high' | 'medium';
 }) {
   const ui = useApp().settings?.ui;
+  const openThumbs = useOpenThumbs();
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
   const myTags = b.tags.map((id) => tags.find((t) => t.id === id)).filter((t): t is Tag => !!t);
   const groups: MenuGroup[] = [
@@ -36,7 +38,7 @@ export function BookmarkCard({ thumb, b, layout, source, sourceFolderId, subtitl
     ] },
     { items: [
       { label: 'Detalhes e relacionados', onSelect: () => actions.details(b) }, { label: 'Editar', onSelect: () => actions.edit(b) },
-      { label: 'Mover para…', onSelect: () => actions.moveTo(b) }, { label: 'Excluir', danger: true, onSelect: () => actions.remove(b) },
+      { label: 'Mover para…', onSelect: () => actions.moveTo(b) }, { label: 'Atualizar miniatura', onSelect: () => openThumbs({ urls: [b.url] }) }, { label: 'Excluir', danger: true, onSelect: () => actions.remove(b) },
     ] },
   ];
   const click = (e: React.MouseEvent) => {

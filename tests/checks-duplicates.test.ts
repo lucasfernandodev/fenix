@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Bookmark } from '@/core/types';
 import { DEFAULT_NORMALIZE } from '@/core/utils/url';
 import { findDuplicates, compareSets, mergeMetadata, sortGroups, similarity } from '@/modules/checks/duplicates';
-import { assetKindByUrl, assetKindByContentType } from '@/modules/checks/assets';
+import { resourceKindByUrl, resourceKindByContentType } from '@/modules/checks/resources';
 
 let n = 0;
 const bm = (url: string, o: Partial<Bookmark> = {}): Bookmark => ({ id: `b${++n}`, title: o.title ?? url, url, domain: new URL(url).hostname.replace(/^www\./, ''), folderId: 'f', tags: [], createdAt: 100 + n, updatedAt: 100, position: n, metadata: {}, ...o });
@@ -50,9 +50,9 @@ describe('comparar', () => {
 
 describe('assets', () => {
   it('por extensão e content-type', () => {
-    expect(assetKindByUrl('https://a.com/f/foto.PNG?x=1')).toBe('image');
-    expect(assetKindByUrl('https://a.com/pagina')).toBeNull();
-    expect(assetKindByContentType('application/pdf; x')).toBe('pdf');
-    expect(assetKindByContentType('text/html; charset=utf-8')).toBeNull();
+    expect(resourceKindByUrl('https://a.com/f/foto.PNG?x=1')).toBe('image');
+    expect(resourceKindByUrl('https://a.com/pagina')).toBeNull();
+    expect(resourceKindByContentType('application/pdf; x')).toBe('pdf');
+    expect(resourceKindByContentType('text/html; charset=utf-8')).toBeNull();
   });
 });

@@ -19,6 +19,7 @@ const mf = JSON.parse(fs.readFileSync('/tmp/fenix-e2e/manifest.json', 'utf8')); 
     const M = await chrome.bookmarks.create({ parentId: '1', title: 'Meio' }); await mk(M.id, 'm1', 'https://m.example.com/1'); await mk(M.id, 'm2', 'https://m.example.com/2');
   });
   await page.goto(app + '#/manager'); await wait(1500);
+  await rpc('settings.update', { manager: { viewMode: 'list' } }); // desde a 0.11.0 a 1ª instalação abre em miniaturas; estas checagens são da lista
   const tag = await rpc('tags.create', 'Estudo'); const bms = await rpc('bookmarks.find', { query: 'a0', limit: 5 });
   await rpc('bookmarks.update', bms[0].id, { tags: [tag.id] });
   const expandAll = async () => { for (let k = 0; k < 4; k++) { const t = page.locator('.tree-twisty[aria-expanded=false]'); const n = await t.count(); if (!n) break; for (let i = n - 1; i >= 0; i--) await t.nth(i).click(); await wait(150); } };
@@ -53,7 +54,7 @@ const mf = JSON.parse(fs.readFileSync('/tmp/fenix-e2e/manifest.json', 'utf8')); 
   const sw0 = page.getByRole('switch', { name: /Ignorar “www\.”/ }); const before = await sw0.isChecked(); await sw0.click(); await wait(400);
   out.dupWww = { before, after: (await rpc('settings.get')).duplicates.ignoreWww };
   await page.getByRole('switch', { name: /Ignorar “www\.”/ }).click(); await wait(300);
-  await page.getByRole('switch', { name: /Pular assets/ }).click(); await wait(300);
+  await page.getByRole('switch', { name: /Pular recursos/ }).click(); await wait(300);
   out.skipAssets = (await rpc('settings.get')).automation.skipAssets; await shot('checks-settings');
   await page.goto(app + '#/settings/appearance'); await wait(800);
   await page.getByRole('switch', { name: 'Mostrar ícones dos sites' }).click(); await wait(300);

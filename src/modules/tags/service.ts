@@ -5,9 +5,10 @@ import type { Bookmark, Tag } from '@/core/types';
 import { req, withTx } from '@/database/db';
 import { bookmarksRepo, tagsRepo } from '@/database/repositories';
 import type { Ctx } from '../shared-context';
+import { SYSTEM_TAGS, SYSTEM_TAG_NAMES } from './system';
 
 export type TagWithCount = Tag & { count: number };
-const RESERVED = new Set(['assets']);
+const RESERVED = SYSTEM_TAG_NAMES;
 
 function cleanName(n: unknown): string {
   const s = typeof n === 'string' ? n.trim().replace(/\s+/g, ' ') : '';
@@ -20,7 +21,40 @@ const cleanColor = (c: unknown): string => (typeof c === 'string' && /^#[0-9a-fA
 export class TagService {
   constructor(private c: Ctx) {}
 
+  /**
+   * Garante as tags do sistema (existem sempre, tenham ou não favoritos) e migra a antiga `assets` (0.10.x) para `resources`.
+   * Idempotente. Devolve a lista de tags já atualizada.
+   */
+  async ensureSystem(): Promise<Tag[]> {
+    let tags = await tagsRepo.all();
+    const legacy = tags.filter((t) => (t.system as string | undefined) === 'assets');
+    const missing = SYSTEM_TAGS.filter((d) => !tags.some((t) => t.system === d.key));
+    if (!legacy.length && !missing.length) return tags;
+    const now = this.c.now();
+    await withTx(['tags', 'bookmarks'], 'readwrite', async (tx) => {
+      const res = SYSTEM_TAGS.find((d) => d.key === 'resources') as (typeof SYSTEM_TAGS)[number];
+      const keep = legacy[0];
+      for (const t of legacy) {
+        if (t === keep && !tags.some((x) => x.system === 'resources')) { await tagsRepo.put(tx, { ...t, name: res.name, color: t.color || res.color, description: res.description, system: 'resources', updatedAt: now }); continue; }
+        // sobra de uma migração antiga: os favoritos passam para a tag que ficou
+        const target = keep.id;
+        for (const b of (await req(tx.objectStore('bookmarks').index('tags').getAll(t.id))) as Bookmark[]) await bookmarksRepo.put(tx, { ...b, tags: [...new Set(b.tags.map((x) => (x === t.id ? target : x)))] });
+        await tagsRepo.delete(tx, t.id);
+      }
+      // marcador de “não é recurso” da versão anterior
+      for (const b of (await bookmarksRepo.all(tx)).filter((x) => x.metadata.notAsset !== undefined)) {
+        const { notAsset, ...metadata } = b.metadata; await bookmarksRepo.put(tx, { ...b, metadata: notAsset === true ? { ...metadata, notResource: true } : metadata });
+      }
+      const have = new Set((await tagsRepo.all(tx)).map((t) => t.system));
+      for (const d of SYSTEM_TAGS) if (!have.has(d.key)) await tagsRepo.put(tx, { id: newId(), name: d.name, color: d.color, description: d.description, system: d.key, createdAt: now, updatedAt: now });
+    });
+    tags = await tagsRepo.all();
+    this.c.bus.emit('tag', 'bookmark');
+    return tags;
+  }
+
   async list(): Promise<TagWithCount[]> {
+    await this.ensureSystem();
     const [tags, bms] = await Promise.all([tagsRepo.all(), bookmarksRepo.all()]);
     const counts = new Map<string, number>();
     for (const b of bms) for (const t of b.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
@@ -70,18 +104,28 @@ export class TagService {
     return { removedFrom: n };
   }
 
+  /** Favoritos que usam a tag (para a tela “Tags do sistema”). */
+  async bookmarksOf(id: string): Promise<Bookmark[]> {
+    const t = await tagsRepo.get(String(id)); if (!t) throw new AppError('NOT_FOUND', 'Tag não encontrada.');
+    return (await bookmarksRepo.byIndex('tags', t.id)).sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+  }
+
   /** Aplica (add) ou remove tags de vários favoritos de uma vez. */
   async apply(bookmarkIds: string[], add: string[], remove: string[] = []): Promise<{ changed: number }> {
     let changed = 0;
     await withTx(['tags', 'bookmarks'], 'readwrite', async (tx) => {
       const known = new Set(((await req(tx.objectStore('tags').getAll())) as Tag[]).map((t) => t.id));
+      const sys = new Map(((await req(tx.objectStore('tags').getAll())) as Tag[]).filter((t) => t.system === 'resources').map((t) => [t.id, t]));
       const addOk = add.filter((t) => known.has(t)), rm = new Set(remove);
       for (const id of [...new Set(bookmarkIds.map(String))]) {
         const b = (await req(tx.objectStore('bookmarks').get(id))) as Bookmark | undefined;
         if (!b) continue;
         const tags = [...new Set([...b.tags.filter((t) => !rm.has(t)), ...addOk])];
         if (tags.length === b.tags.length && tags.every((t) => b.tags.includes(t))) continue;
-        await bookmarksRepo.put(tx, { ...b, tags, updatedAt: this.c.now() }); changed++;
+        // tirar `resources` à mão = “não é recurso” (o Classificador não marca de novo); pôr de volta desfaz isso
+        const { notResource, ...metadata } = b.metadata; void notResource;
+        const removedRes = [...rm].some((t) => sys.has(t) && b.tags.includes(t)), addedRes = addOk.some((t) => sys.has(t));
+        await bookmarksRepo.put(tx, { ...b, tags, metadata: removedRes && !addedRes ? { ...metadata, notResource: true } : addedRes ? metadata : b.metadata, updatedAt: this.c.now() }); changed++;
       }
     });
     if (changed) this.c.bus.emit('bookmark', 'tag');

@@ -160,8 +160,32 @@ function ManagerSettings() {
   );
 }
 
+/** Pesquisas recentes (a Homepage não mostra mais a lista). Ocultar a lista aqui NÃO apaga o histórico guardado. */
+function RecentSearches() {
+  const { settings, updateSettings, attempt, toast, rev } = useApp();
+  const list = useAsync(() => api.search.recent(), [rev.meta, rev.settings]);
+  if (!settings) return null;
+  const s = settings.search; const items = list.data ?? [];
+  const reload = () => list.reload();
+  return (
+    <div className="card stack" data-testid="recent-searches">
+      <SwitchRow title="Guardar pesquisas recentes" help="Só os textos da busca local; pesquisas :g e :d nunca são guardadas." checked={s.saveRecent} onChange={(v) => void updateSettings({ search: { saveRecent: v } })} />
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <strong className="grow">Pesquisas recentes ({items.length})</strong>
+        <Button size="sm" aria-pressed={!s.recentListVisible} onClick={() => void updateSettings({ search: { recentListVisible: !s.recentListVisible } })}>{s.recentListVisible ? 'Ocultar lista' : 'Mostrar lista'}</Button>
+        <Button size="sm" disabled={!items.length} onClick={() => void attempt(async () => { await api.search.clearRecent(); reload(); toast('Pesquisas recentes apagadas.', 'success'); })}>Apagar histórico</Button>
+      </div>
+      {!s.recentListVisible ? <p className="muted small">Lista oculta. {plural(items.length, 'pesquisa continua guardada', 'pesquisas continuam guardadas')}; nada foi apagado.</p>
+        : !items.length ? <p className="muted small">Nenhuma pesquisa guardada.</p>
+        : <ul className="plain-list" style={{ maxHeight: 240 }}>{items.map((r) => (
+          <li key={r} className="row" style={{ gap: 8, alignItems: 'center' }}><span className="grow truncate" title={r}>{r}</span><Button size="sm" variant="ghost" icon="x" aria-label={`Remover “${r}” do histórico`} onClick={() => void attempt(async () => { await api.search.removeRecent(r); reload(); })} /></li>
+        ))}</ul>}
+    </div>
+  );
+}
+
 function SearchSettings() {
-  const { settings, updateSettings, attempt, toast } = useApp();
+  const { settings, updateSettings } = useApp();
   if (!settings) return null;
   const s = settings.search; const crit = settings.related.criteria as string[];
   const toggleCrit = (k: string, on: boolean) => void updateSettings({ related: { criteria: on ? [...new Set([...crit, k])] : crit.filter((x) => x !== k) } });
@@ -169,11 +193,11 @@ function SearchSettings() {
     <div className="stack">
       <h2>Busca</h2>
       <div className="card stack">
-        <SwitchRow title="Guardar pesquisas recentes" help="Só os textos da busca local; pesquisas :g e :d nunca são guardadas." checked={s.saveRecent} onChange={(v) => void updateSettings({ search: { saveRecent: v } })} />
-        <div><Button onClick={() => void attempt(async () => { await api.search.clearRecent(); toast('Pesquisas recentes apagadas.', 'success'); })}>Apagar pesquisas recentes</Button></div>
         <NumberField label="Máximo de resultados" value={s.maxResults} min={20} max={1000} onCommit={(v) => void updateSettings({ search: { maxResults: v } })} />
       </div>
-      <h2>Histórico (:h)</h2>
+      <h2>Histórico</h2>
+      <RecentSearches />
+      <h2>Histórico do Chrome (:h)</h2>
       <div className="card stack">
         <SwitchRow title="Permitir buscar no histórico do Chrome com :h" help="A permissão “history” é pedida na primeira vez. Nada do histórico é guardado." checked={s.history} onChange={(v) => void updateSettings({ search: { history: v } })} />
         <Field label="Ordenar o histórico por">{() => <Segmented label="Ordem do histórico" value={s.historySort} onChange={(v) => void updateSettings({ search: { historySort: v } })} options={[{ value: 'recent', label: 'Recentes' }, { value: 'relevance', label: 'Relevância' }, { value: 'visits', label: 'Mais visitadas' }, { value: 'alpha', label: 'A–Z' }]} />}</Field>
@@ -241,9 +265,15 @@ function ChecksSettings() {
         <SwitchRow title="Ignorar o trecho #âncora" checked={d.ignoreHash} onChange={(v) => void updateSettings({ duplicates: { ignoreHash: v } })} />
         <SwitchRow title="Ignorar parâmetros de rastreamento (utm_*, fbclid…)" checked={d.ignoreTrackingParams} onChange={(v) => void updateSettings({ duplicates: { ignoreTrackingParams: v } })} />
       </div>
+      <h2>Classificador de recursos</h2>
+      <div className="card">
+        <SwitchRow title="Pular links quebrados" help="Status “broken” da última verificação de links." checked={settings.classifier.skipBroken} onChange={(v) => void updateSettings({ classifier: { skipBroken: v } })} />
+        <SwitchRow title="Pular links bloqueados" help="Sites que barraram a verificação de links (proteção anti-robô)." checked={settings.classifier.skipBlocked} onChange={(v) => void updateSettings({ classifier: { skipBlocked: v } })} />
+        <SwitchRow title="Pular links redirecionados" help="Status “redirect” da última verificação de links." checked={settings.classifier.skipRedirected} onChange={(v) => void updateSettings({ classifier: { skipRedirected: v } })} />
+      </div>
       <h2>Verificação automática</h2>
       <div className="card">
-        <SwitchRow title="Pular assets (tag “assets”) nas verificações e miniaturas" help="Valor padrão. Favoritos e pastas marcados como “ignorar” são sempre pulados." checked={settings.automation.skipAssets} onChange={(v) => void updateSettings({ automation: { skipAssets: v } })} />
+        <SwitchRow title="Pular recursos (tag “resources”) nas verificações e miniaturas" help="Valor padrão. Favoritos e pastas marcados como “ignorar” são sempre pulados." checked={settings.automation.skipAssets} onChange={(v) => void updateSettings({ automation: { skipAssets: v } })} />
         <SwitchRow title="Verificar links da rede local" help="Desligado: localhost e IPs privados nunca são consultados (a URL final também é conferida)." checked={settings.links.allowPrivateHosts} onChange={(v) => void updateSettings({ links: { allowPrivateHosts: v } })} />
       </div>
     </div>
