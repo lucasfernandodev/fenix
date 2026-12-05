@@ -545,3 +545,8 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - **Captura**: procura aba aberta com o mesmo endereço (ignora `#` e barra final); se achar, ativa, fotografa e devolve o foco; senão abre aba nova e fecha.
 - **Opções novas**: `classifier.skipBroken/skipBlocked/skipRedirected` (padrão true/true/false) e `search.recentListVisible` (true). `automation.skipAssets` manteve a chave (rótulo agora “recursos”).
 
+## Publicação (0.11.1)
+- `.github/workflows/release.yml`: job `check` (tsc + vitest, resumo em `checks.md`, versão e existência da tag como outputs) → job `release` (notas, pacote, release). Sem e2e no CI.
+- `scripts/release-notes.mjs` lê o changelog existente (transpila `src/core/changelog.ts`), extrai só a versão publicada e usa a **data da publicação** (fuso de São Paulo) recebida do workflow; falha se não houver entrada. `scripts/checks-summary.mjs` resume o JSON do vitest.
+- Único asset: `fenix-extension.zip`. `tests/release-notes.test.ts` garante versões iguais em package/manifesto/constants e entrada no topo do changelog.
+

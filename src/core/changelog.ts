@@ -2,6 +2,13 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.11.1', date: '2026-12-05',
+    improved: [
+      'Publicação no GitHub: o texto da release agora vem deste changelog (só a entrada da versão publicada), com a data da publicação, o resultado das verificações (tipos e testes) e o link dos testes manuais. Nenhum changelog novo é gerado.',
+      'A release passa a ter um único arquivo para baixar: a build da extensão (`fenix-extension.zip`); o código-fonte não é mais anexado.',
+    ],
+  },
+  {
     version: '0.11.0', date: '2026-12-05',
     added: [
       'Verificação de links: cada favorito ganha `status` — `working` (acessível), `broken` (inacessível, erro de conexão ou HTTP de erro), `redirect` (redireciona, mesmo que o destino esteja fora do ar) ou `not verify` (nunca analisado, ignorado na verificação ou sem conclusão, como sites que bloqueiam robôs). Cada nova verificação atualiza o status; mudar o endereço do favorito volta para `not verify`.',

@@ -1,7 +1,8 @@
 name: Release
 
-# Gera os zips (extensão + código-fonte) a cada nova versão.
-# Uma versão nova = APP_VERSION em package.json ainda sem tag vX.Y.Z no repositório.
+# Uma versão nova = `version` em package.json ainda sem tag vX.Y.Z.
+# As notas vêm do changelog que já existe (src/core/changelog.ts), só a entrada da versão publicada.
+# O único asset da release é fenix-extension.zip (a build da extensão).
 on:
   push:
     branches: [main]
@@ -13,19 +14,9 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx tsc --noEmit -p .
-      - run: npx vitest run
-
-  release:
-    needs: check
-    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      exists: ${{ steps.ver.outputs.exists }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,25 +30,51 @@ jobs:
           V=$(node -p "require('./package.json').version")
           echo "version=$V" >> "$GITHUB_OUTPUT"
           if git rev-parse "v$V" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
-      - name: Empacotar
-        if: steps.ver.outputs.exists == 'false' || github.event_name == 'workflow_dispatch'
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npx vitest run --reporter=default --reporter=json --outputFile.json=vitest.json
+      - name: Resumo das verificações
+        run: node scripts/checks-summary.mjs vitest.json > checks.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checks
+          path: checks.md
+
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: checks
+      - run: npm ci
+      - name: Notas da release (a partir do changelog existente)
+        if: needs.check.outputs.exists == 'false' || github.event_name == 'workflow_dispatch'
         run: |
-          npm ci
+          DATE=$(TZ=America/Sao_Paulo date +%F)
+          node scripts/release-notes.mjs "${{ needs.check.outputs.version }}" "$DATE" checks.md "${{ github.repository }}" > release-notes.md
+          cat release-notes.md
+      - name: Empacotar
+        if: needs.check.outputs.exists == 'false' || github.event_name == 'workflow_dispatch'
+        run: |
           npm run package
-          ls -la *.zip
+          ls -la fenix-extension.zip
       - name: Publicar release
-        if: steps.ver.outputs.exists == 'false'
+        if: needs.check.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V=${{ steps.ver.outputs.version }}
-          gh release create "v$V" fenix-extension.zip fenix-source.zip \
-            --target "$GITHUB_SHA" --title "Fenix $V" --generate-notes
-      - name: Artefatos (execução manual)
+          V=${{ needs.check.outputs.version }}
+          gh release create "v$V" fenix-extension.zip \
+            --target "$GITHUB_SHA" --title "Fenix $V" --notes-file release-notes.md
+      - name: Artefato (execução manual)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: fenix-${{ steps.ver.outputs.version }}
-          path: |
-            fenix-extension.zip
-            fenix-source.zip
+          name: fenix-${{ needs.check.outputs.version }}
+          path: fenix-extension.zip

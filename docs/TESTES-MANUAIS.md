@@ -192,3 +192,11 @@ Verificado em Chromium real (`e2e/f7.cjs`: servidor local com og:image, só íco
 - [ ] Grupos e backup/exportação continuam sem guardar `status` e a aplicação das tags do sistema (derivados; refaça a verificação/classificação após restaurar).
 - [ ] Pendências antigas listadas nas versões anteriores.
 
+## 0.11.1 — Publicação no GitHub
+- [ ] Conferir a release `v0.11.1` no GitHub: notas só desta versão, data da publicação, seção “Verificações do processo de publicação” e link desta página; só `fenix-extension.zip` como arquivo.
+- [ ] Publicar uma versão sem entrada no changelog (ex.: num fork) e ver o workflow falhar antes de criar a release.
+
+**NÃO verificado nesta versão:**
+- [ ] O workflow não roda fora do GitHub: o formato das notas e a falha por versão sem changelog foram testados localmente (`tests/release-notes.test.ts` e execução do script); o passo a passo da Action só é provado pela própria release.
+- [ ] Execução manual do workflow (`workflow_dispatch`) com versão já publicada: gera as notas e o artefato, sem criar release.
+
