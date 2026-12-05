@@ -138,8 +138,24 @@ Verificado em Chromium real (`e2e/f7.cjs`: servidor local com og:image, só íco
 - [ ] **Volume:** milhares de miniaturas (tempo, memória do service worker, limite `maxMB` descartando as mais antigas); o download NÃO retoma sozinho se o worker for encerrado.
 - [ ] Miniaturas ficam só neste navegador: não entram em backup/exportação e não sincronizam.
 - [ ] Grupos **não entram** no backup nem na exportação (ficam no banco local; restaurar backup não os apaga nem os recupera). Entram numa fase futura.
-- [ ] Grupos: abas abertas a partir de um grupo **não são monitoradas** e não há “Atualizar link no grupo …” no menu de contexto (F8).
+- [ ] (resolvido na 0.9.0) Grupos: abas abertas a partir de um grupo são monitoradas e há “Atualizar link no grupo …” no menu de contexto (F8).
 - [ ] Abrir um grupo grande (dezenas de abas) e a ordem das abas; abrir só os selecionados.
 - [ ] Teclado/leitor de tela nas telas de Grupos e no seletor de miniatura do formulário.
 - [ ] Captura de páginas com rolagem infinita/anúncios: só a parte visível (1024×768) é fotografada.
 
+
+## 0.9.0 — Popup, atalhos, menu de contexto, sessões, nova aba única
+- [ ] Popup pela barra: título/URL reais, descrição da página e texto selecionado, tags sugeridas, pasta; “Mesclar neste” e “Salvar como novo”; navegar/buscar e abrir em nova aba; “Gerenciar”.
+- [ ] Miniatura “Capturar aba” no popup (usa a aba visível real).
+- [ ] Atalhos Alt+Shift+A/B/M (podem conflitar com o sistema; ver chrome://extensions/shortcuts).
+- [ ] Menu de contexto de página/link: adicionar a um grupo; “Atualizar link no grupo” só em aba aberta por “Abrir todos”.
+- [ ] Sessões: pedido real da permissão `tabs`, restaurar pela Homepage, “Sob demanda” (abas descartadas).
+- [ ] Nova aba única com e sem permissão `tabs` (ctrl+T várias vezes; ping/claim reais).
+
+**NÃO verificado nesta versão:**
+- [ ] **Abas descartadas (“Sob demanda”)**: no Chromium headless do teste, descartar uma aba http derrubou o navegador inteiro; o caminho só foi coberto por teste unitário. Se acontecer no Chrome normal, use “Carregar tudo”.
+- [ ] Prompts nativos de permissão (e2e usa manifesto com permissões fixas) e atalhos de teclado reais.
+- [ ] Menu de contexto real (só teste unitário com porta falsa) e popup aberto pela barra (e2e abre como aba 380×560).
+- [ ] Detecção de fechamento inesperado; sessões só rotacionam na abertura do navegador.
+- [ ] Monitoramento de abas de grupo só vive em `chrome.storage.session` (some ao fechar o navegador). Grupos continuam fora de backup/exportação.
+- [ ] Abrir a nova aba com a Homepage digitando algo: considerada “não vazia”, não testado em profundidade.

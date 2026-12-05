@@ -8,6 +8,7 @@ import { ensurePersistence } from '@/ui-core/persistence';
 import { Button, Field, Input, Segmented, Spinner, SwitchRow } from '@/components/ui';
 import { SideNav, type NavGroup } from '@/components/layout/SideNav';
 import { ImportExport } from './ImportExport';
+import { SessionSettings } from './SessionSettings';
 import { Backups } from './Backups';
 import { getDomain } from '@/core/utils/url';
 import { plural } from '@/core/i18n';
@@ -15,7 +16,7 @@ import { CHANGELOG } from '@/core/changelog';
 import { APP_VERSION } from '@/core/constants';
 
 export const SETTINGS_NAV: NavGroup[] = [
-  { id: 'general', label: 'Geral', items: [{ id: 'general', label: 'Geral' }] },
+  { id: 'general', label: 'Geral', items: [{ id: 'general', label: 'Geral' }, { id: 'sessions', label: 'Sessões' }] },
   { id: 'look', label: 'Aparência e layout', items: [{ id: 'appearance', label: 'Aparência' }, { id: 'homepage', label: 'Homepage' }, { id: 'manager', label: 'Gerenciar' }, { id: 'thumbnails', label: 'Miniaturas' }] },
   { id: 'find', label: 'Busca e organização', items: [{ id: 'search', label: 'Busca' }] },
   { id: 'data', label: 'Dados e proteção', items: [{ id: 'safety', label: 'Dados e segurança' }, { id: 'io', label: 'Importar e exportar' }, { id: 'backups', label: 'Backups' }, { id: 'sync', label: 'Sincronização' }, { id: 'trash', label: 'Lixeira' }] },
@@ -32,7 +33,7 @@ function General() {
       <div className="card">
         <SwitchRow title="Confirmar exclusão de um favorito" checked={g.confirmSingleDelete} onChange={(v) => void updateSettings({ general: { confirmSingleDelete: v } })} />
         <SwitchRow title="Abrir em segundo plano" help="Vários favoritos e o atalho “segundo plano” já abrem em novas abas." checked={g.openInBackground} onChange={(v) => void updateSettings({ general: { openInBackground: v } })} />
-        <SwitchRow title="Uma só nova aba" help="Se já existe uma aba vazia na janela, o Fenix foca nela em vez de abrir outra. (Funciona a partir da fase 8.)" checked={g.reuseNewTab} onChange={(v) => void updateSettings({ general: { reuseNewTab: v } })} />
+        <SwitchRow title="Uma só nova aba" help="Se já existe uma aba vazia na janela, o Fenix foca nela em vez de abrir outra. Sem a permissão de abas, só vale para a nova aba aberta na Homepage do Fenix." checked={g.reuseNewTab} onChange={(v) => void updateSettings({ general: { reuseNewTab: v } })} />
       </div>
     </div>
   );
@@ -265,7 +266,7 @@ function News() {
   );
 }
 
-const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, homepage: HomepageSettings, manager: ManagerSettings, search: SearchSettings, safety: Safety, io: ImportExport, backups: Backups, sync: Sync, trash: TrashSettings, news: News, thumbnails: ThumbnailSettings };
+const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, appearance: Appearance, homepage: HomepageSettings, manager: ManagerSettings, search: SearchSettings, safety: Safety, io: ImportExport, backups: Backups, sync: Sync, trash: TrashSettings, news: News, thumbnails: ThumbnailSettings, sessions: SessionSettings };
 
 export function SettingsPage() {
   const route = useRoute();

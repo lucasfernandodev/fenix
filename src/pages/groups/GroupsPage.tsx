@@ -4,7 +4,7 @@ import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
 import { navigate, useRoute } from '@/ui-core/router';
 import { faviconUrl } from '@/ui-core/favicon';
-import { hasTabsPermission, listOpenTabs, openMany, requestTabsPermission } from '@/ui-core/browser';
+import { hasTabsPermission, listOpenTabs, requestTabsPermission } from '@/ui-core/browser';
 import { useThumbs } from '@/ui-core/thumbs';
 import { ThumbsJobButton } from '@/components/ThumbsJob';
 import { Button, EmptyState, Field, Input, Modal, Spinner } from '@/components/ui';
@@ -93,7 +93,7 @@ function Detail({ id }: { id: string }) {
   if (groups.loading && !groups.data) return <div className="center" style={{ padding: 24 }}><Spinner /></div>;
   if (!g) return <EmptyState icon="grid" title="Grupo não encontrado"><Button onClick={() => navigate('/groups')}>Voltar aos grupos</Button></EmptyState>;
   const chosen = g.items.filter((i) => sel.has(i.id));
-  const restore = async (items: typeof g.items) => { await openMany(items.map((i) => i.url)); toast(`${plural(items.length, 'aba aberta', 'abas abertas')}.`, 'success'); };
+  const restore = async (items: typeof g.items) => { const r = await api.groups.open(g.id, items.length === g.items.length ? undefined : items.map((i) => i.id)); toast(`${plural(r.opened, 'aba aberta', 'abas abertas')}.`, 'success'); };
   return (
     <section className="stack">
       <div className="page-head page-head--row">

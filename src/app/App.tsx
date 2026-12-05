@@ -13,6 +13,7 @@ import { SettingsPage } from '@/pages/settings/SettingsPage';
 import { GroupsPage } from '@/pages/groups/GroupsPage';
 import { ChecksPage } from '@/pages/checks/ChecksPage';
 import { PlaceholderPage } from '@/pages/placeholder/PlaceholderPage';
+import { MESSAGE_TAG } from '@/core/constants';
 import { t, type MsgKey } from '@/core/i18n';
 import type { StorageStatus } from '@/modules/data-safety/types';
 
@@ -39,6 +40,18 @@ function Shell() {
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
   }, []);
+  // Nova aba única: a página avisa que abriu na Homepage (claim) e responde se está "vazia" quando o worker pergunta (ping).
+  const isHome = () => { const h = window.location.hash; return h === '' || h === '#' || h === '#/'; };
+  useEffect(() => {
+    if (!settings) return;
+    if (isHome()) { try { void chrome.runtime.sendMessage({ [MESSAGE_TAG]: 'claim' }); } catch { /* sem worker */ } }
+    const on = (msg: unknown, _s: unknown, reply: (r: unknown) => void) => {
+      const m = msg as { [k: string]: unknown } | null;
+      if (m && m[MESSAGE_TAG] === 'ping') { const q = document.querySelector<HTMLInputElement>('.home-search input'); reply({ empty: isHome() && !(q && q.value.trim()) }); }
+    };
+    chrome.runtime.onMessage.addListener(on);
+    return () => chrome.runtime.onMessage.removeListener(on);
+  }, [!settings]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="app">
       <header className="topbar">

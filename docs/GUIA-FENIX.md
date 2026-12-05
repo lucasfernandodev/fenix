@@ -515,3 +515,10 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Permissão `<all_urls>` pedida no clique; o serviço recusa iniciar sem ela. Rede local só com `thumbnails.allowPrivateHosts`; excluídos (`isExcluded`) pulados no lote por pasta; domínios em `excludedDomains` pulados sempre.
 - Grupos: store próprio, itens por URL (sem depender de favoritos), dedupe pela URL normalizada; sem lixeira (confirmação ao excluir). Fora de backup/exportação nesta versão. Monitoramento de abas e “Atualizar link no grupo” → F8.
 
+
+## Decisões da F8 (0.9.0)
+- Popup 380 px fixo (`scrollbar-gutter: stable`). Padrão ao salvar = **criar novo**; favoritos do mesmo site aparecem (título e URL completos, % de semelhança, pasta) cada um com **“Mesclar neste”**. Nunca substitui sozinho. Mesclar: o escolhido passa a ser a página (título, URL, descrição), tags e anotações somam, pasta mantida, nada novo criado. “Atualizar existente/Manter ambos” = Mesclar / Salvar como novo.
+- Teste do popup: `chrome.storage.session['fenix:test-tab']` simula a aba atual (o popup abre numa aba comum).
+- Atalhos: Alt+Shift+A (popup), +B (painel), +M (Gerenciar). Menu de contexto: “Adicionar a um grupo do Fenix” e “Atualizar link no grupo” (só em aba aberta por um grupo; o mapa fica em `chrome.storage.session`).
+- Sessões (padrão desligado; exige `tabs`, pedida no clique): só URL+título, sem anônimas; retrato com atraso de 3 s; a cada abertura do navegador o último retrato vira sessão salva (não dá para detectar “fechamento inesperado” de verdade). Homepage oferece restaurar as que faltam; Verificações › Sessões salvas escolhe abas, pula abertas, carrega sob demanda (aba descartada).
+- Nova aba única (`general.reuseNewTab`, padrão ligado): o Chrome não cancela a criação; com `tabs` decide em `onCreated`; sem ela a página avisa (claim) e o worker pergunta (ping) às abas mais antigas; a primeira “vazia” ganha foco ANTES de a nova fechar; só para aba com <10 s e ativa.

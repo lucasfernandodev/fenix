@@ -44,6 +44,16 @@ export class GroupService {
     if (!add.length) return { added: 0, skipped, group: g };
     return { added: add.length, skipped, group: await this.save({ ...g, items: [...g.items, ...add], updatedAt: now }) };
   }
+  /** Troca o endereço (e o título) de um item: usado por “Atualizar link no grupo”. */
+  async updateItem(id: string, itemId: string, url: string, title?: string): Promise<Group> {
+    const g = await this.must(id); const u = String(url ?? '').trim();
+    if (!isHttpUrl(u)) throw new AppError('INVALID', 'Endereço inválido.');
+    if (!g.items.some((i) => i.id === itemId)) throw new AppError('NOT_FOUND', 'Item não está mais no grupo.');
+    const k = thumbKey(u);
+    if (g.items.some((i) => i.id !== itemId && thumbKey(i.url) === k)) throw new AppError('CONFLICT', 'Esse endereço já está no grupo.');
+    return this.save({ ...g, items: g.items.map((i) => (i.id === itemId ? { ...i, url: u, title: clean(title || i.title).slice(0, 200) || u } : i)), updatedAt: this.c.now() });
+  }
+  async get(id: string): Promise<Group> { return this.must(id); }
   async removeItems(id: string, itemIds: string[]): Promise<Group> {
     const g = await this.must(id); const rm = new Set(itemIds.map(String));
     return this.save({ ...g, items: g.items.filter((i) => !rm.has(i.id)), updatedAt: this.c.now() });

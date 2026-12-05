@@ -17,6 +17,22 @@ import type { CarouselConfig, CarouselView } from '@/modules/home/service';
 import { BookmarkCard, Carousel, type CardActions } from './Carousel';
 import { TopSites } from './TopSites';
 
+function SessionOffer() {
+  const { rev, settings, attempt, toast } = useApp();
+  const offer = useAsync(() => api.sessions.offer(), [rev.meta, rev.settings]);
+  const o = offer.data;
+  if (!settings?.sessions.enabled || !o) return null;
+  return (
+    <div className="card row" role="status" style={{ gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', margin: '0 auto 12px', maxWidth: 720 }}>
+      <span>{plural(o.missing, 'aba da sessão anterior não está aberta', 'abas da sessão anterior não estão abertas')}.</span>
+      <span className="row" style={{ gap: 8 }}>
+        <Button variant="primary" onClick={() => void attempt(async () => { const r = await api.sessions.open(o.id, { skipOpen: true, lazy: true }); toast(`${plural(r.opened, 'aba restaurada', 'abas restauradas')}.`, 'success'); await api.sessions.dismiss(o.id); })}>Restaurar</Button>
+        <Button onClick={() => void attempt(() => api.sessions.dismiss(o.id))}>Agora não</Button>
+      </span>
+    </div>
+  );
+}
+
 const namesOf = (t: FolderNode[], id: string): string[] => pathTo(t, id).map((n) => n.name);
 
 type Dialog =
@@ -82,6 +98,7 @@ export function HomePage() {
       )} /></div>
       {!searching && (
         <div className="home-body">
+          <SessionOffer />
           {h.topSites && <TopSites />}
           {views.length === 0 && !cars.loading && (
             <EmptyState icon="folder" title="Nenhum carrossel ainda">Carrosséis mostram o conteúdo de uma pasta direto na Homepage.

@@ -25,6 +25,11 @@ import { browserEncoder, type Encoder } from '@/integrations/image/encode';
 import { browserCapturer, type Capturer } from '@/integrations/image/capture';
 import { ThumbService, type ManualSpec, type Redo, type ThumbMode } from '@/modules/thumbs/service';
 import { GroupService } from '@/modules/groups/service';
+import { PopupService, type PageInfo } from '@/modules/popup/service';
+import { SessionService, type SessionFlag } from '@/modules/sessions/service';
+import { chromeTabsPort, type TabsPort } from '@/integrations/chrome-tabs/port';
+import { GroupTabs, type KeyValue, type MenusPort } from './group-tabs';
+import { NewTabReuser } from './new-tab';
 import type { Fetcher } from '@/modules/checks/links';
 
 export interface RuntimeDeps {
@@ -41,6 +46,10 @@ export interface RuntimeDeps {
   hasHostAccess?: () => Promise<boolean>;
   encoder?: Encoder;
   capturer?: Capturer;
+  tabs?: TabsPort;
+  sessionFlag?: SessionFlag;
+  store?: KeyValue;
+  menus?: MenusPort;
 }
 
 export type RpcResult = { ok: true; value: unknown } | { ok: false; error: SerializedError };
@@ -61,6 +70,10 @@ export class Runtime {
   readonly checks: ChecksService;
   readonly thumbs: ThumbService;
   readonly groups: GroupService;
+  readonly popup: PopupService;
+  readonly sessions: SessionService;
+  readonly groupTabs: GroupTabs;
+  readonly newTab: NewTabReuser;
   readonly home = new HomeService(new ChromeTopSitesAdapter());
   private history: HistoryApi = new ChromeHistoryAdapter();
   private booting: Promise<void> | null = null;
@@ -84,6 +97,11 @@ export class Runtime {
     this.checks = new ChecksService({ ctx, hasHostAccess: deps.hasHostAccess ?? hasHostAccess, fetcher: deps.fetcher ?? browserFetcher, removeBookmarks: (ids) => this.bookmarks.delete(ids), updateBookmark: (id, p) => this.bookmarks.update(id, p) });
     this.thumbs = new ThumbService({ ctx, fetcher: deps.fetcher ?? browserFetcher, encoder: deps.encoder ?? browserEncoder, capturer: deps.capturer ?? browserCapturer, hasHostAccess: deps.hasHostAccess ?? hasHostAccess });
     this.groups = new GroupService(ctx);
+    const tabs = deps.tabs ?? chromeTabsPort; const mem = new Map<string, unknown>(); let flagged = false;
+    this.popup = new PopupService(this.bookmarks);
+    this.sessions = new SessionService(ctx, tabs, deps.sessionFlag ?? { get: async () => flagged, set: async () => { flagged = true; } });
+    this.groupTabs = new GroupTabs({ tabs, store: deps.store ?? { get: async <T>(k: string) => mem.get(k) as T | undefined, set: async (k, v) => { mem.set(k, v); } }, menus: deps.menus ?? { removeAll: async () => undefined, create: () => undefined, update: async () => undefined }, groups: this.groups });
+    this.newTab = new NewTabReuser({ tabs, enabled: async () => { await this.ready(); return (await this.settings.get()).general.reuseNewTab; } });
     this.io = new IoService({ removeFolder: (id) => this.folders.delete(id), removeBookmarks: (ids) => this.bookmarks.delete(ids), ctx, settings: this.settings, noteExport: () => this.safety.noteExport() });
   }
 
@@ -236,7 +254,23 @@ export class Runtime {
       remove: async (scope: Parameters<ThumbService['remove']>[0]) => { await this.ready(); return this.thumbs.remove(scope); },
       lastResponse: async (url: string) => { await this.ready(); return this.thumbs.lastResponse(String(url)); },
     },
+    popup: {
+      suggest: async (url: string) => { await this.ready(); return this.popup.suggest(String(url)); },
+      merge: async (targetId: string, page: PageInfo) => { await this.ready(); return this.popup.merge(String(targetId), page); },
+    },
+    sessions: {
+      list: async () => { await this.ready(); return this.sessions.list(); },
+      get: async (id: string) => { await this.ready(); return this.sessions.get(String(id)); },
+      remove: async (id: string) => { await this.ready(); return this.sessions.remove(String(id)); },
+      saveNow: async () => { await this.ready(); return this.sessions.saveNow(); },
+      snapshot: async () => { await this.ready(); return this.sessions.snapshot(); },
+      offer: async () => { await this.ready(); return this.sessions.offer(); },
+      dismiss: async (id: string) => { await this.ready(); return this.sessions.dismiss(String(id)); },
+      open: async (id: string, o?: { indexes?: number[]; skipOpen?: boolean; lazy?: boolean }) => { await this.ready(); return this.sessions.open(String(id), o ?? {}); },
+    },
     groups: {
+      open: async (id: string, itemIds?: string[]) => { await this.ready(); return this.groupTabs.open(String(id), itemIds); },
+      updateItem: async (id: string, itemId: string, url: string, title?: string) => { await this.ready(); return this.groups.updateItem(id, itemId, url, title); },
       list: async () => { await this.ready(); return this.groups.list(); },
       create: async (name: string, color: string) => { await this.ready(); return this.groups.create(name, color); },
       update: async (id: string, patch: { name?: string; color?: string }) => { await this.ready(); return this.groups.update(id, patch); },

@@ -9,6 +9,14 @@ const runtime = new Runtime({
   origin: chrome.runtime.getURL(''),
   manifestPermissions: chrome.runtime.getManifest().permissions as string[],
   grantedPermissions: async () => (await chrome.permissions.getAll()).permissions ?? [],
+  // Estado que vale só enquanto o navegador está aberto (abas monitoradas, "já fiz o retrato desta abertura").
+  store: { get: async <T>(k: string) => (await chrome.storage.session.get(k))[k] as T | undefined, set: async (k: string, v: unknown) => { await chrome.storage.session.set({ [k]: v }); } },
+  sessionFlag: { get: async () => !!(await chrome.storage.session.get('fenix:booted'))['fenix:booted'], set: async () => { await chrome.storage.session.set({ 'fenix:booted': true }); } },
+  menus: {
+    removeAll: () => chrome.contextMenus.removeAll(),
+    create: (o) => { chrome.contextMenus.create(o as chrome.contextMenus.CreateProperties, () => void chrome.runtime.lastError); },
+    update: async (id, o) => { await chrome.contextMenus.update(id, o); },
+  },
 });
 
 registerBookmarkListeners(chrome.bookmarks as never, (kind, id) => runtime.onNativeEvent(kind, id));
@@ -20,14 +28,41 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true;
 });
 
+// Aba única: a página recém-aberta na tela inicial avisa; o worker decide (só vale para aba criada há < 10 s).
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id || !msg || (msg as Record<string, unknown>)[MESSAGE_TAG] !== 'claim' || sender.tab?.id === undefined) return false;
+  void runtime.newTab.claim(sender.tab.id).then((reused) => sendResponse({ reused })).catch(() => sendResponse({ reused: false }));
+  return true;
+});
+
 // Muda algo? A interface é avisada e refaz só as consultas das entidades afetadas.
 runtime.bus.subscribe((entities) => { void chrome.runtime.sendMessage({ [MESSAGE_TAG]: 'event', entities }).catch(() => {}); });
 
-chrome.runtime.onInstalled.addListener(() => { void runtime.boot().catch(() => {}); });
-chrome.runtime.onStartup.addListener(() => { void runtime.boot().catch(() => {}); });
+const quiet = (e: unknown) => void e;
+const rebuildMenus = () => { void runtime.groupTabs.rebuild().then(() => runtime.groupTabs.refresh()).catch(quiet); };
+chrome.runtime.onInstalled.addListener(() => { void runtime.boot().then(rebuildMenus).catch(quiet); });
+chrome.runtime.onStartup.addListener(() => { void runtime.boot().then(rebuildMenus).catch(quiet); });
+runtime.bus.subscribe((entities) => { if (entities.includes('group')) rebuildMenus(); });
 
-chrome.action.onClicked.addListener(() => { void chrome.tabs.create({ url: chrome.runtime.getURL(APP_PAGE) }); });
-chrome.commands.onCommand.addListener((cmd) => { if (cmd === 'open-dashboard') void chrome.tabs.create({ url: chrome.runtime.getURL(APP_PAGE) }); });
+// O ícone abre o popup (action.default_popup). Atalhos:
+const openApp = (hash = '') => { void chrome.tabs.create({ url: chrome.runtime.getURL(APP_PAGE) + hash }); };
+chrome.commands.onCommand.addListener((cmd) => { if (cmd === 'open-dashboard') openApp(); else if (cmd === 'open-manager') openApp('#/manager'); });
+
+// Menu de contexto do navegador (grupos) e abas monitoradas.
+chrome.contextMenus.onClicked.addListener((info, tab) => { void runtime.groupTabs.onClick(info, tab).catch(quiet); });
+chrome.tabs.onActivated.addListener((a) => { void runtime.groupTabs.refresh(a.tabId).catch(quiet); });
+
+// Sessões: retrato das abas, com espera para não gravar a cada clique; fechar a janela não conta.
+let snapTimer: ReturnType<typeof setTimeout> | null = null;
+const snapshotSoon = () => { if (snapTimer) clearTimeout(snapTimer); snapTimer = setTimeout(() => { snapTimer = null; void runtime.api.sessions.snapshot().catch(quiet); }, 3000); };
+chrome.tabs.onCreated.addListener((tab) => {
+  snapshotSoon();
+  void runtime.newTab.onCreated({ id: tab.id ?? -1, windowId: tab.windowId, index: tab.index, url: tab.url, pendingUrl: tab.pendingUrl, title: tab.title, pinned: tab.pinned, active: tab.active, incognito: tab.incognito, discarded: !!tab.discarded }).catch(quiet);
+});
+chrome.tabs.onUpdated.addListener((_id, info) => { if (info.status === 'complete' || info.url) snapshotSoon(); });
+chrome.tabs.onMoved.addListener(snapshotSoon);
+chrome.tabs.onAttached.addListener(snapshotSoon);
+chrome.tabs.onRemoved.addListener((id, info) => { void runtime.groupTabs.forget(id).catch(quiet); if (!info.isWindowClosing) snapshotSoon(); });
 
 // Rotina periódica sobrevive ao encerramento do worker (chrome.alarms). O período vem de sync.reconcileMinutes.
 const ALARM = 'fenix-maintenance';

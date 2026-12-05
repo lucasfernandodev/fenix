@@ -2,6 +2,17 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.0', date: '2026-12-04',
+    added: [
+      'Popup da barra do Chrome (380 px): navegar por pastas e favoritos, busca rápida, “Gerenciar” e “Adicionar a aba atual” com título, pasta, tags sugeridas pelo domínio, descrição da página, texto selecionado como anotação e escolha da miniatura (baixar, capturar a aba ou nenhuma).',
+      'Popup › “Mesclar neste”: o favorito escolhido passa a ser a página atual (título, URL e descrição da página; tags e anotações somam; pasta mantida). Favoritos do mesmo site aparecem ordenados por semelhança de URL; nada é substituído sozinho.',
+      'Atalhos: Alt+Shift+A (popup), Alt+Shift+B (painel) e Alt+Shift+M (Gerenciar). Menu de contexto: “Adicionar a um grupo do Fenix” e “Atualizar link no grupo” nas abas abertas por um grupo.',
+      'Sessões (opcional, precisa da permissão de abas): guarda só endereço e título, nunca janelas anônimas; Homepage oferece restaurar as abas que faltam; Verificações › Sessões salvas abre todas ou escolhidas, pula as já abertas e carrega sob demanda. Configurações › Sessões.',
+      'Uma só nova aba: se já existe uma aba vazia do Fenix na janela, ela ganha o foco e a nova é fechada.',
+    ],
+    improved: ['Grupos: “Abrir todos” agora lembra de onde cada aba veio, para o “Atualizar link no grupo”.'],
+  },
+  {
     version: '0.8.0', date: '2026-12-04',
     added: [
       'Miniaturas: og:image (e twitter:image, image_src, ícones maiores primeiro), miniatura oficial de vídeos do YouTube e captura real da página (janela temporária). Imagens WebP pequenas, só no navegador, reaproveitadas entre favoritos e itens de grupo de mesma URL.',

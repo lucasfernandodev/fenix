@@ -24,13 +24,13 @@ export const SAMPLE: NativeNode[] = [folder('0', '', [
   folder('2', 'Outros favoritos', [bm('v', 'GitHub', 'https://github.com/')]),
 ])];
 
-export async function makeRuntime(o: { tree?: NativeNode[]; marker?: InitMarker | null; fresh?: boolean; fake?: FakeBookmarks; listen?: boolean; fetcher?: import('@/modules/checks/links').Fetcher; hasHostAccess?: () => Promise<boolean>; encoder?: import('@/integrations/image/encode').Encoder; capturer?: import('@/integrations/image/capture').Capturer } = {}) {
+export async function makeRuntime(o: { tree?: NativeNode[]; marker?: InitMarker | null; fresh?: boolean; fake?: FakeBookmarks; listen?: boolean; fetcher?: import('@/modules/checks/links').Fetcher; hasHostAccess?: () => Promise<boolean>; encoder?: import('@/integrations/image/encode').Encoder; capturer?: import('@/integrations/image/capture').Capturer; deps?: Partial<ConstructorParameters<typeof Runtime>[0]> } = {}) {
   if (o.fresh !== false) await deleteDatabase();
   const fake = o.fake ?? new FakeBookmarks();
   if (!o.fake) { await seed(fake, o.tree ?? SAMPLE); await flush(5); } // eventos da semeadura não contam
   const markers = memoryMarkers(o.marker ?? null);
   let t = 1_800_000_000_000;
-  const rt = new Runtime({ bookmarks: fake, markers, origin: 'chrome-extension://test/', now: () => (t += 1000), debounceMs: 0, fetcher: o.fetcher, hasHostAccess: o.hasHostAccess, encoder: o.encoder, capturer: o.capturer });
+  const rt = new Runtime({ bookmarks: fake, markers, origin: 'chrome-extension://test/', now: () => (t += 1000), debounceMs: 0, fetcher: o.fetcher, hasHostAccess: o.hasHostAccess, encoder: o.encoder, capturer: o.capturer, ...o.deps });
   if (o.listen !== false) registerBookmarkListeners(fake, (k, id) => rt.onNativeEvent(k, id));
   return { rt, fake, markers };
 }

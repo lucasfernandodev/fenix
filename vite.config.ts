@@ -16,6 +16,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         app: resolve(__dirname, 'app.html'),
+        popup: resolve(__dirname, 'popup.html'),
         'service-worker': resolve(__dirname, 'src/background/service-worker.ts'),
       },
       output: {
