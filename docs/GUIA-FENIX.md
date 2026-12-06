@@ -550,3 +550,9 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - `scripts/release-notes.mjs` lê o changelog existente (transpila `src/core/changelog.ts`), extrai só a versão publicada e usa a **data da publicação** (fuso de São Paulo) recebida do workflow; falha se não houver entrada. `scripts/checks-summary.mjs` resume o JSON do vitest.
 - Único asset: `fenix-extension.zip`. `tests/release-notes.test.ts` garante versões iguais em package/manifesto/constants e entrada no topo do changelog.
 
+## Decisões da 0.12.0 (miniaturas do Gerenciar)
+- **Interpretação**: “emoji” = o glifo do espaço reservado (ícone do site; ícone da pasta). Não há emojis nos dados do Fenix.
+- **Tamanho único**: `.tb` com `aspect-ratio: 16/10`; imagem `object-fit: cover`. Mesmo componente (`ThumbBox`) para favoritos, colagem e ícone de pasta.
+- **Cor do espaço reservado**: `src/ui-core/palette.ts` (funções puras): histograma de matiz em 24 faixas pesado por saturação × opacidade × distância de preto/branco; ícone cinza/transparente → matiz por hash do domínio. Gradiente de 2 cores vizinhas (+28°), escuro/claro conforme o tema.
+- **Cards por linha**: `manager.cardsPerRow` (0 = automático, 1–8). Colunas efetivas = min(N, cabe com cards ≥ 96 px), via ResizeObserver; sem media query.
+- **Colagem**: `thumbs.folderPreviews(ids)` (até 80 pastas por chamada): 4 favoritos DIRETOS da pasta, com miniatura primeiro. Sem favoritos diretos → ícone da pasta. Opção `manager.folderPreviews` (padrão ligado).

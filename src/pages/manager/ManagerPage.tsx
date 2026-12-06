@@ -103,6 +103,14 @@ export function ManagerPage() {
       <div className="page-head page-head--row">
         <h1>Gerenciar</h1>
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        {mode === 'thumbs' && (
+          <label className="cols-ctl">Cards por linha
+            <select className="input input--sm" aria-label="Cards por linha" value={settings?.manager.cardsPerRow ?? 0} onChange={(e) => void updateSettings({ manager: { cardsPerRow: Number(e.target.value) } })}>
+              <option value={0}>Automático</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        )}
         {mode === 'thumbs' && <ThumbsJobButton target={{ folderId: selId }} />}
         <Segmented<ViewMode> label="Modo de exibição" value={mode} onChange={setMode} options={[{ value: 'list', label: 'Lista' }, { value: 'thumbs', label: 'Miniaturas' }, { value: 'reorganize', label: 'Reorganizar' }]} />
         </div>

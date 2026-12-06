@@ -85,6 +85,7 @@ export const OPTIONS: readonly OptionDef[] = [
   bool('ui.detailsPanel', true),
   en('ui.folderSort', 'default', ['default', 'recent', 'oldest', 'alpha', 'count']),
   en('manager.viewMode', 'list', ['list', 'thumbs', 'reorganize']),
+  int('manager.cardsPerRow', 0, 0, 8, '0.12.0'), bool('manager.folderPreviews', true, '0.12.0'),
   { key: 'manager.reorganize', type: 'custom', default: cleanReorganize({}), clean: cleanReorganize, since: '0.1.0', local: true },
   { key: 'carousels.items', type: 'custom', default: [], clean: cleanCarousels, since: '0.1.0' },
   en('carousels.defaultLayout', 'comfortable', LAYOUTS),
@@ -180,7 +181,7 @@ export interface Settings {
   general: { confirmSingleDelete: boolean; openInBackground: boolean; reuseNewTab: boolean };
   appearance: { theme: 'dark' | 'light' | 'system'; accent: string; density: 'comfortable' | 'compact' };
   ui: { showFavicons: boolean; showTagsOnCards: boolean; showDomainOnCards: boolean; detailsPanel: boolean; folderSort: 'default' | 'recent' | 'oldest' | 'alpha' | 'count' };
-  manager: { viewMode: 'list' | 'thumbs' | 'reorganize'; reorganize: unknown };
+  manager: { viewMode: 'list' | 'thumbs' | 'reorganize'; cardsPerRow: number; folderPreviews: boolean; reorganize: unknown };
   carousels: { items: unknown[]; defaultLayout: 'comfortable' | 'compact' | 'tile'; defaultVisible: number };
   search: { saveRecent: boolean; recentListVisible: boolean; maxResults: number; history: boolean; historySort: 'recent' | 'relevance' | 'visits' | 'alpha' };
   sync: { onNativeDelete: 'remove' | 'keep'; reconcileMinutes: number };

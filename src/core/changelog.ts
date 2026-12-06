@@ -2,6 +2,17 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.12.0', date: '2026-12-06',
+    added: [
+      'Gerenciar › Miniaturas: opção “Cards por linha” (Automático ou 1 a 8), no topo da página e em Configurações › Gerenciar. Com número fixo, os cards se redimensionam com a janela; a quantidade só diminui quando os cards ficariam menores que 96 px. Textos menores em cards estreitos.',
+      'Gerenciar › Miniaturas: pastas com favoritos mostram uma colagem de até 4 favoritos (os com miniatura primeiro; os sem miniatura entram como ícone sobre fundo colorido), com o ícone da pasta no canto inferior esquerdo sobre um leve degradê. Pastas que só têm outras pastas, ou vazias, mantêm o ícone da pasta. Pode ser desativada em Configurações › Gerenciar (“Prévia do conteúdo nas pastas”).',
+    ],
+    improved: [
+      'Miniaturas com tamanho único (16:10) no Gerenciar: imagens largas, altas ou quadradas se adaptam ao quadro (recorte centralizado), então todos os cards têm a mesma altura.',
+      'Sem miniatura (ou se ela falhar), o ícone do site fica centralizado no quadro sobre um fundo em degradê gerado a partir das cores do próprio ícone (cor dominante; se o ícone for cinza ou não carregar, a cor vem do domínio). Tons escuros no tema escuro e claros no tema claro.',
+    ],
+  },
+  {
     version: '0.11.1', date: '2026-12-05',
     improved: [
       'Publicação no GitHub: o texto da release agora vem deste changelog (só a entrada da versão publicada), com a data da publicação, o resultado das verificações (tipos e testes) e o link dos testes manuais. Nenhum changelog novo é gerado.',

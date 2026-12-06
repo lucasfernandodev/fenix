@@ -267,6 +267,7 @@ export class Runtime {
     },
     thumbs: {
       images: async (urls: string[]) => { await this.ready(); return this.thumbs.images(urls.map(String).slice(0, 500)); },
+      folderPreviews: async (ids: string[]) => { await this.ready(); return this.thumbs.folderPreviews(ids.map(String).slice(0, 80)); },
       status: async (urls: string[]) => { await this.ready(); return this.thumbs.status(urls.map(String).slice(0, 500)); },
       usage: async () => { await this.ready(); return this.thumbs.usage(); },
       jobStatus: async () => { await this.ready(); return this.thumbs.jobStatus(); },

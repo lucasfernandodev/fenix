@@ -200,3 +200,15 @@ Verificado em Chromium real (`e2e/f7.cjs`: servidor local com og:image, só íco
 - [ ] O workflow não roda fora do GitHub: o formato das notas e a falha por versão sem changelog foram testados localmente (`tests/release-notes.test.ts` e execução do script); o passo a passo da Action só é provado pela própria release.
 - [ ] Execução manual do workflow (`workflow_dispatch`) com versão já publicada: gera as notas e o artefato, sem criar release.
 
+## 0.12.0 — Miniaturas: tamanho único, espaço reservado colorido, cards por linha, colagem nas pastas
+- [ ] Gerenciar › Miniaturas: conferir que todos os cards têm a mesma altura com imagens muito largas, muito altas e quadradas.
+- [ ] Favoritos sem miniatura: ícone do site centralizado, fundo em degradê com a cor do ícone (testar sites de cores bem diferentes, ex.: vermelho, azul, verde); ícone cinza/preto → cor estável por domínio.
+- [ ] “Cards por linha” (topo do Gerenciar e Configurações › Gerenciar): 1 a 8 e Automático; reduzir a janela e ver a quantidade cair sem cortar cards.
+- [ ] Pasta com vários favoritos (com e sem miniatura): colagem com ícone da pasta embaixo à esquerda legível; pasta só com subpastas e pasta vazia mantêm o ícone.
+- [ ] Desligar “Prévia do conteúdo nas pastas”: todas as pastas voltam ao ícone.
+- [ ] Tema claro: fundos claros no espaço reservado e ícone da pasta legível sobre a colagem.
+
+**NÃO verificado nesta versão:**
+- [ ] Colagem e cores com milhares de pastas/favoritos reais (o e2e usa poucos itens); a prévia é pedida em lote de 80 pastas.
+- [ ] Cores geradas a partir de ícones reais de sites variados (o e2e só tem o ícone padrão do Chrome, cinza, que cai na cor por domínio; a extração de cor dominante foi testada em unidade com pixels sintéticos).
+- [ ] O modo Reorganizar e a Homepage não mudam (continuam como estavam); só o Gerenciar em Miniaturas foi alterado.

@@ -72,6 +72,21 @@ export class ThumbService {
     });
     return out;
   }
+  /**
+   * Prévia das pastas (modo miniatura): até `limit` favoritos DIRETOS de cada pasta, os que têm miniatura primeiro.
+   * Pasta sem favoritos diretos não aparece no resultado (a tela usa o ícone da pasta).
+   */
+  async folderPreviews(folderIds: string[], limit = 4): Promise<Record<string, Array<{ url: string; thumb?: string }>>> {
+    const out: Record<string, Array<{ url: string; thumb?: string }>> = {};
+    for (const fid of new Set(folderIds)) {
+      const bms = (await bookmarksRepo.byIndex('folderId', fid)).filter((b) => !!b.url);
+      if (!bms.length) continue;
+      const imgs = await this.images(bms.slice(0, 200).map((b) => b.url));
+      const withThumb = bms.filter((b) => imgs[b.url]); const without = bms.filter((b) => !imgs[b.url]);
+      out[fid] = [...withThumb, ...without].slice(0, limit).map((b) => (imgs[b.url] ? { url: b.url, thumb: imgs[b.url] } : { url: b.url }));
+    }
+    return out;
+  }
   async status(urls: string[]): Promise<Record<string, Pick<ThumbRef, 'status' | 'source' | 'reason' | 'bytes' | 'attempts' | 'createdAt'>>> {
     const out: Record<string, Pick<ThumbRef, 'status' | 'source' | 'reason' | 'bytes' | 'attempts' | 'createdAt'>> = {};
     for (const u of new Set(urls)) { const r = await thumbRefsRepo.get(thumbKey(u)); if (r) out[u] = { status: r.status, source: r.source, reason: r.reason, bytes: r.bytes, attempts: r.attempts, createdAt: r.createdAt }; }

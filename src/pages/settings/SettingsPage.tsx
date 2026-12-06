@@ -154,6 +154,11 @@ function ManagerSettings() {
       <h2>Gerenciar</h2>
       <div className="card stack">
         <Field label="Modo de exibição" hint="Também pode ser trocado no topo da página Gerenciar. “Reorganizar” mostra dois painéis lado a lado.">{() => <Segmented label="Modo de exibição" value={settings.manager.viewMode} onChange={(v) => void updateSettings({ manager: { viewMode: v } })} options={[{ value: 'list', label: 'Lista' }, { value: 'thumbs', label: 'Miniaturas' }, { value: 'reorganize', label: 'Reorganizar' }]} />}</Field>
+        <Field label="Cards por linha (modo Miniaturas)" hint="Também pode ser trocado no topo da página Gerenciar. Automático ajusta ao tamanho da janela; com um número fixo, os cards diminuem junto com a janela e a quantidade só é reduzida quando já não cabem.">{(id) => (
+          <select id={id} className="input" value={settings.manager.cardsPerRow} onChange={(e) => void updateSettings({ manager: { cardsPerRow: Number(e.target.value) } })}>
+            <option value={0}>Automático</option>{[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>)}</Field>
+        <SwitchRow title="Prévia do conteúdo nas pastas (modo Miniaturas)" help="Mostra uma colagem com os favoritos da pasta. Pastas que só têm outras pastas mantêm o ícone." checked={settings.manager.folderPreviews} onChange={(v) => void updateSettings({ manager: { folderPreviews: v } })} />
         <Field label="Ordem das pastas na árvore" hint="Só muda como a árvore lateral é exibida; a ordem das pastas no Chrome não é alterada.">{() => <Segmented label="Ordem das pastas" value={settings.ui.folderSort} onChange={(v) => void updateSettings({ ui: { folderSort: v } })} options={[{ value: 'default', label: 'Do Chrome' }, { value: 'recent', label: 'Recentes' }, { value: 'oldest', label: 'Antigas' }, { value: 'alpha', label: 'A–Z' }, { value: 'count', label: 'Mais itens' }]} />}</Field>
       </div>
     </div>

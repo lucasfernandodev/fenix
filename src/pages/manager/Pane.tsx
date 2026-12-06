@@ -8,6 +8,7 @@ import { useItemOps } from '@/ui-core/manager-ops';
 import { faviconUrl } from '@/ui-core/favicon';
 import { Button, EmptyState, Icon, Input, MenuPopup, Spinner, type MenuGroup } from '@/components/ui';
 import { useOpenThumbs } from '@/components/ThumbsModal';
+import { FolderCollage, FolderThumb, ThumbBox } from '@/components/ThumbBox';
 import { navigate } from '@/ui-core/router';
 import { openUrl } from '@/ui-core/browser';
 import { BatchTagsModal, BookmarkDialog, FolderDialog } from '@/components/dialogs/EditDialogs';
@@ -206,6 +207,20 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   const tagMap = new Map(tags.map((t) => [t.id, t]));
   const thumbMap = useThumbs(view === 'thumbs' ? entries.flatMap((e) => (e.kind === 'bookmark' ? [e.bm.url] : [])) : [], view === 'thumbs');
 
+  // colagem das pastas (só no modo miniatura e com a opção ligada)
+  const wantPreviews = view === 'thumbs' && settings?.manager.folderPreviews !== false;
+  const folderIds = useMemo(() => (wantPreviews ? entries.flatMap((e) => (e.kind === 'folder' ? [e.node.id] : [])) : []), [entries, wantPreviews]);
+  const previews = useAsync(async (): Promise<Record<string, Array<{ url: string; thumb?: string }>>> => (folderIds.length ? api.thumbs.folderPreviews(folderIds) : {}), [folderIds.join('|'), rev.thumb, rev.bookmark]);
+  // colunas: 0 = automático; número fixo = no máximo N, reduzido quando o painel não comporta (cartões nunca ficam menores que 96 px)
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const perRow = settings?.manager.cardsPerRow ?? 0;
+  const [cols, setCols] = useState(0);
+  useEffect(() => {
+    const el = bodyRef.current; if (!el || view !== 'thumbs' || !perRow) { setCols(0); return; }
+    const calc = () => { const w = el.clientWidth - 24; setCols(Math.max(1, Math.min(perRow, Math.floor((w + 12) / (96 + 12))))); };
+    calc(); const ro = new ResizeObserver(calc); ro.observe(el); return () => ro.disconnect();
+  }, [perRow, view]);
+
   const renderEntry = (e: Entry) => {
     const k = keyOf(e); const on = sel.has(k); const h = hint && hint.key === k && hint.zone !== 'pane' && hint.zone !== 'tab' ? hint : null;
     const bm = e.kind === 'bookmark' ? e.bm : null;
@@ -224,7 +239,9 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
       return (
         <div key={k} role="option" className="card-item" {...common}>
           <div className="card-item-top">{check}{actions}</div>
-          <div className="card-item-img">{e.kind === 'bookmark' && thumbMap[e.bm.url] ? <img className="card-item-thumb" src={thumbMap[e.bm.url]} alt="" loading="lazy" /> : fav(e)}</div>
+          {e.kind === 'bookmark'
+            ? <ThumbBox src={thumbMap[e.bm.url]} url={e.bm.url} seed={e.bm.domain || e.bm.url} />
+            : wantPreviews && previews.data?.[e.node.id]?.length ? <FolderCollage items={previews.data[e.node.id]} seed={e.node.name} /> : <FolderThumb seed={e.node.name} />}
           <div className="card-item-title truncate">{titleOf(e)}{(e.kind === 'folder' ? e.node.excluded : e.bm.excluded) && <span className="badge" style={{ marginLeft: 6 }}>ignorado</span>}</div>
           {(e.kind === 'folder' || ui?.showDomainOnCards !== false) && <div className="bm-url truncate">{e.kind === 'folder' ? plural(e.node.totalCount, 'favorito', 'favoritos') : e.bm.domain}</div>}
         </div>
@@ -336,7 +353,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
         <Button size="sm" variant="danger" icon="trash" disabled={!selected.length} onClick={() => requestDelete(selected.map(refOf))}>Excluir</Button>
         <Button size="sm" variant="ghost" disabled={!selected.length} onClick={() => setSel(new Set())}>Limpar</Button>
       </div>
-      <div className={`pane-body ${view === 'thumbs' ? 'pane-body--thumbs' : ''}`} role="listbox" aria-multiselectable="true" aria-label="Itens">
+      <div ref={bodyRef} className={`pane-body ${view === 'thumbs' ? 'pane-body--thumbs' : ''}`} style={view === 'thumbs' && cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined} data-cols={view === 'thumbs' ? cols || 'auto' : undefined} role="listbox" aria-multiselectable="true" aria-label="Itens">
         {data.loading && !data.data ? <div className="center" style={{ padding: 24 }}><Spinner /></div>
           : !entries.length ? <EmptyState icon={loc.kind === 'folder' ? 'folder' : 'search'} title={q ? 'Nada corresponde ao filtro' : loc.kind === 'folder' ? 'Pasta vazia' : loc.kind === 'tag' ? 'Nenhum favorito com esta tag' : loc.ref ? 'Nada encontrado' : 'Digite algo para buscar'}>{node && !q ? 'Arraste itens para cá.' : undefined}</EmptyState>
           : entries.map(renderEntry)}
