@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Fenix",
   "short_name": "Fenix",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Fenix: gerenciador avançado de favoritos com tags, busca, verificações e sincronização bidirecional com o Chrome.",
   "minimum_chrome_version": "116",
   "permissions": ["bookmarks", "storage", "unlimitedStorage", "favicon", "alarms", "activeTab", "contextMenus", "scripting"],

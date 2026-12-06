@@ -272,7 +272,7 @@ export class Runtime {
       usage: async () => { await this.ready(); return this.thumbs.usage(); },
       jobStatus: async () => { await this.ready(); return this.thumbs.jobStatus(); },
       plan: async (t: { urls?: string[]; folderId?: string; subfolders?: boolean }) => { await this.ready(); return this.thumbs.plan({ urls: Array.isArray(t.urls) ? t.urls.map(String).slice(0, 5000) : undefined, folderId: t.folderId === undefined ? undefined : String(t.folderId), subfolders: t.subfolders === true }); },
-      start: async (o: { urls?: string[]; folderId?: string; subfolders?: boolean; mode: ThumbMode; redo: Redo; skipBrokenRedirect?: boolean }) => { await this.ready(); return this.thumbs.start({ ...o, urls: Array.isArray(o.urls) ? o.urls.map(String).slice(0, 5000) : undefined, folderId: o.folderId === undefined ? undefined : String(o.folderId), subfolders: o.subfolders === true, skipBrokenRedirect: o.skipBrokenRedirect === true }); },
+      start: async (o: { urls?: string[]; folderId?: string; subfolders?: boolean; mode: ThumbMode; redo: Redo; skipBrokenRedirect?: boolean; skipDuplicates?: boolean }) => { await this.ready(); return this.thumbs.start({ ...o, urls: Array.isArray(o.urls) ? o.urls.map(String).slice(0, 5000) : undefined, folderId: o.folderId === undefined ? undefined : String(o.folderId), subfolders: o.subfolders === true, skipBrokenRedirect: o.skipBrokenRedirect === true, skipDuplicates: o.skipDuplicates !== false }); },
       cancel: async () => { await this.ready(); this.thumbs.cancel(); },
       setManual: async (url: string, spec: ManualSpec) => { await this.ready(); return this.thumbs.setManual(String(url), spec); },
       remove: async (scope: Parameters<ThumbService['remove']>[0]) => { await this.ready(); return this.thumbs.remove(scope); },
@@ -280,6 +280,7 @@ export class Runtime {
     },
     popup: {
       suggest: async (url: string) => { await this.ready(); return this.popup.suggest(String(url)); },
+      domainBookmarks: async (domain: string) => { await this.ready(); return this.popup.domainBookmarks(String(domain)); },
       merge: async (targetId: string, page: PageInfo) => { await this.ready(); return this.popup.merge(String(targetId), page); },
     },
     sessions: {

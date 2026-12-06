@@ -2,6 +2,27 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.13.0', date: '2026-12-06',
+    added: [
+      'Menu do botão direito em qualquer página: “🔖 Adicionar aos favoritos” (abre o popup com os dados da aba), “🌐 Favoritos de <domínio> (N)” (submenu com os favoritos do mesmo domínio; clicar abre o favorito) e “⚙️ Gerenciar favoritos” (abre a Homepage do Fenix).',
+      'Modal de miniaturas: nova opção “Pular duplicados” (ligada por padrão). Favoritos com o mesmo endereço compartilham uma miniatura: ela é baixada uma vez e vale para todos; quem já tem não é baixado de novo. O plano e o resultado mostram quantos repetidos houve.',
+      'Gerenciar › Miniaturas: pastas que só têm subpastas mostram uma colagem com a miniatura de cada subpasta (1 nível); subpastas sem favoritos diretos ficam de fora, e se nenhuma tiver, vale o ícone da pasta.',
+      'Gerenciar: botão “?” ao lado do filtro explica o que ele faz.',
+      'Popup: aviso “N favoritos já salvos desse domínio” e, quando a página já está salva, o formulário abre com os dados do favorito salvo, com “Usar texto alternativo” (mostra, só para leitura, o texto vindo da aba, para escolher qual versão usar) e o botão vira “Atualizar favorito”: atualiza o existente em vez de criar outro.',
+      'Configurações › Dados e segurança: mostra o estado real do armazenamento (persistência, armazenamento ilimitado, uso).',
+    ],
+    improved: [
+      'Popup refeito no desenho antigo: abas Navegar | Adicionar, busca em foco, caminho (breadcrumb) com início, “Voltar”, pastas com contagem e favoritos com ícone, título e domínio; formulário com Título, Pasta, Tags (campo com sugestões e criação), Miniatura (Automática, Captura da aba, Link da imagem, Nenhuma), Descrição e Anotações. A URL não é mais exibida e a captura da aba é a miniatura padrão (em páginas já salvas que já têm miniatura, o padrão é “Nenhuma”, para não trocá-la sem querer).',
+      'Modal de miniaturas reorganizado: “Como obter a imagem” (Baixar og:image, padrão, ou Usar captura de tela), “Favoritos com miniaturas” (Atualizar miniatura) e “Ignorar” (Pular sites quebrados/redirecionados, agora ligado por padrão, e Pular duplicados). “Incluir subpastas” aparece no topo, só para pastas com subpastas.',
+      'Gerenciar: a barra lateral de pastas tem a altura da própria árvore (não acompanha mais o painel); o botão de criar pasta agora diz “Nova Pasta”.',
+      'Popup: o botão “Mesclar neste” saiu; no lugar, páginas já salvas são atualizadas pelo próprio formulário (a lógica de mesclar continua no código, sem tela).',
+    ],
+    fixed: [
+      '“Pedir armazenamento persistente” não dizia nada útil: o Chrome nunca mostra pergunta para isso, ele decide sozinho e costuma negar para extensões. Agora a mensagem explica isso e que a permissão de armazenamento ilimitado (ativa) já protege os dados contra limpeza automática; o que apaga os dados é remover a extensão ou limpar os dados dela.',
+      'Gerenciar: o foco/seleção de uma pasta (ou favorito) agora some ao clicar em área vazia do painel ou fora dele.',
+    ],
+  },
+  {
     version: '0.12.0', date: '2026-12-06',
     added: [
       'Gerenciar › Miniaturas: opção “Cards por linha” (Automático ou 1 a 8), no topo da página e em Configurações › Gerenciar. Com número fixo, os cards se redimensionam com a janela; a quantidade só diminui quando os cards ficariam menores que 96 px. Textos menores em cards estreitos.',

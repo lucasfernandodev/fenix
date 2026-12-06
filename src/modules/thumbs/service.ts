@@ -19,11 +19,11 @@ export interface ThumbJob {
   /** Dos `failed`: quantos já tinham miniatura e a anterior foi mantida. */
   preserved: number;
   /** Dos `skipped`: ignorados por status quebrado/redirecionado e por “verificação automática desativada”. */
-  skippedStatus: number; skippedExcluded: number;
+  skippedStatus: number; skippedExcluded: number; skippedDuplicates: number;
   startedAt: number; finishedAt?: number; cancelled?: boolean; failures: ThumbFailure[];
 }
 export interface ThumbTarget { urls?: string[]; folderId?: string; subfolders?: boolean }
-export interface ThumbStartOptions extends ThumbTarget { mode: ThumbMode; redo: Redo; skipBrokenRedirect?: boolean }
+export interface ThumbStartOptions extends ThumbTarget { mode: ThumbMode; redo: Redo; skipBrokenRedirect?: boolean; /** Padrão ligado: favoritos com o mesmo endereço (normalizado) são processados uma vez e compartilham a miniatura. */ skipDuplicates?: boolean }
 export interface ThumbPlan {
   /** Endereços que entrariam na fila (sem contar o filtro de status). */
   total: number; withThumb: number;
@@ -31,6 +31,8 @@ export interface ThumbPlan {
   excluded: Array<{ id: string; title: string; url: string }>;
   /** Favoritos com status quebrado/redirecionado (ficam de fora se o usuário pedir). */
   brokenOrRedirect: number;
+  /** Favoritos repetidos (mesmo endereço normalizado): dividem uma miniatura só. */
+  duplicates: number;
   /** A pasta escolhida tem subpastas (a opção “também em subpastas” só aparece nesse caso). */
   hasSubfolders: boolean; isFolder: boolean;
 }
@@ -41,7 +43,7 @@ const WIDTH = { small: 160, medium: 320, large: 480 } as const;
 const QUALITY = { low: 0.5, normal: 0.75, high: 0.9 } as const;
 const TIMEOUT = 12000; const MAX_HTML = 600_000; const MAX_IMG = 8_000_000;
 const PROFILES: Array<{ name: string; headers?: Record<string, string> }> = [{ name: 'A (cabeçalhos de navegador)', headers: { Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8', 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8' } }, { name: 'B (simples)' }];
-const idle = (): ThumbJob => ({ running: false, total: 0, done: 0, ok: 0, fallback: 0, failed: 0, skipped: 0, preserved: 0, skippedStatus: 0, skippedExcluded: 0, startedAt: 0, failures: [] });
+const idle = (): ThumbJob => ({ running: false, total: 0, done: 0, ok: 0, fallback: 0, failed: 0, skipped: 0, preserved: 0, skippedStatus: 0, skippedExcluded: 0, skippedDuplicates: 0, startedAt: 0, failures: [] });
 export const thumbKey = (url: string): string => normalizeUrl(url, DEFAULT_NORMALIZE);
 const hostOfKey = (key: string): string => key.split(/[/?#]/)[0].replace(/:\d+$/, '').toLowerCase();
 
@@ -78,12 +80,21 @@ export class ThumbService {
    */
   async folderPreviews(folderIds: string[], limit = 4): Promise<Record<string, Array<{ url: string; thumb?: string }>>> {
     const out: Record<string, Array<{ url: string; thumb?: string }>> = {};
-    for (const fid of new Set(folderIds)) {
-      const bms = (await bookmarksRepo.byIndex('folderId', fid)).filter((b) => !!b.url);
-      if (!bms.length) continue;
+    const direct = async (fid: string, n: number): Promise<Array<{ url: string; thumb?: string }>> => {
+      const bms = (await bookmarksRepo.byIndex('folderId', fid)).filter((b) => !!b.url); if (!bms.length) return [];
       const imgs = await this.images(bms.slice(0, 200).map((b) => b.url));
       const withThumb = bms.filter((b) => imgs[b.url]); const without = bms.filter((b) => !imgs[b.url]);
-      out[fid] = [...withThumb, ...without].slice(0, limit).map((b) => (imgs[b.url] ? { url: b.url, thumb: imgs[b.url] } : { url: b.url }));
+      return [...withThumb, ...without].slice(0, n).map((b) => (imgs[b.url] ? { url: b.url, thumb: imgs[b.url] } : { url: b.url }));
+    };
+    const folders = await foldersRepo.all();
+    for (const fid of new Set(folderIds)) {
+      const mine = await direct(fid, limit);
+      if (mine.length) { out[fid] = mine; continue; }
+      // só tem subpastas (1 nível): cada subpasta entra com a sua melhor miniatura; as que não têm favoritos diretos ficam de fora
+      const subs = folders.filter((f) => f.parentId === fid).sort((a, b) => a.position - b.position);
+      const tiles: Array<{ url: string; thumb?: string }> = [];
+      for (const f of subs) { if (tiles.length >= limit) break; const one = await direct(f.id, 1); if (one.length) tiles.push(one[0]); }
+      if (tiles.length) out[fid] = tiles;
     }
     return out;
   }
@@ -256,14 +267,14 @@ export class ThumbService {
     const st = await this.c.settings();
     const [r, folders, tags, refs] = await Promise.all([this.resolve(t), foldersRepo.all(), tagsRepo.all(), thumbRefsRepo.all()]);
     const fm = new Map(folders.map((f) => [f.id, f])), tm = new Map(tags.map((x) => [x.id, x])), have = new Set(refs.filter((x) => x.status === 'ok').map((x) => x.key));
-    const excluded: ThumbPlan['excluded'] = []; let total = 0, withThumb = 0, bad = 0; const seen = new Set<string>();
+    const excluded: ThumbPlan['excluded'] = []; let total = 0, withThumb = 0, bad = 0, dups = 0; const seen = new Set<string>();
     for (const it of r.items) {
       if (it.bookmark && isExcluded(it.bookmark, fm, tm, st.automation.skipAssets)) { excluded.push({ id: it.bookmark.id, title: it.bookmark.title, url: it.bookmark.url }); continue; }
-      const k = thumbKey(it.url); if (seen.has(k) || !/^https?:/i.test(it.url)) continue; seen.add(k); total++;
+      const k = thumbKey(it.url); if (!/^https?:/i.test(it.url)) continue; if (seen.has(k)) { dups++; continue; } seen.add(k); total++;
       if (have.has(k)) withThumb++;
       if (it.bookmark?.status === 'broken' || it.bookmark?.status === 'redirect') bad++;
     }
-    return { total, withThumb, excluded, brokenOrRedirect: bad, hasSubfolders: r.hasSubfolders, isFolder: r.isFolder };
+    return { total, withThumb, excluded, brokenOrRedirect: bad, duplicates: dups, hasSubfolders: r.hasSubfolders, isFolder: r.isFolder };
   }
 
   async start(o: ThumbStartOptions): Promise<ThumbJob> {
@@ -274,10 +285,11 @@ export class ThumbService {
     const st = await this.c.settings(); const t = st.thumbnails;
     const [r, folders, tags] = await Promise.all([this.resolve({ urls: o.urls, folderId: o.folderId, subfolders: sub }), foldersRepo.all(), tagsRepo.all()]);
     const fm = new Map(folders.map((f) => [f.id, f])), tm = new Map(tags.map((x) => [x.id, x]));
-    let skipped = 0, skippedStatus = 0, skippedExcluded = 0;
+    const dedupe = o.skipDuplicates !== false; let skipped = 0, skippedStatus = 0, skippedExcluded = 0, skippedDuplicates = 0;
     const seen = new Set<string>(); const list: string[] = []; const refs = new Map((await thumbRefsRepo.all()).map((x) => [x.key, x]));
     for (const it of r.items) {
-      const u = it.url; const k = thumbKey(u); if (seen.has(k) || !/^https?:/i.test(u)) continue; seen.add(k);
+      const u = it.url; const k = thumbKey(u); if (!/^https?:/i.test(u)) continue;
+      if (seen.has(k)) { if (dedupe) { skipped++; skippedDuplicates++; continue; } } else seen.add(k);
       if (it.bookmark && isExcluded(it.bookmark, fm, tm, st.automation.skipAssets)) { skipped++; skippedExcluded++; continue; }
       const host = hostOfKey(k);
       if ((!t.allowPrivateHosts && isPrivateHost(u)) || t.excludedDomains.some((d) => host === d || host.endsWith('.' + d))) { skipped++; continue; }
@@ -289,7 +301,7 @@ export class ThumbService {
       list.push(u);
     }
     this.ctl = new AbortController(); const signal = this.ctl.signal;
-    this.job = { ...idle(), running: true, total: list.length, skipped, skippedStatus, skippedExcluded, startedAt: this.c.now() };
+    this.job = { ...idle(), running: true, total: list.length, skipped, skippedStatus, skippedExcluded, skippedDuplicates, startedAt: this.c.now() };
     let i = 0; const conc = o.mode === 'capture' ? 1 : t.concurrency;
     const worker = async () => {
       while (!signal.aborted) {

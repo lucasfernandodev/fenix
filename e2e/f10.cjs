@@ -108,15 +108,15 @@ const server = http.createServer((req, res) => {
 
   // ── janela de miniaturas (pasta com subpastas)
   out.defaults = await page.getByRole('switch').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') + '=' + e.getAttribute('aria-checked')));
-  must(out.defaults.includes('Baixar og:image=true') && out.defaults.includes('Usar captura de tela=false'), 'og:image marcado por padrão');
-  must(out.defaults.some((d) => d.startsWith('Baixar miniaturas também em subpastas')), 'opção de subpastas aparece em pasta com subpastas');
+  out.radios = await page.getByRole('radio').evaluateAll((els) => els.map((e) => e.textContent + '=' + e.getAttribute('aria-checked')));
+  must(out.radios.includes('Baixar og:image=true') && out.radios.includes('Usar captura de tela=false'), 'og:image marcado por padrão (escolha única)');
+  must(out.defaults.includes('Pular sites quebrados/redirecionados=true') && out.defaults.includes('Pular duplicados=true') && out.defaults.includes('Atualizar miniatura=false'), 'padrões: pula quebrados e duplicados, não atualiza');
+  must(out.defaults.some((d) => d.startsWith('Incluir subpastas')), 'opção de subpastas aparece em pasta com subpastas');
   await shot('thumbs-modal-config');
-  await page.getByRole('switch', { name: /também em subpastas/ }).click(); await wait(600);
+  await page.getByRole('switch', { name: /Incluir subpastas/ }).click(); await wait(600);
   await rpc('checks.setExcludedMany', [(await by('Dentro')).id], true); await wait(900);
   out.excludedList = await page.getByTestId('thumbs-excluded').innerText().catch(() => ''); must(/Dentro/.test(out.excludedList) && /ignorados e não terão miniaturas/.test(out.excludedList), 'lista dos de verificação automática desativada');
   await shot('thumbs-modal-excluded');
-  await page.getByRole('switch', { name: /Pular sites quebrados/ }).click();
-  await page.getByRole('switch', { name: 'Baixar og:image' }).click(); await page.getByRole('switch', { name: 'Baixar og:image' }).click(); // continua independente
   await foot('Baixar miniaturas').click(); await wait(500); out.phaseRun = await page.getByTestId('thumbs-modal').getAttribute('data-phase');
   const j = await waitThumbs(); await wait(600); await shot('thumbs-modal-done');
   out.job = j; must(j.skippedStatus >= 1 && j.skippedExcluded === 1, 'pulou quebrado/redirecionado e o excluído');
@@ -130,7 +130,7 @@ const server = http.createServer((req, res) => {
   const comOg = await by('Com og'); const st0 = (await rpc('thumbs.status', [comOg.url]))[comOg.url]; must(st0 && st0.status === 'ok', 'tinha miniatura');
   ogFail = true; await rows.filter({ hasText: 'Com og' }).first().click({ button: 'right' }); await page.getByRole('menuitem', { name: /Atualizar miniatura/ }).click(); await wait(500);
   out.singleSwitches = await page.getByRole('switch').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))); must(!out.singleSwitches.some((l) => /subpastas/.test(l)), 'sem opção de subpastas para favorito');
-  await page.getByRole('switch', { name: 'Atualizar miniaturas' }).click(); await foot('Atualizar miniaturas').click(); await waitThumbs(); await wait(500);
+  await page.getByRole('switch', { name: 'Atualizar miniatura' }).click(); await foot('Atualizar miniaturas').click(); await waitThumbs(); await wait(500);
   out.preservedText = await page.getByTestId('thumbs-errors').innerText(); must(/anterior foi mantida/.test(out.preservedText), 'aviso de miniatura anterior mantida'); await shot('thumbs-modal-preserved');
   const st1 = (await rpc('thumbs.status', [comOg.url]))[comOg.url]; must(st1.status === 'ok' && st1.createdAt === st0.createdAt, 'miniatura anterior intacta');
   ogFail = false; await foot('Fechar').click();
@@ -140,7 +140,7 @@ const server = http.createServer((req, res) => {
   await rpc('settings.update', { thumbnails: { captureDelayMs: 400 } });
   await page.bringToFront();
   const cap = await by('Captura'); const target = page.locator('[role=option]', { hasText: 'Captura' }).first(); await target.click({ button: 'right' }); await page.getByRole('menuitem', { name: /Atualizar miniatura/ }).click(); await wait(400);
-  await page.getByRole('switch', { name: 'Baixar og:image' }).click(); await page.getByRole('switch', { name: 'Usar captura de tela' }).click();
+  await page.getByRole('radio', { name: 'Usar captura de tela' }).click();
   await foot('Baixar miniaturas').click(); await waitThumbs(); await wait(600); await shot('thumbs-capture-existing-tab');
   out.capExistingHits = hits.filter((h) => h.includes('/cap') && !h.includes('/cap2')).length; out.tabsAfterExisting = ctx.pages().length - tabs0;
   must(out.tabsAfterExisting === 0, 'aba existente reaproveitada: nenhuma aba nova ficou aberta'); must(out.capExistingHits === 0, 'não recarregou a URL (só a aba existente foi usada; hits=' + out.capExistingHits + ')');
@@ -148,7 +148,7 @@ const server = http.createServer((req, res) => {
   await foot('Fechar').click();
   hits.length = 0; const tabs1 = ctx.pages().length;
   const cap2 = await by('Captura nova aba'); await page.locator('[role=option]', { hasText: 'Captura nova aba' }).first().click({ button: 'right' }); await page.getByRole('menuitem', { name: /Atualizar miniatura/ }).click(); await wait(400);
-  await page.getByRole('switch', { name: 'Baixar og:image' }).click(); await page.getByRole('switch', { name: 'Usar captura de tela' }).click(); await foot('Baixar miniaturas').click(); await waitThumbs(); await wait(500);
+  await page.getByRole('radio', { name: 'Usar captura de tela' }).click(); await foot('Baixar miniaturas').click(); await waitThumbs(); await wait(500);
   out.cap2Hits = hits.filter((h) => h.includes('/cap2')).length; out.tabsAfterNew = ctx.pages().length - tabs1;
   must(out.cap2Hits >= 1, 'sem aba aberta: abriu uma nova'); must(out.tabsAfterNew === 0, 'aba temporária foi fechada'); must(((await rpc('thumbs.status', [cap2.url]))[cap2.url] || {}).source === 'capture', 'captura da aba nova ok');
   await foot('Fechar').click();

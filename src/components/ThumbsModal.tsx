@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { hasHostAccess, requestHostAccess } from '@/ui-core/browser';
-import { Button, Modal, Spinner, SwitchRow } from '@/components/ui';
+import { Button, Modal, Segmented, Spinner, SwitchRow } from '@/components/ui';
 import { plural } from '@/core/i18n';
 import type { ThumbJob, ThumbPlan, ThumbTarget } from '@/modules/thumbs/service';
 
@@ -17,10 +17,10 @@ const clip = (s: string, n = 56): string => (s.length > n ? s.slice(0, n) + '...
 export function ThumbsModal({ target, title, onClose }: { target: ThumbTarget; title?: string; onClose: () => void }) {
   const { toast, attempt, rev } = useApp();
   const [phase, setPhase] = useState<Phase>('config');
-  const [og, setOg] = useState(true); // padrão: baixar og:image
-  const [capture, setCapture] = useState(false);
+  const [how, setHow] = useState<'og' | 'capture'>('og'); // padrão: baixar og:image
   const [update, setUpdate] = useState(false);
-  const [skipBad, setSkipBad] = useState(false);
+  const [skipBad, setSkipBad] = useState(true);
+  const [skipDup, setSkipDup] = useState(true);
   const [sub, setSub] = useState(false);
   const [job, setJob] = useState<ThumbJob | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,21 +42,20 @@ export function ThumbsModal({ target, title, onClose }: { target: ThumbTarget; t
     return () => clearInterval(tm);
   }, [phase]);
 
-  const mode = og && capture ? 'auto' : capture ? 'capture' : 'og';
+  const mode = how;
   const run = async (o: { urls?: string[]; redo: 'failed' | 'all'; skipBrokenRedirect: boolean; folder?: boolean }) => {
     // a permissão de acesso aos sites é pedida direto no clique, antes de qualquer await
     const granted = await requestHostAccess();
     if (!granted && !(await hasHostAccess())) { toast('Sem a permissão de acesso aos sites não dá para baixar miniaturas.', 'error'); return; }
     setBusy(true);
     started.current = Date.now() - 2000;
-    const s = await attempt(() => api.thumbs.start({ ...(o.urls ? { urls: o.urls } : t), mode, redo: o.redo, skipBrokenRedirect: o.skipBrokenRedirect }));
+    const s = await attempt(() => api.thumbs.start({ ...(o.urls ? { urls: o.urls } : t), mode, redo: o.redo, skipBrokenRedirect: o.skipBrokenRedirect, skipDuplicates: skipDup }));
     setBusy(false);
     if (s) { setJob(s); setPhase(s.running ? 'run' : 'done'); }
   };
   const start = () => void run({ redo: update ? 'all' : 'failed', skipBrokenRedirect: skipBad /* sem “atualizar”: tudo que ainda não tem miniatura boa, inclusive as que falharam antes */ });
   const retry = () => { const urls = (job?.failures ?? []).filter((f) => f.kind === 'failed').map((f) => f.url); if (urls.length) void run({ urls, redo: 'all', skipBrokenRedirect: false }); };
 
-  const nothing = !og && !capture;
   const empty = !!plan && plan.total === 0;
   const failed = job?.failures.filter((f) => f.kind === 'failed') ?? [];
   const pct = job && job.total ? Math.round((job.done / job.total) * 100) : 0;
@@ -64,7 +63,7 @@ export function ThumbsModal({ target, title, onClose }: { target: ThumbTarget; t
   const heading = title ?? (single ? (target.urls && target.urls.length > 1 ? 'Baixar miniaturas' : 'Miniatura do favorito') : 'Baixar miniaturas da pasta');
 
   const footer = phase === 'config' ? (
-    <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={busy || nothing || empty || !plan} onClick={start}>{update ? 'Atualizar miniaturas' : 'Baixar miniaturas'}</Button></>
+    <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={busy || empty || !plan} onClick={start}>{update ? 'Atualizar miniaturas' : 'Baixar miniaturas'}</Button></>
   ) : phase === 'run' ? (
     <><Button onClick={onClose}>Continuar em segundo plano</Button><Button variant="danger" onClick={() => void api.thumbs.cancel()}>Cancelar download</Button></>
   ) : (
@@ -76,20 +75,24 @@ export function ThumbsModal({ target, title, onClose }: { target: ThumbTarget; t
       <div className="stack" data-testid="thumbs-modal" data-phase={phase}>
         {phase === 'config' && (<>
           <p className="muted small" role="status">
-            {planErr ? planErr : !plan ? 'Preparando a lista…' : empty ? 'Nenhum endereço para baixar (veja os ignorados abaixo).' : `${plural(plan.total, 'endereço', 'endereços')} na fila · ${plan.withThumb} já ${plan.withThumb === 1 ? 'tem' : 'têm'} miniatura.`}
+            {planErr ? planErr : !plan ? 'Preparando a lista…' : empty ? 'Nenhum endereço para baixar (veja os ignorados abaixo).' : `${plural(plan.total, 'endereço', 'endereços')} na fila · ${plan.withThumb} já ${plan.withThumb === 1 ? 'tem' : 'têm'} miniatura${plan.duplicates ? ` · ${plural(plan.duplicates, 'favorito repetido', 'favoritos repetidos')}` : ''}.`}
           </p>
+          {plan?.isFolder && plan.hasSubfolders && (
+            <div className="card stack"><SwitchRow title="Incluir subpastas" help="Percorre todas as subpastas da pasta escolhida, com os respectivos favoritos." checked={sub} onChange={setSub} /></div>
+          )}
           <div className="card stack">
             <h3 className="h3">Como obter a imagem</h3>
-            <SwitchRow title="Baixar og:image" help="Usa a imagem de destaque que a própria página informa (og:image). Não abre nenhuma aba." checked={og} onChange={setOg} />
-            <SwitchRow title="Usar captura de tela" help="Abre o favorito no navegador e fotografa a página. Se o endereço já estiver aberto em alguma aba, essa aba é usada; senão, uma aba nova é aberta e fechada em seguida." checked={capture} onChange={setCapture} />
-            {og && capture && <p className="hint">Com as duas ligadas, a captura só é usada quando a página não tem og:image utilizável.</p>}
-            {nothing && <p className="small" style={{ color: 'var(--danger)' }} role="alert">Escolha ao menos um método.</p>}
+            <Segmented label="Como obter a imagem" value={how} onChange={setHow} options={[{ value: 'og', label: 'Baixar og:image' }, { value: 'capture', label: 'Usar captura de tela' }]} />
+            <p className="hint">{how === 'og' ? 'Usa a imagem de destaque que a própria página informa (og:image). Não abre nenhuma aba.' : 'Abre o favorito no navegador e fotografa a página. Se o endereço já estiver aberto em alguma aba, essa aba é usada; senão, uma aba nova é aberta e fechada em seguida.'}</p>
           </div>
           <div className="card stack">
-            <h3 className="h3">Favoritos que já têm miniatura</h3>
-            <SwitchRow title="Atualizar miniaturas" help="Baixa de novo e troca a atual somente se der certo; se falhar, a atual é mantida." checked={update} onChange={setUpdate} />
+            <h3 className="h3">Favoritos com miniaturas</h3>
+            <SwitchRow title="Atualizar miniatura" help="Baixa de novo a imagem dos favoritos que já têm miniatura e troca a atual somente se der certo; se falhar, a atual é mantida." checked={update} onChange={setUpdate} />
+          </div>
+          <div className="card stack">
+            <h3 className="h3">Ignorar</h3>
             <SwitchRow title="Pular sites quebrados/redirecionados" help={`Ignora favoritos cujo último resultado da verificação de links foi “quebrado” ou “redirecionado”.${plan && plan.brokenOrRedirect ? ` Agora: ${plural(plan.brokenOrRedirect, 'favorito', 'favoritos')}.` : ''}`} checked={skipBad} onChange={setSkipBad} />
-            {plan?.isFolder && plan.hasSubfolders && <SwitchRow title="Baixar miniaturas também em subpastas" help="Percorre todas as subpastas da pasta escolhida, com os respectivos favoritos." checked={sub} onChange={setSub} />}
+            <SwitchRow title="Pular duplicados" help={`Favoritos com o mesmo endereço (sem “www”, protocolo, #fragmento e rastreamento) compartilham uma miniatura só: ela é baixada uma vez e vale para todos, e quem já tem miniatura não é baixado de novo.${plan && plan.duplicates ? ` Agora: ${plural(plan.duplicates, 'repetido', 'repetidos')}.` : ''}`} checked={skipDup} onChange={setSkipDup} />
           </div>
           {plan && plan.excluded.length > 0 && (
             <div className="card stack" role="note" data-testid="thumbs-excluded">
@@ -109,7 +112,7 @@ export function ThumbsModal({ target, title, onClose }: { target: ThumbTarget; t
                 <span className="badge badge--ok">{plural(job.ok, 'ok', 'ok')}</span>
                 {job.fallback > 0 && <span className="badge">{job.fallback} só ícone</span>}
                 <span className={`badge ${job.failed ? 'badge--broken' : ''}`}>{plural(job.failed, 'falhou', 'falharam')}</span>
-                {job.skipped > 0 && <span className="badge" title={`${job.skippedExcluded} com verificação automática desativada, ${job.skippedStatus} quebrados/redirecionados`}>{job.skipped} ignorados</span>}
+                {job.skipped > 0 && <span className="badge" title={`${job.skippedExcluded} com verificação automática desativada, ${job.skippedStatus} quebrados/redirecionados, ${job.skippedDuplicates} duplicados`}>{job.skipped} ignorados</span>}
               </div>
               {!job.running && failed.length > 0 && (
                 <div className="card stack" role="alert" data-testid="thumbs-errors" style={{ borderColor: 'var(--danger)' }}>

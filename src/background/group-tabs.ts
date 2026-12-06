@@ -2,7 +2,7 @@ import type { Group } from '@/core/types';
 import type { TabsPort } from '@/integrations/chrome-tabs/port';
 
 export interface KeyValue { get<T>(key: string): Promise<T | undefined>; set(key: string, value: unknown): Promise<void> }
-export interface MenusPort { removeAll(): Promise<void>; create(o: { id: string; title: string; contexts: string[]; parentId?: string; visible?: boolean }): void; update(id: string, o: { title?: string; visible?: boolean }): Promise<void> }
+export interface MenusPort { removeAll(): Promise<void>; create(o: { id: string; title: string; contexts: string[]; parentId?: string; visible?: boolean; enabled?: boolean }): void; update(id: string, o: { title?: string; visible?: boolean }): Promise<void> }
 export interface GroupsApi { list(): Promise<Group[]>; get(id: string): Promise<Group>; addItems(id: string, items: Array<{ url: string; title?: string }>): Promise<{ added: number; skipped: number }>; updateItem(id: string, itemId: string, url: string, title?: string): Promise<Group> }
 interface Mon { groupId: string; itemId: string }
 const MON = 'fenix:group-tabs';

@@ -556,3 +556,12 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - **Cor do espaço reservado**: `src/ui-core/palette.ts` (funções puras): histograma de matiz em 24 faixas pesado por saturação × opacidade × distância de preto/branco; ícone cinza/transparente → matiz por hash do domínio. Gradiente de 2 cores vizinhas (+28°), escuro/claro conforme o tema.
 - **Cards por linha**: `manager.cardsPerRow` (0 = automático, 1–8). Colunas efetivas = min(N, cabe com cards ≥ 96 px), via ResizeObserver; sem media query.
 - **Colagem**: `thumbs.folderPreviews(ids)` (até 80 pastas por chamada): 4 favoritos DIRETOS da pasta, com miniatura primeiro. Sem favoritos diretos → ícone da pasta. Opção `manager.folderPreviews` (padrão ligado).
+
+## Decisões da 0.13.0
+- **Menu de contexto** (`src/background/page-menu.ts`): ids `fenix-pg-*`. O menu dos grupos usa `removeAll`, então os dois são refeitos juntos (com espera de 250 ms) quando a aba ativa, a janela em foco, os grupos ou os favoritos mudam. Itens de domínio só existem com a aba ativa em http(s); lista limitada a 20 (mais recentes primeiro).
+- **Adicionar pelo menu**: `chrome.action.openPopup()`; se falhar, janelinha `popup.html?tab=<id>` (o popup lê a aba indicada).
+- **Popup**: sem URL; captura da aba por padrão; página já salva abre com os dados do salvo e “texto alternativo” (somente leitura) para título, descrição e anotações; salvar ATUALIZA (`bookmarks.update` + `bookmarks.move` se mudou a pasta, preservando tags de sistema). Se já há miniatura boa, o padrão vira “Nenhuma”. `popup.merge` continua na API, sem tela.
+- **Pular duplicados**: a miniatura já é guardada pela URL normalizada (`thumbKey`); a opção (padrão ligada) decide se repetidos viram um único download ou se cada um é processado.
+- **Colagem de pastas só com subpastas**: 1 nível; cada subpasta contribui com o melhor favorito direto (com miniatura primeiro).
+- **Persistência**: o Chrome decide `navigator.storage.persist()` sozinho e não mostra pergunta; o sinal que importa para extensões é `unlimitedStorage`, já declarado. A tela mostra o estado real e explica o resultado.
+

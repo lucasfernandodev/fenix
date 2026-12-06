@@ -31,21 +31,16 @@ const server = http.createServer((req, res) => { res.writeHead(200, { 'content-t
   await pop.goto(`chrome-extension://${id}/popup.html`); await wait(1200); await shot(pop, 'popup-add');
   out.popupWidth = await pop.evaluate(() => ({ body: document.body.getBoundingClientRect().width, gutter: getComputedStyle(document.body).scrollbarGutter, overflowX: document.documentElement.scrollWidth <= 380 }));
   out.popupFilled = await pop.evaluate(() => ({ title: document.querySelector('input').value, desc: [...document.querySelectorAll('textarea')].map((t) => t.value) }));
-  out.suggestions = await pop.locator('.pop-sug-item').allInnerTexts();
-  out.suggestedChip = await pop.locator('.pop-chip[aria-pressed="true"]').allInnerTexts();
-  out.sugShowsUrl = (await pop.locator('.pop-sug').innerText()).includes(base + '/guia/v1');
-  out.countBeforeMerge = (await rpc('bookmarks.count'));
-  await pop.getByRole('button', { name: 'Mesclar neste' }).first().click(); await wait(900); await shot(pop, 'popup-merged');
-  const merged = await rpc('bookmarks.get', old.id);
-  out.merge = { count: await rpc('bookmarks.count'), title: merged.title, url: merged.url.replace(base, ''), desc: merged.description, notes: merged.notes, tags: merged.tags.length, sameFolder: merged.folderId === old.folderId };
+  out.noUrlShown = !(await pop.locator('body').innerText()).includes(base + '/guia/v2'); out.domainMsg = await pop.getByTestId('domain-count').innerText().catch(() => '');
+  out.captureDefault = await pop.getByRole('radio', { name: 'Captura da aba' }).getAttribute('aria-checked');
   // novo (sem mesclar)
   await pop.reload(); await wait(1000);
-  await pop.getByRole('radio', { name: 'Nenhuma' }).click(); await pop.getByRole('button', { name: 'Salvar como novo' }).click(); await wait(900);
+  await pop.getByRole('radio', { name: 'Nenhuma' }).click(); await pop.getByRole('button', { name: 'Salvar favorito' }).click(); await wait(900);
   out.afterCreate = { count: await rpc('bookmarks.count'), msg: await pop.locator('[role=status]').innerText() };
   // navegar + busca
-  await pop.reload(); await wait(800); await pop.getByRole('radio', { name: 'Favoritos' }).click(); await wait(500);
+  await pop.reload(); await wait(800); await pop.getByRole('radio', { name: 'Navegar' }).click(); await wait(500);
   out.browseFolders = await pop.locator('.pop-row').allInnerTexts();
-  await pop.getByLabel('Busca rápida').fill('Outro'); await wait(700); out.searchRows = await pop.locator('.pop-row').allInnerTexts(); await shot(pop, 'popup-browse');
+  await pop.getByLabel('Buscar favoritos').fill('Outro'); await wait(700); out.searchRows = await pop.locator('.pop-row').allInnerTexts(); await shot(pop, 'popup-browse');
   const before = ctx.pages().length; await pop.locator('.pop-row').first().click(); await wait(800); out.openedNewTab = ctx.pages().length - before;
 
   // ── sessões

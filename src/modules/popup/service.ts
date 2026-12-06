@@ -6,14 +6,14 @@ import type { BookmarkService } from '../bookmarks/service';
 import { similarity } from '../checks/duplicates';
 
 export interface PageInfo { url: string; title: string; description?: string; notes?: string; tags?: string[] }
-export interface Suggestions { tags: Tag[]; exact: Bookmark | null; similar: Array<{ bookmark: Bookmark; percent: number; path: string }> }
+export interface Suggestions { tags: Tag[]; exact: Bookmark | null; /** favoritos que compartilham o domínio da página (inclui o exato) */ domainCount: number; similar: Array<{ bookmark: Bookmark; percent: number; path: string }> }
 
 /** Popup: sugestões por domínio e "Mesclar favorito". Nunca substitui nada sozinho. */
 export class PopupService {
   constructor(private bookmarks: BookmarkService) {}
 
   async suggest(url: string): Promise<Suggestions> {
-    const domain = getDomain(url); if (!domain) return { tags: [], exact: null, similar: [] };
+    const domain = getDomain(url); if (!domain) return { tags: [], exact: null, domainCount: 0, similar: [] };
     const [all, tags, folders] = await Promise.all([bookmarksRepo.all(), tagsRepo.all(), foldersRepo.all()]);
     const same = all.filter((b) => b.domain === domain);
     const nu = normalizeUrl(url, DEFAULT_NORMALIZE);
@@ -24,7 +24,13 @@ export class PopupService {
     const fm = new Map(folders.map((f) => [f.id, f]));
     const pathOf = (id: string): string => { const p: string[] = []; for (let f = fm.get(id), n = 0; f && n < 30; f = f.parentId ? fm.get(f.parentId) : undefined, n++) p.unshift(f.name); return p.join(' / '); };
     const similar = same.map((b) => ({ bookmark: b, percent: similarity(nu, normalizeUrl(b.url, DEFAULT_NORMALIZE)), path: pathOf(b.folderId) })).sort((a, b) => b.percent - a.percent).slice(0, 8);
-    return { tags: sugTags, exact, similar };
+    return { tags: sugTags, exact, domainCount: same.length, similar };
+  }
+
+  /** Favoritos de um domínio (menu do botão direito): mais recentes primeiro. */
+  async domainBookmarks(domain: string): Promise<Array<{ id: string; title: string; url: string }>> {
+    const d = domain.trim().toLowerCase().replace(/^www\./, ''); if (!d) return [];
+    return (await bookmarksRepo.all()).filter((b) => b.domain === d).sort((a, b) => b.createdAt - a.createdAt).map((b) => ({ id: b.id, title: b.title, url: b.url }));
   }
 
   /**

@@ -49,12 +49,12 @@ describe('prévia das pastas', () => {
   ]), folder('2', 'Outros')])];
   const fid = async (rt: Parameters<typeof call>[0], name: string) => { const w = (n: FolderNode[]): FolderNode | undefined => { for (const x of n) { if (x.name === name) return x; const r = w(x.children); if (r) return r; } }; return w(await call<FolderNode[]>(rt, 'folders.tree'))!.id; };
 
-  it('até 4 favoritos diretos, os com miniatura primeiro; pasta só com pastas ou vazia fica de fora (ícone)', async () => {
+  it('até 4 favoritos diretos, os com miniatura primeiro; pasta só com subpastas usa as subpastas; vazia fica de fora (ícone)', async () => {
     const { rt } = await makeRuntime({ tree: TREE, fetcher, encoder: enc });
     const [cheia, so, vz, inner] = await Promise.all(['Cheia', 'SoPastas', 'Vazia', 'Interna'].map((n) => fid(rt, n)));
     let r = await call<Record<string, Array<{ url: string; thumb?: string }>>>(rt, 'thumbs.folderPreviews', [cheia, so, vz, inner]);
     expect(r[cheia]).toHaveLength(4); expect(r[cheia].every((x) => !x.thumb)).toBe(true);
-    expect(r[so]).toBeUndefined(); expect(r[vz]).toBeUndefined(); expect(r[inner]).toHaveLength(1);
+    expect(r[so]).toEqual([{ url: 'https://y.com/' }]); /* só subpastas: usa a miniatura de cada subpasta (1 nível) */ expect(r[vz]).toBeUndefined(); expect(r[inner]).toHaveLength(1);
     // só “D” e “E” ganham miniatura → vêm primeiro
     await call(rt, 'thumbs.start', { urls: ['https://d.com/', 'https://e.com/'], mode: 'og', redo: 'missing' });
     for (let i = 0; i < 300; i++) { const s = await call<ThumbJob>(rt, 'thumbs.jobStatus'); if (!s.running && s.startedAt) break; await new Promise((x) => setTimeout(x, 10)); }

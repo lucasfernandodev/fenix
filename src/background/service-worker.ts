@@ -2,6 +2,7 @@ import { APP_PAGE, MESSAGE_TAG } from '@/core/constants';
 import { chromeMarkers } from '@/modules/data-safety/markers';
 import { registerBookmarkListeners } from '@/integrations/chrome-bookmarks/listeners';
 import { Runtime } from './runtime';
+import { PAGE_MENU, PageMenu } from './page-menu';
 
 const runtime = new Runtime({
   bookmarks: chrome.bookmarks as never,
@@ -39,17 +40,40 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 runtime.bus.subscribe((entities) => { void chrome.runtime.sendMessage({ [MESSAGE_TAG]: 'event', entities }).catch(() => {}); });
 
 const quiet = (e: unknown) => void e;
-const rebuildMenus = () => { void runtime.groupTabs.rebuild().then(() => runtime.groupTabs.refresh()).catch(quiet); };
+const pageMenu = new PageMenu({
+  menus: { removeAll: () => chrome.contextMenus.removeAll(), create: (o) => { chrome.contextMenus.create(o as chrome.contextMenus.CreateProperties, () => void chrome.runtime.lastError); }, update: async () => undefined },
+  byDomain: (d) => runtime.api.popup.domainBookmarks(d),
+  openPopup: async (tab) => {
+    try { await chrome.action.openPopup(tab.windowId !== undefined ? { windowId: tab.windowId } : undefined); return; } catch { /* sem openPopup (Chrome antigo) ou sem foco: abre numa janelinha */ }
+    await chrome.windows.create({ url: chrome.runtime.getURL('popup.html') + (tab.id !== undefined ? `?tab=${tab.id}` : ''), type: 'popup', width: 400, height: 640 });
+  },
+  openUrl: async (url) => { await chrome.tabs.create({ url, active: true }); },
+  openApp: async (hash = '') => { await chrome.tabs.create({ url: chrome.runtime.getURL(APP_PAGE) + hash }); },
+});
+// Os menus dos grupos e da página são refeitos juntos (removeAll apaga tudo); a página usa a aba ativa.
+let menuTimer: ReturnType<typeof setTimeout> | null = null;
+const rebuildMenus = () => {
+  if (menuTimer) clearTimeout(menuTimer);
+  menuTimer = setTimeout(() => { menuTimer = null; void (async () => {
+    await runtime.groupTabs.rebuild();
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    await pageMenu.build(tab?.url);
+    await runtime.groupTabs.refresh(tab?.id);
+  })().catch(quiet); }, 250);
+};
 chrome.runtime.onInstalled.addListener((d) => { void runtime.boot().then(() => (d.reason === 'install' ? runtime.applyFirstInstallDefaults() : undefined)).then(rebuildMenus).catch(quiet); });
 chrome.runtime.onStartup.addListener(() => { void runtime.boot().then(rebuildMenus).catch(quiet); });
-runtime.bus.subscribe((entities) => { if (entities.includes('group')) rebuildMenus(); });
+runtime.bus.subscribe((entities) => { if (entities.includes('group') || entities.includes('bookmark')) rebuildMenus(); });
+chrome.tabs.onActivated.addListener(() => rebuildMenus());
+chrome.tabs.onUpdated.addListener((_id, info, tab) => { if (tab.active && (info.url || info.status === 'complete')) rebuildMenus(); });
+chrome.windows.onFocusChanged.addListener(() => rebuildMenus());
 
 // O ícone abre o popup (action.default_popup). Atalhos:
 const openApp = (hash = '') => { void chrome.tabs.create({ url: chrome.runtime.getURL(APP_PAGE) + hash }); };
 chrome.commands.onCommand.addListener((cmd) => { if (cmd === 'open-dashboard') openApp(); else if (cmd === 'open-manager') openApp('#/manager'); });
 
 // Menu de contexto do navegador (grupos) e abas monitoradas.
-chrome.contextMenus.onClicked.addListener((info, tab) => { void runtime.groupTabs.onClick(info, tab).catch(quiet); });
+chrome.contextMenus.onClicked.addListener((info, tab) => { if (String(info.menuItemId).startsWith(PAGE_MENU)) void pageMenu.onClick(String(info.menuItemId), tab).catch(quiet); else void runtime.groupTabs.onClick(info, tab).catch(quiet); });
 chrome.tabs.onActivated.addListener((a) => { void runtime.groupTabs.refresh(a.tabId).catch(quiet); });
 
 // Sessões: retrato das abas, com espera para não gravar a cada clique; fechar a janela não conta.

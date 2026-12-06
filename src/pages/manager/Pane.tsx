@@ -6,7 +6,7 @@ import { useAsync } from '@/ui-core/hooks';
 import { dragging, endDrag, startDrag, useDragging, wantsCopy, zoneOf } from '@/ui-core/dnd';
 import { useItemOps } from '@/ui-core/manager-ops';
 import { faviconUrl } from '@/ui-core/favicon';
-import { Button, EmptyState, Icon, Input, MenuPopup, Spinner, type MenuGroup } from '@/components/ui';
+import { InfoTip, Button, EmptyState, Icon, Input, MenuPopup, Spinner, type MenuGroup } from '@/components/ui';
 import { useOpenThumbs } from '@/components/ThumbsModal';
 import { FolderCollage, FolderThumb, ThumbBox } from '@/components/ThumbBox';
 import { navigate } from '@/ui-core/router';
@@ -221,6 +221,18 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
     calc(); const ro = new ResizeObserver(calc); ro.observe(el); return () => ro.disconnect();
   }, [perRow, view]);
 
+  // clicar em área vazia do painel (ou, no modo de painel único, em qualquer lugar fora dele e fora de janelas/menus) tira o foco do item
+  const clearFocus = () => { setSel(new Set()); setCursor(null); anchor.current = null; };
+  useEffect(() => {
+    if (dual) return;
+    const down = (ev: MouseEvent) => {
+      const t = ev.target as HTMLElement | null;
+      if (!t || rootRef.current?.contains(t) || t.closest('[role=dialog],[role=menu],.modal,.menu-pop,[role=tree],[role=tooltip]')) return;
+      setSel((s) => (s.size ? new Set() : s)); setCursor(null);
+    };
+    document.addEventListener('mousedown', down); return () => document.removeEventListener('mousedown', down);
+  }, [dual]);
+
   const renderEntry = (e: Entry) => {
     const k = keyOf(e); const on = sel.has(k); const h = hint && hint.key === k && hint.zone !== 'pane' && hint.zone !== 'tab' ? hint : null;
     const bm = e.kind === 'bookmark' ? e.bm : null;
@@ -333,7 +345,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
         {modeText && <span className="chip" role="status">{modeText}</span>}
         {node && <>
           <Button size="sm" icon="plus" onClick={() => setDialog({ t: 'bookmark' })}>Favorito</Button>
-          <Button size="sm" icon="folder" onClick={() => setDialog({ t: 'folder' })}>Pasta</Button>
+          <Button size="sm" icon="folder" onClick={() => setDialog({ t: 'folder' })}>Nova Pasta</Button>
           {node.parentId !== null && <>
             <Button size="sm" variant="ghost" icon="edit" aria-label="Editar pasta atual" title="Editar pasta" onClick={() => setDialog({ t: 'folder', edit: node })} />
             <Button size="sm" variant="ghost" icon="trash" aria-label="Excluir pasta atual" title="Excluir pasta" onClick={() => requestDelete([{ kind: 'folder', id: node.id }])} />
@@ -342,6 +354,9 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
       </div>}
       <div className="toolbar toolbar--filter">
         <Input aria-label="Filtrar neste painel" className="input--sm" placeholder="Filtrar aqui…" value={filter} onChange={(ev) => setFilter(ev.target.value)} />
+        <InfoTip label="O que o filtro faz?">
+          <strong>Filtrar aqui</strong> esconde, só na tela, os itens desta pasta que não têm o texto digitado: procura no nome das pastas e no título e endereço (URL) dos favoritos, sem diferenciar maiúsculas de minúsculas. Não procura dentro das subpastas, não muda nada nos seus favoritos e é limpo ao trocar de pasta. Para buscar em todos os favoritos, use a busca da Homepage.
+        </InfoTip>
         <span className="small muted nowrap">{plural(entries.length, 'item', 'itens')}</span>
       </div>
       {/* Sempre presente (desabilitada sem seleção): se aparecesse só ao selecionar, empurraria as linhas sob o ponteiro. */}
@@ -353,7 +368,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
         <Button size="sm" variant="danger" icon="trash" disabled={!selected.length} onClick={() => requestDelete(selected.map(refOf))}>Excluir</Button>
         <Button size="sm" variant="ghost" disabled={!selected.length} onClick={() => setSel(new Set())}>Limpar</Button>
       </div>
-      <div ref={bodyRef} className={`pane-body ${view === 'thumbs' ? 'pane-body--thumbs' : ''}`} style={view === 'thumbs' && cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined} data-cols={view === 'thumbs' ? cols || 'auto' : undefined} role="listbox" aria-multiselectable="true" aria-label="Itens">
+      <div ref={bodyRef} className={`pane-body ${view === 'thumbs' ? 'pane-body--thumbs' : ''}`} style={view === 'thumbs' && cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined} data-cols={view === 'thumbs' ? cols || 'auto' : undefined} onClick={(ev) => { if (!(ev.target as HTMLElement).closest('[role=option]')) clearFocus(); }} role="listbox" aria-multiselectable="true" aria-label="Itens">
         {data.loading && !data.data ? <div className="center" style={{ padding: 24 }}><Spinner /></div>
           : !entries.length ? <EmptyState icon={loc.kind === 'folder' ? 'folder' : 'search'} title={q ? 'Nada corresponde ao filtro' : loc.kind === 'folder' ? 'Pasta vazia' : loc.kind === 'tag' ? 'Nenhum favorito com esta tag' : loc.ref ? 'Nada encontrado' : 'Digite algo para buscar'}>{node && !q ? 'Arraste itens para cá.' : undefined}</EmptyState>
           : entries.map(renderEntry)}

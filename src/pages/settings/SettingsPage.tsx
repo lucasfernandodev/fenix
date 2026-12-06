@@ -4,7 +4,7 @@ import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
 import { navigate, useRoute } from '@/ui-core/router';
-import { ensurePersistence } from '@/ui-core/persistence';
+import { ensurePersistence, persistenceMessage, storageInfo } from '@/ui-core/persistence';
 import { Button, Field, Input, Segmented, Spinner, SwitchRow } from '@/components/ui';
 import { SideNav, type NavGroup } from '@/components/layout/SideNav';
 import { ImportExport } from './ImportExport';
@@ -219,6 +219,7 @@ function SearchSettings() {
 function Safety() {
   const { rev, toast, attempt } = useApp();
   const st = useAsync(() => api.safety.status(), [rev.meta]);
+  const store = useAsync(() => storageInfo(), []);
   const integrity = useAsync(() => api.safety.verifyIntegrity(), [rev.bookmark, rev.folder, rev.tag]);
   const download = async () => {
     const d = await attempt(() => api.safety.diagnostics()); if (!d) return;
@@ -227,7 +228,8 @@ function Safety() {
   };
   const persist = async () => {
     const g = await ensurePersistence(true);
-    toast(g === null ? 'O navegador não oferece persistência aqui.' : g ? 'Armazenamento persistente concedido. Não é garantia contra desinstalação ou limpeza do perfil.' : 'O navegador negou a persistência.', g ? 'success' : 'info');
+    const info = await storageInfo(); const m = persistenceMessage(g, info.unlimited);
+    toast(m.text, m.kind); store.reload();
   };
   if (!st.data) return <div className="center" style={{ padding: 24 }}><Spinner /></div>;
   const c = st.data.counts;
@@ -244,6 +246,13 @@ function Safety() {
         {integrity.loading && !integrity.data ? <Spinner /> : integrity.data?.ok ? <p className="small" style={{ color: 'var(--success)' }}>Tudo certo: tabelas, índices e referências conferem.</p>
           : <ul className="small">{integrity.data?.problems.map((p) => <li key={p}>{p}</li>)}</ul>}
         <div className="row"><Button size="sm" onClick={integrity.reload}>Verificar de novo</Button><Button size="sm" onClick={() => void download()}>Baixar diagnóstico</Button><Button size="sm" onClick={() => void persist()}>Pedir armazenamento persistente</Button></div>
+        {store.data && (
+          <dl className="kv" data-testid="storage-info">
+            <dt>Persistência</dt><dd>{store.data.persisted === null ? 'indisponível' : store.data.persisted ? 'concedida' : 'não concedida (o Chrome decide sozinho; não há pergunta)'}</dd>
+            <dt>Armazenamento ilimitado</dt><dd>{store.data.unlimited ? 'ativo: o Chrome não apaga os dados por falta de espaço' : 'inativo'}</dd>
+            {store.data.usage !== null && <><dt>Em uso</dt><dd>{(store.data.usage / 1048576).toFixed(1)} MB</dd></>}
+          </dl>
+        )}
         <p className="hint">O diagnóstico traz só contagens e metadados, nunca endereços ou anotações.</p>
       </div>
     </div>

@@ -212,3 +212,21 @@ Verificado em Chromium real (`e2e/f7.cjs`: servidor local com og:image, só íco
 - [ ] Colagem e cores com milhares de pastas/favoritos reais (o e2e usa poucos itens); a prévia é pedida em lote de 80 pastas.
 - [ ] Cores geradas a partir de ícones reais de sites variados (o e2e só tem o ícone padrão do Chrome, cinza, que cai na cor por domínio; a extração de cor dominante foi testada em unidade com pixels sintéticos).
 - [ ] O modo Reorganizar e a Homepage não mudam (continuam como estavam); só o Gerenciar em Miniaturas foi alterado.
+
+## 0.13.0 — Menu do botão direito, popup novo, modal de miniaturas, Gerenciar, persistência
+- [ ] Botão direito numa página http(s): ver “🔖 Adicionar aos favoritos”, “🌐 Favoritos de <domínio> (N)” (com submenu) e “⚙️ Gerenciar favoritos”; clicar em cada um.
+- [ ] “Adicionar aos favoritos” pelo menu: o popup deve abrir já com os dados da aba (se o Chrome recusar abrir o popup, abre uma janelinha com o mesmo formulário).
+- [ ] Trocar de aba / navegar / salvar um favorito e conferir que o número no menu do domínio acompanha.
+- [ ] Popup: Navegar (busca, caminho, Voltar, contagens) e Adicionar (sem URL, captura da aba marcada, mensagem de domínio, tags com criação).
+- [ ] Popup em página já salva: campos com os dados salvos; “Usar texto alternativo” mostra o texto da aba (somente leitura) e “Usar este texto” troca; “Atualizar favorito” não cria outro.
+- [ ] Modal de miniaturas: padrões (og:image, quebrados/redirecionados e duplicados ligados) e “Pular duplicados” com favoritos de mesmo endereço.
+- [ ] Gerenciar: barra lateral com a altura da árvore (com muitas pastas, conferir a rolagem), “Nova Pasta”, dica “?” do filtro, foco da pasta some ao clicar fora, colagem das subpastas.
+- [ ] Configurações › Dados e segurança › “Pedir armazenamento persistente”: ler a mensagem e o quadro de estado.
+
+**NÃO verificado nesta versão:**
+- [ ] O clique real nos itens do menu nativo do navegador e `chrome.action.openPopup()` (o e2e só confirma que os itens foram criados com os ids esperados e a lógica dos cliques foi testada em unidade).
+- [ ] O popup real do Chrome (o e2e abre popup.html numa aba de 380 px com a aba “atual” simulada) e a captura da aba a partir dele.
+- [ ] O design antigo não foi anexado como arquivo; o popup segue as duas capturas de tela enviadas. Conferir lado a lado.
+- [ ] Barra lateral com árvore muito longa (centenas de pastas) e o menu de domínio com milhares de favoritos no mesmo domínio (mostra os 20 mais recentes).
+- [ ] Mensagem de persistência com a permissão de armazenamento ilimitado revogada (não é possível revogá-la numa extensão instalada).
+
