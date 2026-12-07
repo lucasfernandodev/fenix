@@ -240,3 +240,18 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 **NÃO verificado nesta versão:**
 
 - Os e2e antigos (f1–f12) foram removidos; o que NÃO está mais coberto por navegador real: busca/filtros na interface, carrosséis da Homepage, comparação de duplicados, status de links pela interface, classificador, permissões opcionais, opções de interface das Configurações, cópia com Ctrl+arrastar, colapso da árvore. A lógica por trás disso segue coberta pelos testes unitários (210); a interface em si, não.
+
+## 0.14.0 — Duplicadas mais claras e botão de processos
+
+- [ ] Duplicatas: grupo com 3+ cópias em pastas bem fundas — o caminho fica legível e o botão “Deletar favorito” exclui só a cópia escolhida; “Desfazer” a traz de volta.
+- [ ] Duplicatas com a lixeira desligada: “Deletar favorito” pede confirmação.
+- [ ] Verificar links em uma base grande, sair da página e voltar pelo botão “Ir para a página”.
+- [ ] Baixar miniaturas, “Continuar em segundo plano”, navegar e reabrir pelo botão “Abrir janela”; terminar o download com o botão visível (ele some).
+- [ ] Desligar a opção em Configurações › Interface: o botão não aparece mais.
+- [ ] Tema claro: o botão e o painel ficam legíveis.
+
+**NÃO verificado nesta versão:**
+
+- Tema claro (só o escuro foi visto em captura); janela muito estreita (< 400 px) com o painel de processos.
+- “Reverificar selecionados” e miniaturas disparadas por outros pontos (carrossel, detalhes) com o botão visível: o mecanismo é o mesmo, mas só testei miniaturas de pasta e “Verificar todos”.
+- O botão consulta o estado a cada 1,5 s (0,8 s com processo ativo): em bases enormes não medi o custo.

@@ -14,6 +14,7 @@ exports.startFixtures = async () => {
     const m = u.match(/^\/og(wide|tall|sq)$/); if (m) return page(`<html><head><title>Página ${m[1]}</title><meta property="og:image" content="/${m[1]}.png"></head><body>${m[1]}</body></html>`);
     const p = u.match(/^\/(wide|tall|sq)\.png$/); if (p) { res.writeHead(200, { 'content-type': 'image/png' }); return res.end(IMAGES[p[1]]); }
     if (u === '/ok' || u === '/noog') return page('<html><head><title>OK</title></head><body>ok</body></html>');
+    if (u === '/slow') return void setTimeout(() => page('<html><head><title>Lento</title></head><body>lento</body></html>'), 4000);
     if (u === '/gone') return page('<html><body>sumiu</body></html>', 404);
     if (u === '/redir') { res.writeHead(302, { location: '/ok' }); return res.end(); }
     res.writeHead(404); res.end('no');

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/ui-core/client';
 import { AppProvider, useApp } from '@/ui-core/context';
+import { ProcessDock } from '@/components/ProcessDock';
 import { navigate, useRoute } from '@/ui-core/router';
 import { ensurePersistence } from '@/ui-core/persistence';
 import { Icon, Spinner, Toasts, type IconName } from '@/components/ui';
@@ -75,6 +76,7 @@ function Shell() {
           : <HomePage /> /* inclui o antigo /search */}
       </main>
       <Toasts />
+      <ProcessDock />
     </div>
     </ThumbsHost>
   );

@@ -8,6 +8,9 @@ import type { ThumbJob, ThumbPlan, ThumbTarget } from '@/modules/thumbs/service'
 
 export type { ThumbTarget };
 type Phase = 'config' | 'run' | 'done';
+/** Último alvo iniciado: o botão de processos reabre a janela com ele. */
+let lastRun: { target: ThumbTarget; title?: string } | null = null;
+export const lastThumbRun = () => lastRun;
 const clip = (s: string, n = 56): string => (s.length > n ? s.slice(0, n) + '...' : s);
 
 /**
@@ -51,7 +54,7 @@ export function ThumbsModal({ target, title, onClose }: { target: ThumbTarget; t
     started.current = Date.now() - 2000;
     const s = await attempt(() => api.thumbs.start({ ...(o.urls ? { urls: o.urls } : t), mode, redo: o.redo, skipBrokenRedirect: o.skipBrokenRedirect, skipDuplicates: skipDup }));
     setBusy(false);
-    if (s) { setJob(s); setPhase(s.running ? 'run' : 'done'); }
+    if (s) { lastRun = { target: o.urls ? { urls: o.urls } : t, title }; setJob(s); setPhase(s.running ? 'run' : 'done'); }
   };
   const start = () => void run({ redo: update ? 'all' : 'failed', skipBrokenRedirect: skipBad /* sem “atualizar”: tudo que ainda não tem miniatura boa, inclusive as que falharam antes */ });
   const retry = () => { const urls = (job?.failures ?? []).filter((f) => f.kind === 'failed').map((f) => f.url); if (urls.length) void run({ urls, redo: 'all', skipBrokenRedirect: false }); };
@@ -132,13 +135,16 @@ export function ThumbsModal({ target, title, onClose }: { target: ThumbTarget; t
 
 type Opener = (target: ThumbTarget, title?: string) => void;
 const Ctx = createContext<Opener>(() => undefined);
+const ModalOpenCtx = createContext(false);
+/** Há uma janela de miniaturas aberta agora? (o botão de processos some enquanto ela está na tela) */
+export const useThumbsModalOpen = (): boolean => useContext(ModalOpenCtx);
 /** Abre a janela de miniaturas de qualquer ponto da interface (todos usam o mesmo mecanismo). */
 export const useOpenThumbs = (): Opener => useContext(Ctx);
 export function ThumbsHost({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<{ target: ThumbTarget; title?: string; k: number } | null>(null);
   const k = useRef(0);
   const opener = useCallback<Opener>((target, title) => setOpen({ target, title, k: ++k.current }), []);
-  return <Ctx.Provider value={opener}>{children}{open && <ThumbsModal key={open.k} target={open.target} title={open.title} onClose={() => setOpen(null)} />}</Ctx.Provider>;
+  return <Ctx.Provider value={opener}><ModalOpenCtx.Provider value={!!open}>{children}</ModalOpenCtx.Provider>{open && <ThumbsModal key={open.k} target={open.target} title={open.title} onClose={() => setOpen(null)} />}</Ctx.Provider>;
 }
 
 /** Botão “Baixar miniaturas”: abre a janela; durante um download vira “Miniaturas (feitas/total)”. */

@@ -58,6 +58,7 @@ function Appearance() {
         <SwitchRow title="Mostrar tags nos favoritos" help="No Gerenciar (lista) e nos carrosséis confortáveis." checked={settings.ui.showTagsOnCards} onChange={(v) => void updateSettings({ ui: { showTagsOnCards: v } })} />
         <SwitchRow title="Mostrar o domínio nos cartões" checked={settings.ui.showDomainOnCards} onChange={(v) => void updateSettings({ ui: { showDomainOnCards: v } })} />
         <SwitchRow title="Botão “Detalhes e relacionados”" help="Desligado: some da linha do favorito no Gerenciar." checked={settings.ui.detailsPanel} onChange={(v) => void updateSettings({ ui: { detailsPanel: v } })} />
+        <SwitchRow title="Botão de processos em andamento" help="Mostra, no canto inferior direito, um botão com o andamento de “Verificar links” e “Baixar miniaturas” quando você sai da janela ou da página onde eles estão rodando." checked={settings.ui.processDock} onChange={(v) => void updateSettings({ ui: { processDock: v } })} />
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { Icon } from '@/components/ui';
 import { downloadText } from '@/ui-core/browser';
 import type { Bookmark } from '@/core/types';
 
@@ -27,5 +28,17 @@ export function BmLine({ b, path, extra }: { b: Bookmark; path?: string; extra?:
         {b.tags.length > 0 && <span> · {b.tags.length} tag{b.tags.length > 1 ? 's' : ''}</span>}<span> · {fmtDate(b.createdAt)}</span>{extra}
       </div>
     </div>
+  );
+}
+
+/** Caminho da pasta como trilha: pastas ancestrais discretas e a pasta final em destaque; quebra de linha quando falta espaço, texto completo na dica. */
+export function PathCrumbs({ path }: { path?: string }) {
+  if (!path) return <span className="crumbs-path muted">—</span>;
+  const parts = path.split(' / ');
+  return (
+    <span className="crumbs-path" title={path} aria-label={`Pasta: ${parts.join(', dentro de ')}`}>
+      <Icon name="folder" size={13} />
+      {parts.map((p, i) => <span key={i} className="crumbs-seg-wrap">{i > 0 && <Icon name="chevronRight" size={11} />}<span className={i === parts.length - 1 ? 'crumbs-seg crumbs-seg--last' : 'crumbs-seg'}>{p}</span></span>)}
+    </span>
   );
 }

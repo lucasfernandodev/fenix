@@ -572,3 +572,7 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - **Gerenciar**: `Pane.tsx` orquestra; `useSelection.ts` (seleção/cursor/foco), `useThumbGrid.ts` (colunas, miniaturas, colagens), `EntryViews.tsx` (`ThumbCard`, `RowItem`).
 - **e2e** (`e2e/`): só o essencial, em Chromium real e em paralelo. `lib/harness.cjs` (cópia da extensão e perfil por execução, `must`, `rpc`, `native`, medidas) e `lib/fixtures.cjs` (servidor local com og:image/PNGs). Regra: se dá para testar sem navegador (lógica, componente em jsdom), vai para `tests/`; e2e só para APIs do Chrome, layout medido, arrastar-e-soltar e rede/captura reais.
 - **Versão nova**: `npm run release:prepare <versão> [título]` e depois preencher os TODO.
+
+## Decisões da 0.14.0
+- **Botão de processos** (`src/components/ProcessDock.tsx`, dentro do `ThumbsHost`): consulta `thumbs.jobStatus` e `checks.linkStatus` (1,5 s parado / 0,8 s ativo). Esconde miniaturas enquanto a janela está aberta (`useThumbsModalOpen`) e links enquanto a rota é `/checks/links…`. “Abrir janela” reabre com o último alvo iniciado (`lastThumbRun`); a janela já abre direto no progresso. Opção `ui.processDock` (padrão ligado).
+- **Duplicadas**: `PathCrumbs` (shared.tsx) quebra o caminho por “ / ”. “Manter este” (`checks.keepOne`) saiu da tela, mas continua na API e nos testes.

@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.14.0', date: '2026-12-07',
+    added: [
+      'Botão de processos em andamento (canto inferior direito): quando “Verificar links” ou “Baixar miniaturas” continuam rodando e você saiu da página/janela onde eles aparecem, um botão com o andamento abre um painel com a barra de progresso e “Abrir janela” (miniaturas) ou “Ir para a página” (links). Some sozinho ao terminar ou cancelar, e enquanto a própria janela/página do processo está na tela. Pode ser desligado em Configurações › Interface (“Botão de processos em andamento”, ligado por padrão).',
+    ],
+    improved: [
+      'Verificações › Encontrar duplicatas: a URL não se repete mais dentro do grupo. Cada cópia mostra “Cópia N”, o título e “data — caminho da pasta” em trilha (pastas em sequência com setas, a pasta final em destaque, quebra de linha em caminhos longos e o caminho completo na dica). O botão “Manter este” virou “Deletar favorito”: exclui só aquela cópia (vai para a lixeira, com Desfazer; com a lixeira desligada pede confirmação). Seleção em lote, Mover e “Comparar lado a lado” continuam.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.13.1', date: '2026-12-07',
     added: [
       'Comando `npm run release:prepare <versão>`: sobe a versão em package.json, manifest e constants, e cria os esqueletos do changelog e do TESTES-MANUAIS.',

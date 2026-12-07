@@ -3,12 +3,12 @@ import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
 import { useItemOps } from '@/ui-core/manager-ops';
-import { Button, EmptyState, Input, Modal, Segmented, Spinner, SwitchRow } from '@/components/ui';
+import { Button, EmptyState, Input, Modal, Segmented, Spinner } from '@/components/ui';
 import { FolderPickerModal } from '@/components/dialogs/FolderPicker';
 import { plural } from '@/core/i18n';
 import type { Bookmark, FolderNode } from '@/core/types';
 import type { Criterion, GroupSort } from '@/modules/checks/duplicates';
-import { BmLine, Clipped, clipText } from './shared';
+import { PathCrumbs, clipText, fmtDate } from './shared';
 
 const folderName = (ns: FolderNode[], id: string): string | undefined => { for (const n of ns) { if (n.id === id) return n.name; const r = folderName(n.children, id); if (r) return r; } return undefined; };
 const NOTE: Record<Criterion, string> = {
@@ -27,8 +27,7 @@ export function Duplicates() {
   const data = useAsync(() => api.checks.duplicates(criterion, sort, threshold), [criterion, sort, threshold, rev.bookmark, rev.folder]);
   const tree = useAsync(() => api.folders.tree(), [rev.folder]);
   const [sel, setSel] = useState<Set<string>>(new Set());
-  const [dlg, setDlg] = useState<{ t: 'keep'; keep: Bookmark; others: Bookmark[] } | { t: 'del' } | { t: 'move' } | { t: 'side'; items: Bookmark[] } | null>(null);
-  const [merge, setMerge] = useState(true);
+  const [dlg, setDlg] = useState<{ t: 'one'; b: Bookmark } | { t: 'del' } | { t: 'move' } | { t: 'side'; items: Bookmark[] } | null>(null);
   const groups = data.data?.groups ?? [];
   const paths = data.data?.paths ?? {};
   const byId = useMemo(() => new Map(groups.flatMap((g) => g.bookmarks).map((b) => [b.id, b])), [groups]);
@@ -37,12 +36,7 @@ export function Duplicates() {
   const selectAllButOldest = () => setSel(new Set(groups.flatMap((g) => [...g.bookmarks].sort((a, b) => a.createdAt - b.createdAt).slice(1).map((b) => b.id))));
   const trashOn = settings?.trash.enabled ?? true;
 
-  const keepOne = async (keep: Bookmark, others: Bookmark[]) => {
-    const r = await attempt(() => api.checks.keepOne(keep.id, others.map((o) => o.id), merge));
-    if (!r) return;
-    setSel(new Set());
-    toast(`${plural(r.trashed, 'duplicado excluído', 'duplicados excluídos')}${merge ? ' e metadados mesclados' : ''}.`, 'success', r.entryIds.length ? { label: 'Desfazer', run: () => { void attempt(async () => { for (const e of r.entryIds) await api.trash.restore(e); }); } } : undefined);
-  };
+  const deleteOne = async (bm: Bookmark) => { await ops.remove([{ kind: 'bookmark', id: bm.id }], trashOn); setSel((x) => { const n = new Set(x); n.delete(bm.id); return n; }); };
 
   return (
     <div className="stack">
@@ -77,24 +71,23 @@ export function Duplicates() {
                 <Button size="sm" variant="ghost" onClick={() => setDlg({ t: 'side', items: g.bookmarks })}>Comparar lado a lado</Button>
                 <Button size="sm" variant="ghost" onClick={() => setSel((s) => { const n = new Set(s); const all = g.bookmarks.every((b) => n.has(b.id)); g.bookmarks.forEach((b) => (all ? n.delete(b.id) : n.add(b.id))); return n; })}>Selecionar grupo</Button>
               </div>
-              {g.bookmarks.map((b) => (
-                <div key={b.id} className="list-row">
+              {g.bookmarks.map((b, i) => (
+                <div key={b.id} className="list-row dup-copy">
                   <input type="checkbox" aria-label={`Selecionar ${b.title}`} checked={sel.has(b.id)} onChange={() => toggle(b.id)} />
-                  <div className="grow" style={{ minWidth: 0 }}><BmLine b={b} path={paths[b.folderId]} /></div>
-                  <Button size="sm" onClick={() => setDlg({ t: 'keep', keep: b, others: g.bookmarks.filter((x) => x.id !== b.id) })}>Manter este</Button>
+                  <div className="grow" style={{ minWidth: 0 }}>
+                    <div className="dup-head"><span className="badge">Cópia {i + 1}</span><strong className="dup-title" title={b.title}>{b.title}</strong></div>
+                    <div className="dup-meta muted small"><time dateTime={new Date(b.createdAt).toISOString()}>{fmtDate(b.createdAt)}</time><span aria-hidden="true">—</span><PathCrumbs path={paths[b.folderId]} /></div>
+                  </div>
+                  <Button size="sm" variant="danger" icon="trash" aria-label={`Deletar favorito ${b.title}`} onClick={() => (trashOn ? void deleteOne(b) : setDlg({ t: 'one', b }))}>Deletar favorito</Button>
                 </div>
               ))}
             </div>
           ))}
       </div>
 
-      {dlg?.t === 'keep' && (
-        <Modal title="Manter este e excluir os demais" onClose={() => setDlg(null)} footer={<><Button onClick={() => setDlg(null)}>Cancelar</Button><Button variant="danger" onClick={() => { const d = dlg; setDlg(null); void keepOne(d.keep, d.others); }}>Excluir {plural(dlg.others.length, 'favorito', 'favoritos')}</Button></>}>
-          <div className="stack">
-            <p>Fica: <strong title={dlg.keep.title}>{clipText(dlg.keep.title)}</strong>. {trashOn ? 'Os demais vão para a lixeira (com Desfazer).' : 'A lixeira está desligada: a exclusão não terá volta.'}</p>
-            <ul className="small">{dlg.others.map((o) => <li key={o.id}><Clipped text={o.title} /> — <Clipped text={o.url} /></li>)}</ul>
-            <SwitchRow title="Mesclar metadados" help="Junta tags, descrição, anotações e a data mais antiga no favorito que fica. Descrições diferentes viram anotação: nada é descartado em silêncio." checked={merge} onChange={setMerge} />
-          </div>
+      {dlg?.t === 'one' && (
+        <Modal title="Deletar favorito" onClose={() => setDlg(null)} footer={<><Button onClick={() => setDlg(null)}>Cancelar</Button><Button variant="danger" onClick={() => { const d = dlg; setDlg(null); void deleteOne(d.b); }}>Deletar favorito</Button></>}>
+          <p><strong title={dlg.b.title}>{clipText(dlg.b.title)}</strong> será excluído. A lixeira está desligada: a exclusão não terá volta.</p>
         </Modal>
       )}
       {dlg?.t === 'del' && (

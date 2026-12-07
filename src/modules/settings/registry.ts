@@ -85,7 +85,7 @@ const DEFS = [
   opt<string>()({ key: 'appearance.accent', type: 'color', default: '#6ea8fe', since: '0.1.0' }),
   en('appearance.density', 'comfortable', ['comfortable', 'compact']),
   bool('ui.showFavicons', true), bool('ui.showTagsOnCards', true), bool('ui.showDomainOnCards', true),
-  bool('ui.detailsPanel', true),
+  bool('ui.detailsPanel', true), bool('ui.processDock', true),
   en('ui.folderSort', 'default', ['default', 'recent', 'oldest', 'alpha', 'count']),
   en('manager.viewMode', 'list', ['list', 'thumbs', 'reorganize']),
   int('manager.cardsPerRow', 0, 0, 8, '0.12.0'), bool('manager.folderPreviews', true, '0.12.0'),
