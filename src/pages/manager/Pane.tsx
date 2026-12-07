@@ -1,4 +1,3 @@
-import { useThumbs } from '@/ui-core/thumbs';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
@@ -8,7 +7,6 @@ import { useItemOps } from '@/ui-core/manager-ops';
 import { faviconUrl } from '@/ui-core/favicon';
 import { InfoTip, Button, EmptyState, Icon, Input, MenuPopup, Spinner, type MenuGroup } from '@/components/ui';
 import { useOpenThumbs } from '@/components/ThumbsModal';
-import { FolderCollage, FolderThumb, ThumbBox } from '@/components/ThumbBox';
 import { navigate } from '@/ui-core/router';
 import { openUrl } from '@/ui-core/browser';
 import { BatchTagsModal, BookmarkDialog, FolderDialog } from '@/components/dialogs/EditDialogs';
@@ -17,6 +15,9 @@ import { ConfirmModal } from '@/components/dialogs/ConfirmModal';
 import { FolderPickerModal } from '@/components/dialogs/FolderPicker';
 import { plural } from '@/core/i18n';
 import type { Bookmark, FolderNode, ItemRef, Tag } from '@/core/types';
+import { useSelection } from './useSelection';
+import { ThumbCard, RowItem } from './EntryViews';
+import { useThumbGrid } from './useThumbGrid';
 import { descendantIdsOf, findNode, folderEntries, keyOf, locLabel, pathTo, refOf, resolveLoc, titleOf, type Entry, type Loc, type PaneState } from './location';
 
 export interface PaneHandle {
@@ -54,9 +55,6 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   }, [loc.kind, loc.ref, rev.bookmark, rev.tag]);
 
   const [filter, setFilter] = useState('');
-  const [sel, setSel] = useState<Set<string>>(new Set());
-  const [cursor, setCursor] = useState<string | null>(null);
-  const anchor = useRef<string | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; e: Entry } | null>(null);
   const openThumbs = useOpenThumbs();
@@ -70,10 +68,10 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   const q = filter.trim().toLowerCase();
   const entries = useMemo(() => (q ? all.filter((e) => (e.kind === 'folder' ? e.node.name : `${e.bm.title} ${e.bm.url}`).toLowerCase().includes(q)) : all), [all, q]);
   const byKey = useMemo(() => new Map(all.map((e) => [keyOf(e), e])), [all]);
+  const { sel, setSel, cursor, setCursor, anchor, pick, clearFocus } = useSelection({ entries, byKey, rootRef, dual });
   const selected = entries.filter((e) => sel.has(keyOf(e)));
 
   useEffect(() => { setSel(new Set()); setCursor(null); setFilter(''); anchor.current = null; setSearchText(loc.kind === 'search' ? loc.ref ?? '' : ''); }, [loc.kind, loc.ref]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setSel((s) => { const n = new Set([...s].filter((k) => byKey.has(k))); return n.size === s.size ? s : n; }); }, [byKey]);
   useEffect(() => { if (!drag) setHint(null); }, [drag]);
   useEffect(() => { if (cursor) rootRef.current?.querySelector(`[data-key="${CSS.escape(cursor)}"]`)?.scrollIntoView({ block: 'nearest' }); }, [cursor]);
 
@@ -104,19 +102,6 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   const setLoc = (l: Loc) => onState({ ...state, tabs: state.tabs.map((t, i) => (i === state.active ? l : t)) });
   const openEntry = (e: Entry) => { if (e.kind === 'folder') setLoc({ kind: 'folder', ref: e.node.id }); else window.open(e.bm.url, '_blank', 'noopener'); };
   const up = () => { if (node?.parentId) setLoc({ kind: 'folder', ref: node.parentId }); };
-
-  // ---- seleção
-  const pick = (e: Entry, ev: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => {
-    const k = keyOf(e);
-    setCursor(k);
-    if (ev.shiftKey && anchor.current) {
-      const keys = entries.map(keyOf); const a = keys.indexOf(anchor.current), b = keys.indexOf(k);
-      if (a >= 0 && b >= 0) { setSel(new Set(keys.slice(Math.min(a, b), Math.max(a, b) + 1))); return; }
-    }
-    anchor.current = k;
-    if (ev.ctrlKey || ev.metaKey) setSel((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
-    else setSel(new Set([k]));
-  };
 
   // ---- exclusão
   const deleteItems = (items: ItemRef[]) => void ops.remove(items, !!settings?.trash.enabled).then((ok) => { if (ok) setSel(new Set()); });
@@ -205,33 +190,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   const fav = (e: Entry) => e.kind === 'folder' ? <Icon name="folder" size={thumbs() ? 28 : 16} /> : ui?.showFavicons === false ? null : <img className="fav" src={faviconUrl(e.bm.url, thumbs() ? 64 : 32)} alt="" width={thumbs() ? 32 : 16} height={thumbs() ? 32 : 16} loading="lazy" />;
   function thumbs() { return view === 'thumbs'; }
   const tagMap = new Map(tags.map((t) => [t.id, t]));
-  const thumbMap = useThumbs(view === 'thumbs' ? entries.flatMap((e) => (e.kind === 'bookmark' ? [e.bm.url] : [])) : [], view === 'thumbs');
-
-  // colagem das pastas (só no modo miniatura e com a opção ligada)
-  const wantPreviews = view === 'thumbs' && settings?.manager.folderPreviews !== false;
-  const folderIds = useMemo(() => (wantPreviews ? entries.flatMap((e) => (e.kind === 'folder' ? [e.node.id] : [])) : []), [entries, wantPreviews]);
-  const previews = useAsync(async (): Promise<Record<string, Array<{ url: string; thumb?: string }>>> => (folderIds.length ? api.thumbs.folderPreviews(folderIds) : {}), [folderIds.join('|'), rev.thumb, rev.bookmark]);
-  // colunas: 0 = automático; número fixo = no máximo N, reduzido quando o painel não comporta (cartões nunca ficam menores que 96 px)
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const perRow = settings?.manager.cardsPerRow ?? 0;
-  const [cols, setCols] = useState(0);
-  useEffect(() => {
-    const el = bodyRef.current; if (!el || view !== 'thumbs' || !perRow) { setCols(0); return; }
-    const calc = () => { const w = el.clientWidth - 24; setCols(Math.max(1, Math.min(perRow, Math.floor((w + 12) / (96 + 12))))); };
-    calc(); const ro = new ResizeObserver(calc); ro.observe(el); return () => ro.disconnect();
-  }, [perRow, view]);
-
-  // clicar em área vazia do painel (ou, no modo de painel único, em qualquer lugar fora dele e fora de janelas/menus) tira o foco do item
-  const clearFocus = () => { setSel(new Set()); setCursor(null); anchor.current = null; };
-  useEffect(() => {
-    if (dual) return;
-    const down = (ev: MouseEvent) => {
-      const t = ev.target as HTMLElement | null;
-      if (!t || rootRef.current?.contains(t) || t.closest('[role=dialog],[role=menu],.modal,.menu-pop,[role=tree],[role=tooltip]')) return;
-      setSel((s) => (s.size ? new Set() : s)); setCursor(null);
-    };
-    document.addEventListener('mousedown', down); return () => document.removeEventListener('mousedown', down);
-  }, [dual]);
+  const { bodyRef, gridStyle, gridCols, thumbMap, previews, wantPreviews } = useThumbGrid({ entries, view });
 
   const renderEntry = (e: Entry) => {
     const k = keyOf(e); const on = sel.has(k); const h = hint && hint.key === k && hint.zone !== 'pane' && hint.zone !== 'tab' ? hint : null;
@@ -247,29 +206,8 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
     const common = { 'onContextMenu': (ev: React.MouseEvent) => { ev.preventDefault(); ev.stopPropagation(); if (!sel.has(k)) { setSel(new Set([k])); anchor.current = k; } setCursor(k); setMenu({ x: ev.clientX, y: ev.clientY, e }); }, 'data-key': k, 'data-selected': on || undefined, 'data-cursor': cursor === k || undefined, 'data-drop': h?.zone, 'data-copy': h?.copy || undefined, 'aria-selected': on, onClick: (ev: React.MouseEvent) => pick(e, ev), onDoubleClick: () => openEntry(e), ...itemDnd(e) };
     const check = <input type="checkbox" tabIndex={-1} aria-label={`Selecionar ${titleOf(e)}`} checked={on} onClick={(ev) => ev.stopPropagation()} onChange={() => pick(e, { ctrlKey: true, metaKey: false, shiftKey: false })} />;
     const tagsLine = bm && ui?.showTagsOnCards !== false && bm.tags.length > 0 && <div className="tagline">{bm.tags.map((t) => tagMap.get(t)).filter(Boolean).map((t) => <span key={t!.id} className="tagchip tagchip--static" style={{ ['--tag' as string]: t!.color }}>{t!.name}</span>)}</div>;
-    if (view === 'thumbs') {
-      return (
-        <div key={k} role="option" className="card-item" {...common}>
-          <div className="card-item-top">{check}{actions}</div>
-          {e.kind === 'bookmark'
-            ? <ThumbBox src={thumbMap[e.bm.url]} url={e.bm.url} seed={e.bm.domain || e.bm.url} />
-            : wantPreviews && previews.data?.[e.node.id]?.length ? <FolderCollage items={previews.data[e.node.id]} seed={e.node.name} /> : <FolderThumb seed={e.node.name} />}
-          <div className="card-item-title truncate">{titleOf(e)}{(e.kind === 'folder' ? e.node.excluded : e.bm.excluded) && <span className="badge" style={{ marginLeft: 6 }}>ignorado</span>}</div>
-          {(e.kind === 'folder' || ui?.showDomainOnCards !== false) && <div className="bm-url truncate">{e.kind === 'folder' ? plural(e.node.totalCount, 'favorito', 'favoritos') : e.bm.domain}</div>}
-        </div>
-      );
-    }
-    return (
-      <div key={k} role="option" className="bm-row" {...common}>
-        {check}{fav(e)}
-        <div className="grow">
-          <div className="bm-title truncate">{titleOf(e)}{(e.kind === 'folder' ? e.node.excluded : e.bm.excluded) && <span className="badge" style={{ marginLeft: 8 }}>ignorado</span>}</div>
-          <div className="bm-url truncate">{e.kind === 'folder' ? `${plural(e.node.totalCount, 'favorito', 'favoritos')}${e.node.children.length ? ` · ${plural(e.node.children.length, 'subpasta', 'subpastas')}` : ''}` : e.bm.url}</div>
-          {tagsLine}
-        </div>
-        {actions}
-      </div>
-    );
+    if (view === 'thumbs') return <ThumbCard key={k} entry={e} common={common} check={check} actions={actions} src={e.kind === 'bookmark' ? thumbMap[e.bm.url] : undefined} collage={e.kind === 'folder' && wantPreviews ? previews.data?.[e.node.id] : undefined} showDomain={ui?.showDomainOnCards !== false} />;
+    return <RowItem key={k} entry={e} common={common} check={check} actions={actions} fav={fav(e)} tagsLine={tagsLine} />;
   };
 
   /** Menu de contexto: age no que está selecionado (se o item clicado não estava, ele passa a ser o único selecionado). */
@@ -368,7 +306,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
         <Button size="sm" variant="danger" icon="trash" disabled={!selected.length} onClick={() => requestDelete(selected.map(refOf))}>Excluir</Button>
         <Button size="sm" variant="ghost" disabled={!selected.length} onClick={() => setSel(new Set())}>Limpar</Button>
       </div>
-      <div ref={bodyRef} className={`pane-body ${view === 'thumbs' ? 'pane-body--thumbs' : ''}`} style={view === 'thumbs' && cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined} data-cols={view === 'thumbs' ? cols || 'auto' : undefined} onClick={(ev) => { if (!(ev.target as HTMLElement).closest('[role=option]')) clearFocus(); }} role="listbox" aria-multiselectable="true" aria-label="Itens">
+      <div ref={bodyRef} className={`pane-body ${view === 'thumbs' ? 'pane-body--thumbs' : ''}`} style={gridStyle} data-cols={gridCols} onClick={(ev) => { if (!(ev.target as HTMLElement).closest('[role=option]')) clearFocus(); }} role="listbox" aria-multiselectable="true" aria-label="Itens">
         {data.loading && !data.data ? <div className="center" style={{ padding: 24 }}><Spinner /></div>
           : !entries.length ? <EmptyState icon={loc.kind === 'folder' ? 'folder' : 'search'} title={q ? 'Nada corresponde ao filtro' : loc.kind === 'folder' ? 'Pasta vazia' : loc.kind === 'tag' ? 'Nenhum favorito com esta tag' : loc.ref ? 'Nada encontrado' : 'Digite algo para buscar'}>{node && !q ? 'Arraste itens para cá.' : undefined}</EmptyState>
           : entries.map(renderEntry)}

@@ -565,3 +565,10 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - **Colagem de pastas só com subpastas**: 1 nível; cada subpasta contribui com o melhor favorito direto (com miniatura primeiro).
 - **Persistência**: o Chrome decide `navigator.storage.persist()` sozinho e não mostra pergunta; o sinal que importa para extensões é `unlimitedStorage`, já declarado. A tela mostra o estado real e explica o resultado.
 
+
+## Decisões da 0.13.1 (estrutura do código)
+- **Nova opção**: só `src/modules/settings/registry.ts`. O tipo `Settings` é derivado das definições (`bool/en/int/list/opt<T>()`); `tests/settings-types.test.ts` confere o tipo contra `DEFAULT_SETTINGS`.
+- **Nova função de API**: um arquivo em `src/background/api/<namespace>.ts` (`export const xApi = (h: ApiHost) => ({...})`) + uma linha em `api/index.ts`. `ApiHost` (api/host.ts) é a interface do que a API usa do `Runtime`.
+- **Gerenciar**: `Pane.tsx` orquestra; `useSelection.ts` (seleção/cursor/foco), `useThumbGrid.ts` (colunas, miniaturas, colagens), `EntryViews.tsx` (`ThumbCard`, `RowItem`).
+- **e2e** (`e2e/`): só o essencial, em Chromium real e em paralelo. `lib/harness.cjs` (cópia da extensão e perfil por execução, `must`, `rpc`, `native`, medidas) e `lib/fixtures.cjs` (servidor local com og:image/PNGs). Regra: se dá para testar sem navegador (lógica, componente em jsdom), vai para `tests/`; e2e só para APIs do Chrome, layout medido, arrastar-e-soltar e rede/captura reais.
+- **Versão nova**: `npm run release:prepare <versão> [título]` e depois preencher os TODO.

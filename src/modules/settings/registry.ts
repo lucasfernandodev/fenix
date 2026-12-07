@@ -24,10 +24,13 @@ export interface OptionDef {
   needsPermission?: string;
 }
 
-const bool = (key: string, def: boolean, since = '0.1.0'): OptionDef => ({ key, type: 'bool', default: def, since });
-const en = (key: string, def: string, allowed: readonly string[], since = '0.1.0'): OptionDef => ({ key, type: 'enum', default: def, allowed, since });
-const int = (key: string, def: number, min: number, max: number, since = '0.1.0'): OptionDef => ({ key, type: 'int', default: def, min, max, since });
-const list = (key: string, max: number, itemOk?: (s: string) => boolean): OptionDef => ({ key, type: 'stringList', default: [], maxItems: max, itemOk, since: '0.1.0' });
+/** Definição tipada: `_t` (só no tipo, nunca existe em execução) carrega o tipo do valor; é dele que sai `Settings`. */
+type Opt<K extends string, T> = OptionDef & { readonly key: K; readonly _t: T };
+const opt = <T>() => <K extends string>(d: OptionDef & { key: K }): Opt<K, T> => d as Opt<K, T>;
+const bool = <K extends string>(key: K, def: boolean, since = '0.1.0') => opt<boolean>()({ key, type: 'bool', default: def, since });
+const en = <K extends string, const A extends readonly string[]>(key: K, def: A[number], allowed: A, since = '0.1.0') => opt<A[number]>()({ key, type: 'enum', default: def, allowed, since });
+const int = <K extends string>(key: K, def: number, min: number, max: number, since = '0.1.0') => opt<number>()({ key, type: 'int', default: def, min, max, since });
+const list = <K extends string>(key: K, max: number, itemOk?: (s: string) => boolean) => opt<string[]>()({ key, type: 'stringList', default: [], maxItems: max, itemOk, since: '0.1.0' });
 
 const LAYOUTS = ['comfortable', 'compact', 'tile'] as const;
 const SORTS = ['default', 'recent', 'oldest', 'alpha', 'priority'] as const;
@@ -74,20 +77,20 @@ function cleanReorganize(v: unknown): unknown {
   return { left: pane(o.left), right: pane(o.right), activePane: o.activePane === 'right' ? 'right' : 'left' };
 }
 
-export const OPTIONS: readonly OptionDef[] = [
+const DEFS = [
   bool('general.confirmSingleDelete', true),
   bool('general.openInBackground', false),
   bool('general.reuseNewTab', true),
   en('appearance.theme', 'dark', ['dark', 'light', 'system']),
-  { key: 'appearance.accent', type: 'color', default: '#6ea8fe', since: '0.1.0' },
+  opt<string>()({ key: 'appearance.accent', type: 'color', default: '#6ea8fe', since: '0.1.0' }),
   en('appearance.density', 'comfortable', ['comfortable', 'compact']),
   bool('ui.showFavicons', true), bool('ui.showTagsOnCards', true), bool('ui.showDomainOnCards', true),
   bool('ui.detailsPanel', true),
   en('ui.folderSort', 'default', ['default', 'recent', 'oldest', 'alpha', 'count']),
   en('manager.viewMode', 'list', ['list', 'thumbs', 'reorganize']),
   int('manager.cardsPerRow', 0, 0, 8, '0.12.0'), bool('manager.folderPreviews', true, '0.12.0'),
-  { key: 'manager.reorganize', type: 'custom', default: cleanReorganize({}), clean: cleanReorganize, since: '0.1.0', local: true },
-  { key: 'carousels.items', type: 'custom', default: [], clean: cleanCarousels, since: '0.1.0' },
+  opt<unknown>()({ key: 'manager.reorganize', type: 'custom', default: cleanReorganize({}), clean: cleanReorganize, since: '0.1.0', local: true }),
+  opt<unknown[]>()({ key: 'carousels.items', type: 'custom', default: [], clean: cleanCarousels, since: '0.1.0' }),
   en('carousels.defaultLayout', 'comfortable', LAYOUTS),
   int('carousels.defaultVisible', 0, 0, 12),
   bool('search.saveRecent', true), bool('search.recentListVisible', true, '0.11.0'), int('search.maxResults', 200, 20, 1000), bool('search.history', true),
@@ -100,10 +103,10 @@ export const OPTIONS: readonly OptionDef[] = [
   list('homepage.hiddenTopSites', 200, isHttpUrl),
   int('homepage.backgroundOpacity', 35, 5, 100), int('homepage.searchOpacity', 100, 10, 100), int('homepage.searchBlur', 0, 0, 24),
   int('homepage.carouselOpacity', 0, 0, 100), int('homepage.carouselBlur', 0, 0, 24),
-  { key: 'homepage.background', type: 'bool', default: false, since: '0.1.0', local: true },
-  { key: 'homepage.backgroundVersion', type: 'int', default: 0, min: 0, max: 1_000_000, since: '0.1.0', local: true },
-  { key: 'priorities.domains', type: 'custom', default: {}, clean: cleanPriorities, since: '0.1.0' },
-  { key: 'related.criteria', type: 'stringList', default: ['domain'], maxItems: 2, itemOk: (s) => s === 'domain' || s === 'sharedTags', since: '0.1.0' },
+  opt<boolean>()({ key: 'homepage.background', type: 'bool', default: false, since: '0.1.0', local: true }),
+  opt<number>()({ key: 'homepage.backgroundVersion', type: 'int', default: 0, min: 0, max: 1_000_000, since: '0.1.0', local: true }),
+  opt<Record<string, 'medium' | 'high'>>()({ key: 'priorities.domains', type: 'custom', default: {}, clean: cleanPriorities, since: '0.1.0' }),
+  opt<Array<'domain' | 'sharedTags'>>()({ key: 'related.criteria', type: 'stringList', default: ['domain'], maxItems: 2, itemOk: (s) => s === 'domain' || s === 'sharedTags', since: '0.1.0' }),
   bool('trash.enabled', true), bool('trash.autoPurge', true), int('trash.retentionDays', 30, 1, 365),
   bool('backup.enabled', true), int('backup.keepCount', 30, 1, 365),
   en('thumbnails.size', 'medium', ['small', 'medium', 'large']), en('thumbnails.quality', 'normal', ['low', 'normal', 'high']),
@@ -111,9 +114,10 @@ export const OPTIONS: readonly OptionDef[] = [
   list('thumbnails.excludedDomains', 300), bool('thumbnails.allowPrivateHosts', false), int('thumbnails.maxMB', 300, 50, 5000),
   bool('automation.skipAssets', true), bool('links.allowPrivateHosts', false),
   bool('classifier.skipBroken', true, '0.11.0'), bool('classifier.skipBlocked', true, '0.11.0'), bool('classifier.skipRedirected', false, '0.11.0'),
-  { ...bool('sessions.enabled', false), needsPermission: 'tabs' },
+  { ...bool('sessions.enabled', false), needsPermission: 'tabs' as const },
   int('sessions.keep', 10, 1, 50), int('sessions.retentionDays', 7, 1, 90), list('sessions.excludedDomains', 300),
-];
+] as const;
+export const OPTIONS: readonly OptionDef[] = DEFS;
 
 /** Chaves que não são opções (estado interno guardado junto das configurações). */
 export const NOT_OPTIONS = new Set(['schemaVersion']);
@@ -176,27 +180,13 @@ export function mergeSettings(cur: Settings, patch: unknown): Settings {
   return sanitizeSettings(base);
 }
 
-export interface Settings {
-  schemaVersion: number;
-  general: { confirmSingleDelete: boolean; openInBackground: boolean; reuseNewTab: boolean };
-  appearance: { theme: 'dark' | 'light' | 'system'; accent: string; density: 'comfortable' | 'compact' };
-  ui: { showFavicons: boolean; showTagsOnCards: boolean; showDomainOnCards: boolean; detailsPanel: boolean; folderSort: 'default' | 'recent' | 'oldest' | 'alpha' | 'count' };
-  manager: { viewMode: 'list' | 'thumbs' | 'reorganize'; cardsPerRow: number; folderPreviews: boolean; reorganize: unknown };
-  carousels: { items: unknown[]; defaultLayout: 'comfortable' | 'compact' | 'tile'; defaultVisible: number };
-  search: { saveRecent: boolean; recentListVisible: boolean; maxResults: number; history: boolean; historySort: 'recent' | 'relevance' | 'visits' | 'alpha' };
-  sync: { onNativeDelete: 'remove' | 'keep'; reconcileMinutes: number };
-  duplicates: { ignoreProtocol: boolean; ignoreWww: boolean; ignoreHash: boolean; ignoreTrackingParams: boolean };
-  importExport: { defaultStrategy: 'all' | 'skip' | 'update' | 'merge' };
-  homepage: { topSites: boolean; hiddenTopSites: string[]; backgroundOpacity: number; searchOpacity: number; searchBlur: number; carouselOpacity: number; carouselBlur: number; background: boolean; backgroundVersion: number };
-  priorities: { domains: Record<string, 'medium' | 'high'> };
-  related: { criteria: Array<'domain' | 'sharedTags'> };
-  trash: { enabled: boolean; autoPurge: boolean; retentionDays: number };
-  backup: { enabled: boolean; keepCount: number };
-  thumbnails: { size: 'small' | 'medium' | 'large'; quality: 'low' | 'normal' | 'high'; concurrency: number; captureDelayMs: number; excludedDomains: string[]; allowPrivateHosts: boolean; maxMB: number };
-  automation: { skipAssets: boolean };
-  classifier: { skipBroken: boolean; skipBlocked: boolean; skipRedirected: boolean };
-  links: { allowPrivateHosts: boolean };
-  sessions: { enabled: boolean; keep: number; retentionDays: number; excludedDomains: string[] };
-}
+/**
+ * Tipo das configurações DERIVADO do registro (`DEFS`): `'manager.cardsPerRow'` + `int(...)` vira `Settings['manager']['cardsPerRow']: number`.
+ * Criar uma opção é uma linha no registro; não há interface para manter à mão.
+ */
+type Inter<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never;
+type Nest<E> = E extends { readonly key: `${infer M}.${infer K}`; readonly _t: infer T } ? { [m in M]: { [k in K]: T } } : never;
+type Tree = Inter<Nest<(typeof DEFS)[number]>>;
+export type Settings = { schemaVersion: number } & { [M in keyof Tree]: { [K in keyof Tree[M]]: Tree[M][K] } };
 
 export const DEFAULT_SETTINGS: Settings = sanitizeSettings({});

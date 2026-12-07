@@ -2,6 +2,17 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.13.1', date: '2026-12-07',
+    added: [
+      'Comando `npm run release:prepare <versão>`: sobe a versão em package.json, manifest e constants, e cria os esqueletos do changelog e do TESTES-MANUAIS.',
+    ],
+    improved: [
+      'Sem mudança visível para o usuário: reorganização interna do código. O tipo `Settings` agora é gerado a partir do registro de opções (adicionar uma opção é um lugar só); a API do service worker foi dividida por domínio (`src/background/api/`, um arquivo por namespace); o painel do Gerenciar foi dividido (seleção, grade de miniaturas e itens em arquivos próprios).',
+      'Testes e2e reduzidos ao essencial (5 specs em Chromium real, em paralelo, ~20 s no total, com perfil e cópia da extensão próprios e asserções que falham de verdade); o restante passou para testes unitários (novos testes de seleção e do InfoTip).',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.13.0', date: '2026-12-06',
     added: [
       'Menu do botão direito em qualquer página: “🔖 Adicionar aos favoritos” (abre o popup com os dados da aba), “🌐 Favoritos de <domínio> (N)” (submenu com os favoritos do mesmo domínio; clicar abre o favorito) e “⚙️ Gerenciar favoritos” (abre a Homepage do Fenix).',

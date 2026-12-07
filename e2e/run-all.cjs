@@ -1,22 +1,17 @@
-// Suíte e2e em Chromium real: roda cada fase e falha se o script sair com erro, lançar exceção ou registrar erros de página.
-// Uso: npm run build && NODE_PATH=$(npm root -g) node e2e/run-all.cjs [f8 f9 ...]
-const { spawnSync } = require('node:child_process');
-const fs = require('node:fs'); const path = require('node:path');
+// Suíte e2e essencial (Chromium real), em paralelo: cada spec tem a própria cópia da extensão e o próprio perfil.
+// Uso: npm run build && NODE_PATH=$(npm root -g) node e2e/run-all.cjs [nome-parcial ...]   (ex.: popup thumbs)
+const { spawn } = require('node:child_process'); const fs = require('node:fs'); const path = require('node:path');
 const only = process.argv.slice(2);
-const files = fs.readdirSync(__dirname).filter((f) => /^f\d.*\.cjs$/.test(f)).filter((f) => !only.length || only.some((o) => f.startsWith(o + '.') || f === o + '.cjs')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-const results = [];
-for (const f of files) {
-  const t = Date.now();
-  const r = spawnSync('node', [path.join(__dirname, f)], { cwd: path.join(__dirname, '..'), encoding: 'utf8', timeout: 300_000, env: process.env });
-  const text = `${r.stdout}\n${r.stderr}`;
-  const problems = [];
-  if (r.status !== 0) problems.push(`saída ${r.status}${r.signal ? ' (' + r.signal + ')' : ''}`);
-  const m = text.match(/"errors": \[([^\]]*)\]/) || text.match(/pageerrors (\[.*\])/);
-  if (m && /\S/.test(m[1].replace(/^\[|\]$/g, ''))) problems.push('erros de página: ' + m[0].slice(0, 200));
-  results.push({ f, ok: problems.length === 0, ms: Date.now() - t, problems });
-  console.log(`${problems.length ? '✗' : '✓'} ${f} (${((Date.now() - t) / 1000).toFixed(0)} s)${problems.length ? ' — ' + problems.join('; ') : ''}`);
-  if (problems.length) console.log(text.split('\n').slice(-12).join('\n'));
-}
-const bad = results.filter((r) => !r.ok);
-console.log(`\n${results.length - bad.length}/${results.length} passaram`);
-process.exit(bad.length ? 1 : 0);
+const specs = fs.readdirSync(path.join(__dirname, 'specs')).filter((f) => f.endsWith('.cjs')).filter((f) => !only.length || only.some((o) => f.includes(o))).sort();
+const run = (f) => new Promise((resolve) => {
+  const t = Date.now(); let text = '';
+  const p = spawn('node', [path.join(__dirname, 'specs', f)], { cwd: path.join(__dirname, '..'), env: process.env });
+  const timer = setTimeout(() => p.kill('SIGKILL'), 240_000);
+  p.stdout.on('data', (d) => (text += d)); p.stderr.on('data', (d) => (text += d));
+  p.on('close', (code, sig) => { clearTimeout(timer); resolve({ f, ok: code === 0, ms: Date.now() - t, text, why: code === 0 ? '' : `saída ${code}${sig ? ' (' + sig + ')' : ''}` }); });
+});
+(async () => {
+  const t0 = Date.now(); const res = await Promise.all(specs.map(run));
+  for (const r of res) { console.log(`${r.ok ? '✓' : '✗'} ${r.f} (${(r.ms / 1000).toFixed(0)} s)${r.why ? ' — ' + r.why : ''}`); if (!r.ok) console.log(r.text.split('\n').slice(-10).join('\n')); }
+  const bad = res.filter((r) => !r.ok); console.log(`\n${res.length - bad.length}/${res.length} passaram em ${((Date.now() - t0) / 1000).toFixed(0)} s`); process.exit(bad.length ? 1 : 0);
+})();

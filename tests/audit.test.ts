@@ -13,7 +13,7 @@ describe('auditoria do código', () => {
       const t = readFileSync(f, 'utf8');
       if (f.endsWith(join('database', 'db.ts'))) continue;
       expect(/\bindexedDB\b/.test(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), f).toBe(false);
-      expect(/deleteDatabase\(/.test(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')) && !f.endsWith('runtime.ts'), f).toBe(false);
+      expect(/deleteDatabase\(/.test(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')) && !f.endsWith(join('background', 'api', 'data.ts')), f).toBe(false);
     }
   });
   it('sem innerHTML, dangerouslySetInnerHTML, eval ou new Function', () => {

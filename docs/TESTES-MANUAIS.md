@@ -230,3 +230,13 @@ Verificado em Chromium real (`e2e/f7.cjs`: servidor local com og:image, só íco
 - [ ] Barra lateral com árvore muito longa (centenas de pastas) e o menu de domínio com milhares de favoritos no mesmo domínio (mostra os 20 mais recentes).
 - [ ] Mensagem de persistência com a permissão de armazenamento ilimitado revogada (não é possível revogá-la numa extensão instalada).
 
+## 0.13.1 — Refatoração interna e suíte e2e enxuta
+
+Sem mudança visível. Faça só uma passada rápida de sanidade:
+
+- [ ] Abrir Homepage, Gerenciar (modo Miniaturas e Reorganizar), Grupos, Verificações e Configurações sem erros no console.
+- [ ] Gerenciar: selecionar com clique, Ctrl e Shift; clicar fora/em área vazia tira o foco.
+
+**NÃO verificado nesta versão:**
+
+- Os e2e antigos (f1–f12) foram removidos; o que NÃO está mais coberto por navegador real: busca/filtros na interface, carrosséis da Homepage, comparação de duplicados, status de links pela interface, classificador, permissões opcionais, opções de interface das Configurações, cópia com Ctrl+arrastar, colapso da árvore. A lógica por trás disso segue coberta pelos testes unitários (210); a interface em si, não.
