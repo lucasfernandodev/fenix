@@ -27,7 +27,7 @@ export function Duplicates() {
   const data = useAsync(() => api.checks.duplicates(criterion, sort, threshold), [criterion, sort, threshold, rev.bookmark, rev.folder]);
   const tree = useAsync(() => api.folders.tree(), [rev.folder]);
   const [sel, setSel] = useState<Set<string>>(new Set());
-  const [dlg, setDlg] = useState<{ t: 'one'; b: Bookmark } | { t: 'del' } | { t: 'move' } | { t: 'side'; items: Bookmark[] } | null>(null);
+  const [dlg, setDlg] = useState<{ t: 'del' } | { t: 'move' } | { t: 'side'; items: Bookmark[] } | null>(null);
   const groups = data.data?.groups ?? [];
   const paths = data.data?.paths ?? {};
   const byId = useMemo(() => new Map(groups.flatMap((g) => g.bookmarks).map((b) => [b.id, b])), [groups]);
@@ -35,8 +35,6 @@ export function Duplicates() {
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const selectAllButOldest = () => setSel(new Set(groups.flatMap((g) => [...g.bookmarks].sort((a, b) => a.createdAt - b.createdAt).slice(1).map((b) => b.id))));
   const trashOn = settings?.trash.enabled ?? true;
-
-  const deleteOne = async (bm: Bookmark) => { await ops.remove([{ kind: 'bookmark', id: bm.id }], trashOn); setSel((x) => { const n = new Set(x); n.delete(bm.id); return n; }); };
 
   return (
     <div className="stack">
@@ -71,25 +69,19 @@ export function Duplicates() {
                 <Button size="sm" variant="ghost" onClick={() => setDlg({ t: 'side', items: g.bookmarks })}>Comparar lado a lado</Button>
                 <Button size="sm" variant="ghost" onClick={() => setSel((s) => { const n = new Set(s); const all = g.bookmarks.every((b) => n.has(b.id)); g.bookmarks.forEach((b) => (all ? n.delete(b.id) : n.add(b.id))); return n; })}>Selecionar grupo</Button>
               </div>
-              {g.bookmarks.map((b, i) => (
-                <div key={b.id} className="list-row dup-copy">
+              {g.bookmarks.map((b) => (
+                <label key={b.id} className="list-row dup-copy" data-selected={sel.has(b.id) ? '' : undefined}>
                   <input type="checkbox" aria-label={`Selecionar ${b.title}`} checked={sel.has(b.id)} onChange={() => toggle(b.id)} />
                   <div className="grow" style={{ minWidth: 0 }}>
-                    <div className="dup-head"><span className="badge">Cópia {i + 1}</span><strong className="dup-title" title={b.title}>{b.title}</strong></div>
+                    <strong className="dup-title" title={b.title}>{b.title}</strong>
                     <div className="dup-meta muted small"><time dateTime={new Date(b.createdAt).toISOString()}>{fmtDate(b.createdAt)}</time><span aria-hidden="true">—</span><PathCrumbs path={paths[b.folderId]} /></div>
                   </div>
-                  <Button size="sm" variant="danger" icon="trash" aria-label={`Deletar favorito ${b.title}`} onClick={() => (trashOn ? void deleteOne(b) : setDlg({ t: 'one', b }))}>Deletar favorito</Button>
-                </div>
+                </label>
               ))}
             </div>
           ))}
       </div>
 
-      {dlg?.t === 'one' && (
-        <Modal title="Deletar favorito" onClose={() => setDlg(null)} footer={<><Button onClick={() => setDlg(null)}>Cancelar</Button><Button variant="danger" onClick={() => { const d = dlg; setDlg(null); void deleteOne(d.b); }}>Deletar favorito</Button></>}>
-          <p><strong title={dlg.b.title}>{clipText(dlg.b.title)}</strong> será excluído. A lixeira está desligada: a exclusão não terá volta.</p>
-        </Modal>
-      )}
       {dlg?.t === 'del' && (
         <Modal title="Excluir selecionados" onClose={() => setDlg(null)} footer={<><Button onClick={() => setDlg(null)}>Cancelar</Button><Button variant="danger" onClick={() => { setDlg(null); void ops.remove(picked.map((id) => ({ kind: 'bookmark' as const, id })), trashOn).then(() => setSel(new Set())); }}>Excluir {plural(picked.length, 'favorito', 'favoritos')}</Button></>}>
           <p>{plural(picked.length, 'favorito será excluído', 'favoritos serão excluídos')}. {trashOn ? 'Eles vão para a lixeira e dá para desfazer.' : 'A lixeira está desligada: não terá volta.'}</p>

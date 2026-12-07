@@ -575,4 +575,4 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 
 ## Decisões da 0.14.0
 - **Botão de processos** (`src/components/ProcessDock.tsx`, dentro do `ThumbsHost`): consulta `thumbs.jobStatus` e `checks.linkStatus` (1,5 s parado / 0,8 s ativo). Esconde miniaturas enquanto a janela está aberta (`useThumbsModalOpen`) e links enquanto a rota é `/checks/links…`. “Abrir janela” reabre com o último alvo iniciado (`lastThumbRun`); a janela já abre direto no progresso. Opção `ui.processDock` (padrão ligado).
-- **Duplicadas**: `PathCrumbs` (shared.tsx) quebra o caminho por “ / ”. “Manter este” (`checks.keepOne`) saiu da tela, mas continua na API e nos testes.
+- **Duplicadas**: `PathCrumbs` (shared.tsx) quebra o caminho por “ / ”. “Manter este” (`checks.keepOne`) saiu da tela, mas continua na API e nos testes. Na 0.14.1 o “Deletar favorito” por item também saiu: a linha é um `<label>` (clicável) e a exclusão é só pela barra; cópias ordenadas por `newestFirst` no serviço.

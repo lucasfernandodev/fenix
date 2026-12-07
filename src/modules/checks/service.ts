@@ -8,7 +8,7 @@ import type { Ctx } from '../shared-context';
 import { isExcluded } from '../automation/exclusion';
 import { isPrivateHost } from '@/core/utils/url';
 import { detectResource, isResourceKind, resourceKindByUrl, type ResourceHeaders, type ResourceHit, type ResourceKind, type ResourceSource } from './resources';
-import { compareSets, findDuplicates, mergeMetadata, sortGroups, type CompareMode, type Comparison, type Criterion, type DupGroup, type GroupSort } from './duplicates';
+import { compareSets, findDuplicates, mergeMetadata, newestFirst, sortGroups, type CompareMode, type Comparison, type Criterion, type DupGroup, type GroupSort } from './duplicates';
 import { linkStatusOf, runChecks, selectCheckable, type Fetcher, type LinkResult } from './links';
 
 export interface ChecksDeps { ctx: Ctx; ensureSystemTags: () => Promise<Tag[]>; hasHostAccess: () => Promise<boolean>; fetcher: Fetcher; removeBookmarks: (ids: string[]) => Promise<{ trashed: number; entryIds: string[] }>; updateBookmark: (id: string, patch: { url?: string; tags?: string[]; description?: string; notes?: string }) => Promise<Bookmark> }
@@ -43,7 +43,7 @@ export class ChecksService {
   // ───── Duplicatas ─────
   async duplicates(criterion: Criterion, sort: GroupSort = 'most', threshold = 80): Promise<{ groups: DupGroup[]; paths: Record<string, string> }> {
     if (!['identical', 'normalized', 'domain', 'similar'].includes(criterion)) throw new AppError('INVALID', 'Critério inválido.');
-    const groups = sortGroups(findDuplicates(await bookmarksRepo.all(), criterion, await this.norm(), threshold), sort);
+    const groups = sortGroups(findDuplicates(await bookmarksRepo.all(), criterion, await this.norm(), threshold), sort).map((g) => ({ ...g, bookmarks: newestFirst(g.bookmarks) }));
     return { groups, paths: await this.paths() };
   }
 

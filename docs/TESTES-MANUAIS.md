@@ -255,3 +255,13 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 - Tema claro (só o escuro foi visto em captura); janela muito estreita (< 400 px) com o painel de processos.
 - “Reverificar selecionados” e miniaturas disparadas por outros pontos (carrossel, detalhes) com o botão visível: o mecanismo é o mesmo, mas só testei miniaturas de pasta e “Verificar todos”.
 - O botão consulta o estado a cada 1,5 s (0,8 s com processo ativo): em bases enormes não medi o custo.
+
+## 0.14.1 — Ajustes em Encontrar duplicatas
+
+- [ ] Clicar em qualquer ponto da linha (título, data, caminho) marca/desmarca; o link/trilha não precisa de clique na caixa.
+- [ ] Selecionar um item: a barra azul e a última linha mantêm os cantos arredondados (também no tema claro).
+- [ ] Ordem das cópias: mais recente em cima, em grupos com datas diferentes.
+
+**NÃO verificado nesta versão:**
+
+- Tema claro; navegação por teclado (Tab/Espaço na linha); leitor de tela.

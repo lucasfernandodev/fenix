@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.14.1', date: '2026-12-07',
+    added: [],
+    improved: [
+      'Encontrar duplicatas: a linha inteira do favorito é clicável/selecionável (não só a caixa); sem o rótulo “Cópia N”; sem o botão “Deletar favorito” por item (use “Excluir selecionados” na barra); as cópias de cada grupo ficam do favorito mais recente para o mais antigo.',
+    ],
+    fixed: [
+      'Encontrar duplicatas: a barra azul de seleção não respeitava o arredondamento do cartão (cantos agora arredondados também na barra e na última linha).',
+    ],
+  },
+  {
     version: '0.14.0', date: '2026-12-07',
     added: [
       'Botão de processos em andamento (canto inferior direito): quando “Verificar links” ou “Baixar miniaturas” continuam rodando e você saiu da página/janela onde eles aparecem, um botão com o andamento abre um painel com a barra de progresso e “Abrir janela” (miniaturas) ou “Ir para a página” (links). Some sozinho ao terminar ou cancelar, e enquanto a própria janela/página do processo está na tela. Pode ser desligado em Configurações › Interface (“Botão de processos em andamento”, ligado por padrão).',

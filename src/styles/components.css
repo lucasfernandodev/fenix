@@ -395,3 +395,11 @@ code, kbd { font-family: var(--font-mono, monospace); font-size: .9em; backgroun
 .pdock-bar { height: 6px; border-radius: 999px; background: rgba(127,127,127,.25); overflow: hidden; }
 .pdock-bar > span { display: block; height: 100%; background: var(--accent, #4f8cff); transition: width .3s; }
 .pdock-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+
+/* Duplicadas: linha inteira clicável; cantos da barra/lista respeitam o raio do cartão */
+.dup-copy { cursor: pointer; }
+.dup-copy:hover { background: var(--hover); }
+.dup-copy[data-selected] { background: var(--accent-soft); }
+.dup-copy input[type=checkbox] { margin-top: 3px; flex: none; }
+.card > .toolbar:first-child { border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
+.card > .chk-group:last-child { overflow: hidden; border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px); }

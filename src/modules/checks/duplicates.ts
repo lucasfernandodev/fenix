@@ -81,3 +81,6 @@ export function mergeMetadata(keeper: Bookmark, others: readonly Bookmark[]): Pi
   description = description || undefined;
   return { tags, description, notes: merged ? merged.slice(0, 20000) : undefined, createdAt: Math.min(keeper.createdAt, ...others.map((o) => o.createdAt)), excluded: keeper.excluded || others.some((o) => o.excluded) || undefined };
 }
+
+/** Cópias de um grupo do favorito mais recente para o mais antigo (empate: id, para a ordem ser estável). */
+export const newestFirst = (bms: Bookmark[]): Bookmark[] => [...bms].sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));

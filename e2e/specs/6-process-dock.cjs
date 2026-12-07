@@ -12,12 +12,19 @@ run('dock', async (h) => {
   // duplicadas: sem URL repetida; botão "Deletar favorito"; data — caminho completo
   await page.goto(app + '#/checks/duplicates'); await wait(1500);
   const txt = await page.locator('.chk-group').first().innerText();
-  must(!txt.includes('Manter este'), 'sem "Manter este"'); must((txt.match(/Deletar favorito/g) || []).length === 3, '3 botões "Deletar favorito"'); must((txt.match(/Cópia \d/g) || []).length === 3, 'cópias numeradas');
-  must(!txt.includes('http://127.0.0.1') || txt.split('http://127.0.0.1').length <= 2, 'URL aparece só no cabeçalho do grupo');
-  const crumbs = await page.locator('.crumbs-path').first().innerText(); must(/Trabalho/.test(crumbs) || /Bookmarks|Other/.test(crumbs), 'caminho completo: ' + crumbs);
-  must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sem rolagem horizontal'); await h.shot(page, 'dup');
-  await page.getByRole('button', { name: /Deletar favorito Guia React \(cópia\)/ }).click(); await wait(1000);
-  must(!(await h.native()).some((s) => s.includes('Guia React (cópia)')), 'deletar remove só aquele favorito'); must((await h.native()).filter((s) => s.includes('/ok')).length === 2, 'as outras cópias ficam');
+  must(!/Cópia \d|Deletar favorito|Manter este/.test(txt), 'sem "Cópia N", "Deletar favorito" nem "Manter este"');
+  must(txt.split('http://127.0.0.1').length <= 2, 'URL aparece só no cabeçalho do grupo');
+  const titles = await page.locator('.dup-title').allInnerTexts(); must(titles.join('|') === 'Guia|Guia React (cópia)|Guia React', 'cópias do mais recente para o mais antigo: ' + titles);
+  const crumbs = await page.locator('.crumbs-path').last().innerText(); must(/Bookmarks|Other/.test(crumbs), 'caminho completo: ' + crumbs);
+  must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sem rolagem horizontal');
+  // linha inteira seleciona; barra azul respeita o raio do cartão
+  await page.locator('.dup-copy').nth(1).locator('.dup-meta').click(); await wait(200);
+  must(await page.locator('.dup-copy input:checked').count() === 1, 'clicar na linha (fora do input) seleciona');
+  const rad = await page.evaluate(() => { const t = document.querySelector('.card .toolbar--sel'); const c = getComputedStyle(t); return { bg: c.backgroundColor, tl: c.borderTopLeftRadius, tr: c.borderTopRightRadius, card: getComputedStyle(t.parentElement).borderTopLeftRadius }; });
+  must(parseFloat(rad.tl) >= parseFloat(rad.card) - 1.5 && parseFloat(rad.tr) >= parseFloat(rad.card) - 1.5 && parseFloat(rad.tl) > 0, 'toolbar selecionada com cantos arredondados: ' + JSON.stringify(rad)); await h.shot(page, 'dup');
+  await page.locator('.dup-copy').nth(1).locator('.dup-title').click(); must(await page.locator('.dup-copy input:checked').count() === 0, 'clicar de novo desmarca');
+  await page.locator('.dup-copy').nth(1).click(); await page.getByRole('button', { name: 'Excluir selecionados' }).click(); await page.locator('.modal').getByRole('button', { name: /Excluir/ }).last().click(); await wait(1000);
+  must(!(await h.native()).some((s) => s.includes('Guia React (cópia)')), 'excluir selecionados remove a escolhida'); must((await h.native()).filter((s) => s.includes('/ok')).length === 2, 'as outras cópias ficam');
   // miniaturas em andamento + janela fechada → botão aparece
   const S = await h.folderByName('Lentos');
   await h.rpc('thumbs.start', { folderId: S.id, mode: 'og', redo: 'missing' });
