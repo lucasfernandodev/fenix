@@ -1,19 +1,23 @@
 import { useThumbs } from '@/ui-core/thumbs';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { api } from '@/ui-core/client';
+import { useAsync } from '@/ui-core/hooks';
+import { FolderCollage, FolderThumb, type PreviewItem } from '@/components/ThumbBox';
 import { useApp } from '@/ui-core/context';
 import { Button, Icon, MenuButton, MenuPopup, type MenuGroup } from '@/components/ui';
 import { useOpenThumbs } from '@/components/ThumbsModal';
 import { dragging, endDrag, startDrag, useDragging, wantsCopy } from '@/ui-core/dnd';
 import { faviconUrl } from '@/ui-core/favicon';
-import { openUrl } from '@/ui-core/browser';
+import { openIncognito, openSame, openUrl } from '@/ui-core/browser';
 import { navigate } from '@/ui-core/router';
 import { plural } from '@/core/i18n';
-import type { Bookmark, Tag } from '@/core/types';
+import type { Bookmark, Folder, Tag } from '@/core/types';
 import type { CarouselView } from '@/modules/home/service';
 
 type Cfg = CarouselView['config'];
 export interface CardActions {
   select: (id: string, on: boolean) => void;
+  folderEdit: (f: Folder) => void; folderMove: (f: Folder) => void; folderRemove: (f: Folder) => void;
   edit: (b: Bookmark) => void; details: (b: Bookmark) => void; moveTo: (b: Bookmark) => void; remove: (b: Bookmark) => void;
   drop: (items: Array<{ kind: 'bookmark' | 'folder'; id: string }>, folderId: string, folderName: string, copy: boolean) => void;
 }
@@ -25,15 +29,16 @@ export type CardLayout = Cfg['layout'] | 'result';
 export function BookmarkCard({ thumb, b, layout, source, sourceFolderId, subtitle, tags, selected, anySelected, actions, openInBackground, domainRank }: {
   thumb?: string; b: Bookmark; layout: CardLayout; source: string; sourceFolderId: string; subtitle?: string; tags: Tag[]; selected: boolean; anySelected: boolean; actions: CardActions; openInBackground: boolean; domainRank?: 'high' | 'medium';
 }) {
-  const ui = useApp().settings?.ui;
+  const { settings: appSettings, toast } = useApp(); const ui = appSettings?.ui;
   const openThumbs = useOpenThumbs();
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
   const myTags = b.tags.map((id) => tags.find((t) => t.id === id)).filter((t): t is Tag => !!t);
   const groups: MenuGroup[] = [
     { items: [
-      { label: 'Abrir', onSelect: () => { window.location.assign(b.url); } },
       { label: 'Abrir em nova aba', onSelect: () => openUrl(b.url, openInBackground) },
       { label: 'Abrir em segundo plano', onSelect: () => openUrl(b.url, true) },
+      { label: 'Abrir nesta aba', onSelect: () => openSame(b.url) },
+      { label: 'Abrir em janela anônima', onSelect: () => { void openIncognito(b.url).catch((er: Error) => toast(er.message, 'error')); } },
       { label: 'Ver local do favorito', onSelect: () => navigate(`/manager?folder=${encodeURIComponent(b.folderId)}`) },
     ] },
     { items: [
@@ -43,7 +48,7 @@ export function BookmarkCard({ thumb, b, layout, source, sourceFolderId, subtitl
   ];
   const click = (e: React.MouseEvent) => {
     if (anySelected && !e.ctrlKey && !e.metaKey && !e.shiftKey) { actions.select(b.id, !selected); return; }
-    if (e.ctrlKey || e.metaKey) openUrl(b.url, openInBackground); else if (e.shiftKey) openUrl(b.url, true); else window.location.assign(b.url); // clique simples: na própria aba
+    if (e.ctrlKey || e.metaKey) openUrl(b.url, openInBackground); else if (e.shiftKey) openUrl(b.url, true); else openUrl(b.url, openInBackground); // clique simples: em nova aba
   };
   const fav = layout === 'tile' || layout === 'comfortable' ? 32 : 24;
   return (
@@ -67,6 +72,30 @@ export function BookmarkCard({ thumb, b, layout, source, sourceFolderId, subtitl
   );
 }
 
+/** Pasta dentro do carrossel: com “Miniaturas nos cartões” mostra a colagem dos favoritos (ou o espaço reservado) e tem o mesmo menu de contexto do Gerenciar. */
+function FolderCard({ folder, total, layout, thumbs, collage, actions }: { folder: Folder; total: number; layout: CardLayout; thumbs: boolean; collage?: PreviewItem[]; actions: CardActions }) {
+  const openThumbs = useOpenThumbs();
+  const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
+  const go = () => navigate(`/manager?folder=${encodeURIComponent(folder.id)}`);
+  const groups: MenuGroup[] = [
+    { items: [{ label: 'Abrir pasta', onSelect: go }] },
+    { items: [
+      { label: 'Editar', onSelect: () => actions.folderEdit(folder) }, { label: 'Mover para…', onSelect: () => actions.folderMove(folder) },
+      { label: 'Baixar miniaturas…', onSelect: () => openThumbs({ folderId: folder.id }) }, { label: 'Excluir', danger: true, onSelect: () => actions.folderRemove(folder) },
+    ] },
+  ];
+  return (
+    <div className="ccard ccard--folder" data-testid="car-folder" data-thumbs={thumbs || undefined} role="group" aria-label={folder.name} onContextMenu={(e) => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY }); }}>
+      <button type="button" className="ccard-main" onClick={go} title={`Abrir ${folder.name} no Gerenciar`}>
+        {thumbs && layout !== 'compact' && <div className="ccard-thumb ccard-thumb--folder">{collage?.length ? <FolderCollage items={collage} seed={folder.name} /> : <FolderThumb seed={folder.name} />}</div>}
+        <span className="ccard-line">{!(thumbs && layout !== 'compact') && <Icon name="folder" size={layout === 'tile' ? 32 : 24} />}<span className="ccard-text"><span className="ccard-title">{folder.name}</span><span className="ccard-domain">{plural(total, 'favorito', 'favoritos')}</span></span></span>
+      </button>
+      <div className="ccard-menu"><MenuButton label={`Ações da pasta ${folder.name}`} groups={groups} /></div>
+      {ctx && <MenuPopup label={`Ações da pasta ${folder.name}`} groups={groups} point={ctx} onClose={() => setCtx(null)} />}
+    </div>
+  );
+}
+
 export function Carousel({ view, tags, selected, actions, openInBackground, priorities, onConfig, onAdd, onChangeFolder, onRemove, reorder }: {
   view: CarouselView; tags: Tag[]; selected: Set<string>; actions: CardActions; openInBackground: boolean; priorities: Record<string, 'medium' | 'high'>;
   onConfig: (patch: Partial<Cfg>) => void; onAdd: () => void; onChangeFolder: () => void; onRemove: () => void;
@@ -77,6 +106,9 @@ export function Carousel({ view, tags, selected, actions, openInBackground, prio
   const [over, setOver] = useState(false);
   const { config: c, folder } = view;
   const thumbMap = useThumbs(view.items.flatMap((it) => (it.kind === 'bookmark' ? [it.bookmark.url] : [])), c.thumbs);
+  const folderIds = useMemo(() => view.items.flatMap((it) => (it.kind === 'folder' ? [it.folder.id] : [])), [view.items]);
+  const { rev } = useApp();
+  const previews = useAsync(() => (c.thumbs && folderIds.length ? api.thumbs.folderPreviews(folderIds) : Promise.resolve({} as Record<string, PreviewItem[]>)), [c.thumbs, folderIds.join(','), rev.thumb, rev.bookmark]);
   const title = folder?.name ?? c.folderPath;
   const scroll = (dir: 1 | -1) => track.current?.scrollBy({ left: dir * (track.current.clientWidth * 0.85), behavior: 'smooth' });
   const groups: MenuGroup[] = [
@@ -129,9 +161,7 @@ export function Carousel({ view, tags, selected, actions, openInBackground, prio
             <button type="button" className="car-arrow car-arrow--l" aria-label="Rolar para a esquerda" onClick={() => scroll(-1)}><Icon name="chevronRight" size={16} /></button>
             <div ref={track} className="car-track" style={style}>
               {view.items.map((it) => it.kind === 'folder'
-                ? <button key={it.folder.id} type="button" className="ccard ccard--folder" onClick={() => navigate(`/manager?folder=${encodeURIComponent(it.folder.id)}`)} title={`Abrir ${it.folder.name} no Gerenciar`}>
-                    <span className="ccard-main"><Icon name="folder" size={c.layout === 'tile' ? 32 : 24} /><span className="ccard-text"><span className="ccard-title">{it.folder.name}</span><span className="ccard-domain">{plural(it.total, 'favorito', 'favoritos')}</span></span></span>
-                  </button>
+                ? <FolderCard key={it.folder.id} folder={it.folder} total={it.total} layout={c.layout} thumbs={c.thumbs} collage={previews.data?.[it.folder.id]} actions={actions} />
                 : <BookmarkCard key={it.bookmark.id} thumb={c.thumbs ? thumbMap[it.bookmark.url] : undefined} b={it.bookmark} layout={c.layout} source={`carousel:${view.index}`} sourceFolderId={folder.id} tags={tags} selected={selected.has(it.bookmark.id)} anySelected={selected.size > 0} actions={actions} openInBackground={openInBackground} domainRank={priorities[it.bookmark.domain]} />)}
             </div>
             <button type="button" className="car-arrow car-arrow--r" aria-label="Rolar para a direita" onClick={() => scroll(1)}><Icon name="chevronRight" size={16} /></button>

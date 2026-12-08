@@ -9,6 +9,7 @@ import { SettingsService } from '@/modules/settings/service';
 import { ItemsService } from '@/modules/items/service';
 import { IoService } from '@/modules/io/service';
 import { HomeService } from '@/modules/home/service';
+import { ProcessService } from '@/modules/processes/service';
 import { ChromeTopSitesAdapter } from '@/integrations/chrome-topsites/adapter';
 import { SearchService } from '@/modules/search/service';
 import { ChromeHistoryAdapter, type HistoryApi } from '@/integrations/chrome-history/adapter';
@@ -75,6 +76,7 @@ export class Runtime implements ApiHost {
   readonly sessions: SessionService;
   readonly groupTabs: GroupTabs;
   readonly newTab: NewTabReuser;
+  readonly processes: ProcessService;
   readonly home = new HomeService(new ChromeTopSitesAdapter());
   readonly history: HistoryApi = new ChromeHistoryAdapter();
   private booting: Promise<void> | null = null;
@@ -98,6 +100,11 @@ export class Runtime implements ApiHost {
     this.trash = new TrashService(ctx);
     this.checks = new ChecksService({ ctx, ensureSystemTags: () => this.tags.ensureSystem(), hasHostAccess: deps.hasHostAccess ?? hasHostAccess, fetcher: deps.fetcher ?? browserFetcher, removeBookmarks: (ids) => this.bookmarks.delete(ids), updateBookmark: (id, p) => this.bookmarks.update(id, p) });
     this.thumbs = new ThumbService({ ctx, fetcher: deps.fetcher ?? browserFetcher, encoder: deps.encoder ?? browserEncoder, capturer: deps.capturer ?? browserCapturer, hasHostAccess: deps.hasHostAccess ?? hasHostAccess });
+    this.processes = new ProcessService({ settings: ctx.settings, now, kv: metaRepo, sources: {
+      thumbs: { status: () => this.thumbs.jobStatus(), cancel: () => this.thumbs.cancel() },
+      links: { status: () => this.checks.status(), cancel: () => this.checks.cancel() },
+      classifier: { status: () => this.checks.classifyStatus(), cancel: () => this.checks.classifyCancel() },
+    } });
     this.groups = new GroupService(ctx);
     const tabs = deps.tabs ?? chromeTabsPort; const mem = new Map<string, unknown>(); let flagged = false;
     this.popup = new PopupService(this.bookmarks);
@@ -124,6 +131,7 @@ export class Runtime implements ApiHost {
       }
       await this.safety.afterBoot();
       await this.migrate011();
+      await this.processes.sync().catch(() => undefined); // processos que o navegador matou no meio vão para o registro
       this.bus.emit('bookmark', 'folder');
     })().catch((e) => { this.booting = null; throw e; });
     return this.booting;

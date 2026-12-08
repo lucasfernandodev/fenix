@@ -8,7 +8,7 @@ import { faviconUrl } from '@/ui-core/favicon';
 import { InfoTip, Button, EmptyState, Icon, Input, MenuPopup, Spinner, type MenuGroup } from '@/components/ui';
 import { useOpenThumbs } from '@/components/ThumbsModal';
 import { navigate } from '@/ui-core/router';
-import { openUrl } from '@/ui-core/browser';
+import { openIncognito, openSame, openUrl } from '@/ui-core/browser';
 import { BatchTagsModal, BookmarkDialog, FolderDialog } from '@/components/dialogs/EditDialogs';
 import { DetailsModal } from '@/components/dialogs/DetailsModal';
 import { ConfirmModal } from '@/components/dialogs/ConfirmModal';
@@ -219,6 +219,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
     const head: MenuGroup['items'] = !one ? [] : one.kind === 'folder'
       ? [{ label: 'Abrir pasta', onSelect: () => openEntry(one) }]
       : [{ label: 'Abrir em nova aba', onSelect: () => openUrl(one.bm.url, !!settings?.general.openInBackground) }, { label: 'Abrir em segundo plano', onSelect: () => openUrl(one.bm.url, true) },
+         { label: 'Abrir nesta aba', onSelect: () => openSame(one.bm.url) }, { label: 'Abrir em janela anônima', onSelect: () => { void openIncognito(one.bm.url).catch((er: Error) => toast(er.message, 'error')); } },
          { label: 'Copiar endereço', onSelect: () => { void navigator.clipboard?.writeText(one.bm.url).then(() => toast('Endereço copiado.', 'success')).catch(() => toast('Não foi possível copiar.', 'error')); } }];
     const edit: MenuGroup['items'] = !one ? [] : [
       ...(one.kind === 'bookmark' && ui?.detailsPanel !== false ? [{ label: 'Detalhes e relacionados', onSelect: () => setDialog({ t: 'details', bm: one.bm }) }] : []),

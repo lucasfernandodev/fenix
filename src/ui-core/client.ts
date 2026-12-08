@@ -7,10 +7,16 @@ export class ApiError extends Error {
   constructor(public code: ErrorCode, message: string, public details?: unknown) { super(message); }
 }
 
+export const API_MISMATCH_EVENT = 'fenix:api-mismatch';
+
 async function call(method: string, args: unknown[]): Promise<unknown> {
   const res = (await chrome.runtime.sendMessage({ [MESSAGE_TAG]: 'call', method, args })) as RpcResult | undefined;
   if (!res) throw new ApiError('INTERNAL', 'A extensão não respondeu. Recarregue a página.');
-  if (!res.ok) throw new ApiError(res.error.code, res.error.message, res.error.details);
+  if (!res.ok) {
+    // o serviço em segundo plano não conhece o método: a página é mais nova que ele (extensão não recarregada)
+    if (res.error.code === 'UNKNOWN_METHOD') { try { window.dispatchEvent(new Event(API_MISMATCH_EVENT)); } catch { /* sem janela */ } }
+    throw new ApiError(res.error.code, res.error.message, res.error.details);
+  }
   return res.value;
 }
 

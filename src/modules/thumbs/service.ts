@@ -3,7 +3,7 @@ import type { Bookmark, ThumbBlob, ThumbRef, ThumbSource } from '@/core/types';
 import { DEFAULT_NORMALIZE, isPrivateHost, normalizeUrl } from '@/core/utils/url';
 import { withTx } from '@/database/db';
 import { bookmarksRepo, foldersRepo, tagsRepo, thumbBlobsRepo, thumbRefsRepo } from '@/database/repositories';
-import type { Capturer } from '@/integrations/image/capture';
+import type { Capturer, CaptureWait } from '@/integrations/image/capture';
 import type { Encoder } from '@/integrations/image/encode';
 import { isExcluded } from '@/modules/automation/exclusion';
 import { isBotChallenge, type Fetcher } from '@/modules/checks/links';
@@ -23,7 +23,7 @@ export interface ThumbJob {
   startedAt: number; finishedAt?: number; cancelled?: boolean; failures: ThumbFailure[];
 }
 export interface ThumbTarget { urls?: string[]; folderId?: string; subfolders?: boolean }
-export interface ThumbStartOptions extends ThumbTarget { mode: ThumbMode; redo: Redo; skipBrokenRedirect?: boolean; /** Padrão ligado: favoritos com o mesmo endereço (normalizado) são processados uma vez e compartilham a miniatura. */ skipDuplicates?: boolean }
+export interface ThumbStartOptions extends ThumbTarget { mode: ThumbMode; redo: Redo; /** Só na captura de tela; omitido = vale o das Configurações. */ captureWait?: CaptureWait; captureDelayMs?: number; skipBrokenRedirect?: boolean; /** Padrão ligado: favoritos com o mesmo endereço (normalizado) são processados uma vez e compartilham a miniatura. */ skipDuplicates?: boolean }
 export interface ThumbPlan {
   /** Endereços que entrariam na fila (sem contar o filtro de status). */
   total: number; withThumb: number;
@@ -33,6 +33,8 @@ export interface ThumbPlan {
   brokenOrRedirect: number;
   /** Favoritos repetidos (mesmo endereço normalizado): dividem uma miniatura só. */
   duplicates: number;
+  /** Ignorados por causa das Configurações › Miniaturas (rede local sem permissão, domínio na lista de exclusão). */
+  blocked: Array<{ url: string; title: string; reason: 'private' | 'domain' }>;
   /** A pasta escolhida tem subpastas (a opção “também em subpastas” só aparece nesse caso). */
   hasSubfolders: boolean; isFolder: boolean;
 }
@@ -46,6 +48,12 @@ const PROFILES: Array<{ name: string; headers?: Record<string, string> }> = [{ n
 const idle = (): ThumbJob => ({ running: false, total: 0, done: 0, ok: 0, fallback: 0, failed: 0, skipped: 0, preserved: 0, skippedStatus: 0, skippedExcluded: 0, skippedDuplicates: 0, startedAt: 0, failures: [] });
 export const thumbKey = (url: string): string => normalizeUrl(url, DEFAULT_NORMALIZE);
 const hostOfKey = (key: string): string => key.split(/[/?#]/)[0].replace(/:\d+$/, '').toLowerCase();
+/** Por que o endereço não entra no download, segundo as Configurações (a mesma regra vale na prévia e no download). */
+export function settingsBlock(url: string, t: { allowPrivateHosts: boolean; excludedDomains: string[] }): 'private' | 'domain' | null {
+  if (!t.allowPrivateHosts && isPrivateHost(url)) return 'private';
+  const host = hostOfKey(thumbKey(url));
+  return t.excludedDomains.some((d) => host === d || host.endsWith('.' + d)) ? 'domain' : null;
+}
 
 const b64 = (buf: ArrayBuffer): string => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = (s: string): Uint8Array => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
@@ -58,6 +66,7 @@ export class ThumbService {
   private ctl: AbortController | null = null;
   private last = new Map<string, LastResponse>();
   private capLock: Promise<unknown> = Promise.resolve();
+  private cap: { wait: CaptureWait; delayMs: number } | null = null;
   constructor(private d: ThumbsDeps) {}
   private get c(): Ctx { return this.d.ctx; }
 
@@ -207,8 +216,8 @@ export class ThumbService {
   }
   private viaCapture(url: string, attempts: string[]): Promise<{ ref: Omit<ThumbRef, 'key' | 'createdAt' | 'attempts'>; buf: ArrayBuffer; mime: string }> {
     const run = async () => {
-      const delay = (await this.c.settings()).thumbnails.captureDelayMs;
-      try { const out = await this.encode(await this.d.capturer(url, delay, this.ctl?.signal ?? new AbortController().signal)); attempts.push('captura → ok'); return { ref: { status: 'ok' as const, source: 'capture' as const, bytes: out.buf.byteLength, width: out.width, height: out.height }, buf: out.buf, mime: 'image/webp' }; }
+      const st = (await this.c.settings()).thumbnails; const cap = this.cap ?? { wait: st.captureWait, delayMs: st.captureDelayMs };
+      try { const out = await this.encode(await this.d.capturer(url, cap.delayMs, this.ctl?.signal ?? new AbortController().signal, cap.wait)); attempts.push('captura → ok'); return { ref: { status: 'ok' as const, source: 'capture' as const, bytes: out.buf.byteLength, width: out.width, height: out.height }, buf: out.buf, mime: 'image/webp' }; }
       catch (e) { attempts.push(`captura → ${errText(e)}`); throw new Fail(errText(e)); }
     };
     const p = this.capLock.then(run, run); this.capLock = p.catch(() => undefined); return p; // captura sempre 1 por vez
@@ -267,14 +276,16 @@ export class ThumbService {
     const st = await this.c.settings();
     const [r, folders, tags, refs] = await Promise.all([this.resolve(t), foldersRepo.all(), tagsRepo.all(), thumbRefsRepo.all()]);
     const fm = new Map(folders.map((f) => [f.id, f])), tm = new Map(tags.map((x) => [x.id, x])), have = new Set(refs.filter((x) => x.status === 'ok').map((x) => x.key));
-    const excluded: ThumbPlan['excluded'] = []; let total = 0, withThumb = 0, bad = 0, dups = 0; const seen = new Set<string>();
+    const excluded: ThumbPlan['excluded'] = []; const blocked: ThumbPlan['blocked'] = []; let total = 0, withThumb = 0, bad = 0, dups = 0; const seen = new Set<string>();
     for (const it of r.items) {
       if (it.bookmark && isExcluded(it.bookmark, fm, tm, st.automation.skipAssets)) { excluded.push({ id: it.bookmark.id, title: it.bookmark.title, url: it.bookmark.url }); continue; }
-      const k = thumbKey(it.url); if (!/^https?:/i.test(it.url)) continue; if (seen.has(k)) { dups++; continue; } seen.add(k); total++;
+      const k = thumbKey(it.url); if (!/^https?:/i.test(it.url)) continue;
+      const why = settingsBlock(it.url, st.thumbnails); if (why) { blocked.push({ url: it.url, title: it.bookmark?.title ?? '', reason: why }); continue; }
+      if (seen.has(k)) { dups++; continue; } seen.add(k); total++;
       if (have.has(k)) withThumb++;
       if (it.bookmark?.status === 'broken' || it.bookmark?.status === 'redirect') bad++;
     }
-    return { total, withThumb, excluded, brokenOrRedirect: bad, duplicates: dups, hasSubfolders: r.hasSubfolders, isFolder: r.isFolder };
+    return { total, withThumb, excluded, blocked, brokenOrRedirect: bad, duplicates: dups, hasSubfolders: r.hasSubfolders, isFolder: r.isFolder };
   }
 
   async start(o: ThumbStartOptions): Promise<ThumbJob> {
@@ -291,8 +302,7 @@ export class ThumbService {
       const u = it.url; const k = thumbKey(u); if (!/^https?:/i.test(u)) continue;
       if (seen.has(k)) { if (dedupe) { skipped++; skippedDuplicates++; continue; } } else seen.add(k);
       if (it.bookmark && isExcluded(it.bookmark, fm, tm, st.automation.skipAssets)) { skipped++; skippedExcluded++; continue; }
-      const host = hostOfKey(k);
-      if ((!t.allowPrivateHosts && isPrivateHost(u)) || t.excludedDomains.some((d) => host === d || host.endsWith('.' + d))) { skipped++; continue; }
+      if (settingsBlock(u, t)) { skipped++; continue; }
       if (skipStatus && (it.bookmark?.status === 'broken' || it.bookmark?.status === 'redirect')) { skipped++; skippedStatus++; continue; }
       const ref = refs.get(k);
       if (o.redo === 'missing' && ref) continue;
@@ -300,6 +310,8 @@ export class ThumbService {
       if (o.mode !== 'capture' && ref?.status === 'ok' && ref.source === 'capture') continue; // captura feita não é trocada por og
       list.push(u);
     }
+    const clampMs = (v: unknown, def: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(8000, Math.max(500, Math.round(v))) : def);
+    this.cap = { wait: o.captureWait === 'timeout' || o.captureWait === 'load' ? o.captureWait : t.captureWait, delayMs: clampMs(o.captureDelayMs, t.captureDelayMs) };
     this.ctl = new AbortController(); const signal = this.ctl.signal;
     this.job = { ...idle(), running: true, total: list.length, skipped, skippedStatus, skippedExcluded, skippedDuplicates, startedAt: this.c.now() };
     let i = 0; const conc = o.mode === 'capture' ? 1 : t.concurrency;

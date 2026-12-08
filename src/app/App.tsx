@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/ui-core/client';
 import { AppProvider, useApp } from '@/ui-core/context';
-import { ProcessDock } from '@/components/ProcessDock';
+import { FloatingDock } from '@/components/FloatingDock';
+import { ProcessesProvider } from '@/ui-core/processes';
 import { navigate, useRoute } from '@/ui-core/router';
 import { ensurePersistence } from '@/ui-core/persistence';
 import { Icon, Spinner, Toasts, type IconName } from '@/components/ui';
@@ -57,7 +58,7 @@ function Shell() {
     return () => chrome.runtime.onMessage.removeListener(on);
   }, [!settings]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <ThumbsHost>
+    <ProcessesProvider><ThumbsHost>
     <div className="app">
       <header className="topbar">
         <a className="brand" href="#/"><span className="brand-mark"><Icon name="bookmark" size={14} /></span>Fenix</a>
@@ -76,9 +77,9 @@ function Shell() {
           : <HomePage /> /* inclui o antigo /search */}
       </main>
       <Toasts />
-      <ProcessDock />
+      <FloatingDock />
     </div>
-    </ThumbsHost>
+    </ThumbsHost></ProcessesProvider>
   );
 }
 

@@ -2,6 +2,24 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.15.0', date: '2026-12-08',
+    added: [
+      'Recarregar extensão: quando a versão carregada difere da instalada, há atualização pendente ou o service worker não entende a API, aparece o botão “Recarregar” acima do cabeçalho do popup e um aviso flutuante (ícone de alerta) que abre um modal explicando o motivo, com o botão de recarregar. Depois de recarregar, a página do Fenix é reaberta.',
+      'Processos em segundo plano: cada processo declara se pode rodar em segundo plano (Baixar miniaturas e Verificar links sim; Classificar recursos só na própria tela). Nova seção em Configurações › Geral › Processos em segundo plano: liga/desliga, mostrar o botão de andamento, posição dos botões flutuantes (4 cantos; empilham com o aviso de recarregar), lista dos processos que suportam e registro das execuções encerradas de forma inesperada. Com a opção desligada, sair da página ou fechar a aba avisa que o processo será finalizado.',
+      'Botão de andamento: processos concluídos mostram 100% com “Remover” e “Conferir resultado” (leva à página do processo), ficam 1 minuto se não removidos; o botão só some quando não há nenhuma notificação.',
+      'Baixar miniatura: modo de captura com “Esperar o site carregar” ou “Tempo fixo (timeout)”; o modal avisa quando o único site será ignorado pelas configurações (e por quê).',
+      'Homepage: pastas no carrossel ganham miniatura (colagem) e menu de contexto como no Gerenciar (abrir, editar, mover, baixar miniaturas, excluir).',
+    ],
+    improved: [
+      'Abrir favoritos: em todas as telas, exceto o popup, o clique abre em nova aba; o menu tem “nesta aba” e “janela anônima”. No popup é o contrário: clique abre na aba atual; menu com “outra aba” e “janela anônima” (a janela anônima exige permitir a extensão no modo anônimo).',
+      'Popup: texto da navegação por pastas/favoritos um pouco maior que o ícone.',
+      'Gerenciar: a pasta “Barra de favoritos” abre expandida.',
+    ],
+    fixed: [
+      'Popup › Criar favorito: as subpastas do seletor de pasta apareciam fora de ordem, depois das pastas irmãs; agora ficam logo abaixo da pasta-mãe, com recuo.',
+    ],
+  },
+  {
     version: '0.14.1', date: '2026-12-07',
     added: [],
     improved: [

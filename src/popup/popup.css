@@ -32,3 +32,12 @@ html.popup-root, .popup-body { width: 380px; min-width: 380px; max-width: 380px;
 .pop-two .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pop-link { border: 0; background: transparent; color: var(--accent-text, var(--accent)); padding: 0; font-size: var(--fs-sm); text-align: left; text-decoration: underline; }
 .pop-alt { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+
+.pop-reload { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--warning, #d9a400); border-radius: var(--radius-md); background: var(--accent-soft); font-size: var(--fs-sm); }
+.pop-reload-text { display: flex; flex-direction: column; gap: 2px; }
+.pop-reload .btn { align-self: flex-start; }
+
+/* navegação: o ícone nunca é menor que o texto da linha (texto 14 px, ícones 18 px) */
+.pop-row span.t { font-size: 14px; }
+.pop-row > svg:first-child { width: 18px; height: 18px; flex: none; }
+.pop-row > svg:last-child:not(:first-child) { width: 16px; height: 16px; flex: none; }

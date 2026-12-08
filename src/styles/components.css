@@ -387,7 +387,17 @@ code, kbd { font-family: var(--font-mono, monospace); font-size: .9em; backgroun
 .crumbs-seg--last { color: var(--text, inherit); font-weight: 600; background: var(--accent-soft, rgba(127,127,127,.2)); }
 
 /* Botão de processos em andamento */
-.pdock { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.fdock { position: fixed; z-index: 40; display: flex; gap: 8px; pointer-events: none; max-width: calc(100vw - 32px); }
+.fdock > * { pointer-events: auto; }
+.fdock[data-pos^='bottom'] { bottom: 16px; flex-direction: column-reverse; }
+.fdock[data-pos^='top'] { top: 64px; flex-direction: column; }
+.fdock[data-pos$='right'] { right: 16px; align-items: flex-end; }
+.fdock[data-pos$='left'] { left: 16px; align-items: flex-start; }
+.fdock-item { display: flex; flex-direction: column-reverse; gap: 8px; align-items: inherit; }
+.fdock[data-pos$='right'] .fdock-item { align-items: flex-end; } .fdock[data-pos$='left'] .fdock-item { align-items: flex-start; }
+.fdock-item[data-top] { flex-direction: column; }
+.fdock[data-pos^='top'] .fdock-item { flex-direction: column; }
+.pdock-btn--alert { border-color: var(--warning, #d9a400); }
 .pdock-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border, rgba(127,127,127,.35)); background: var(--surface, #fff); color: var(--text, inherit); box-shadow: 0 4px 16px rgba(0,0,0,.25); cursor: pointer; font-weight: 600; }
 .pdock-pop { width: min(340px, calc(100vw - 32px)); padding: 12px; border-radius: 12px; border: 1px solid var(--border, rgba(127,127,127,.35)); background: var(--surface, #fff); box-shadow: 0 8px 28px rgba(0,0,0,.3); }
 .pdock-row + .pdock-row { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border, rgba(127,127,127,.25)); }
@@ -403,3 +413,10 @@ code, kbd { font-family: var(--font-mono, monospace); font-size: .9em; backgroun
 .dup-copy input[type=checkbox] { margin-top: 3px; flex: none; }
 .card > .toolbar:first-child { border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
 .card > .chk-group:last-child { overflow: hidden; border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px); }
+
+/* pastas do carrossel com miniatura: colagem em cima, ícone + nome embaixo */
+.ccard--folder .ccard-thumb--folder { width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--radius-sm); }
+.ccard--folder .ccard-line { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; width: 100%; }
+.car[data-layout] .ccard--folder[data-thumbs] .ccard-main { flex-direction: column; align-items: stretch; text-align: left; }
+.car[data-layout='tile'] .ccard--folder .ccard-line { flex-direction: column; text-align: center; }
+.ccard--folder > .ccard-menu { top: 4px; right: 4px; }

@@ -265,3 +265,27 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 **NÃO verificado nesta versão:**
 
 - Tema claro; navegação por teclado (Tab/Espaço na linha); leitor de tela.
+
+## 0.15.0 — Recarregar extensão, processos em segundo plano e ajustes
+
+- [ ] Recarregar extensão: com a extensão carregada de uma pasta, mude a versão no manifest e use “Recarregar” em chrome://extensions; abra uma página antiga do Fenix: aviso flutuante + banner no popup; clicar em “Recarregar extensão” reabre a página do Fenix.
+- [ ] Atualização pela Chrome Web Store (onUpdateAvailable): o aviso aparece como “atualização pendente”.
+- [ ] Janela anônima: ative “Permitir no modo anônimo”; “Abrir em janela anônima” (popup, Gerenciar, Homepage, Links) abre a janela. Sem a permissão, aparece a mensagem orientando a ativar.
+- [ ] Processos em segundo plano ligado: inicie “Baixar miniaturas”, feche a janela e navegue; o botão de andamento mostra o progresso; ao concluir fica 1 minuto (cronometre) e “Remover”/“Conferir resultado” funcionam; o botão some ao zerar.
+- [ ] Desligado: sair da página/fechar a aba mostra o aviso; confirmar encerra o processo e anota no registro.
+- [ ] Matar o service worker (chrome://serviceworker-internals) com um processo rodando: o registro anota a execução como inesperada ao reabrir.
+- [ ] Posição dos botões: 4 cantos, com o aviso de recarregar e o botão de processos juntos, sem se cobrirem.
+- [ ] Capturar tela: “Esperar o site carregar” em site lento vs. “Tempo fixo” com 1 s e 8 s.
+- [ ] Homepage: pasta no carrossel com miniatura; menu (editar, mover, baixar miniaturas, excluir).
+- [ ] Popup: clique abre na aba atual; botão direito abre menu; seletor de pasta em Criar favorito com subpastas abaixo da mãe.
+- [ ] Gerenciar: “Barra de favoritos” abre expandida.
+
+**NÃO verificado nesta versão:**
+
+- Janela anônima real e a permissão “Permitir no modo anônimo”.
+- Recarga real da extensão e a reabertura da página do Fenix depois dela (o Chromium headless bloqueia a extensão após `chrome.runtime.reload()`).
+- Caminho `onUpdateAvailable` da Web Store.
+- Tempo de 1 minuto dos concluídos no navegador (só em teste unitário) e a morte real do service worker (registro de interrompidos só em teste unitário).
+- Texto do aviso nativo do `beforeunload`.
+- Tema claro; teclado e leitor de tela.
+- Cartão de pasta do carrossel depois do ajuste do ícone duplicado (não refeita a captura de tela).

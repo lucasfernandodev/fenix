@@ -15,6 +15,8 @@ exports.startFixtures = async () => {
     const p = u.match(/^\/(wide|tall|sq)\.png$/); if (p) { res.writeHead(200, { 'content-type': 'image/png' }); return res.end(IMAGES[p[1]]); }
     if (u === '/ok' || u === '/noog') return page('<html><head><title>OK</title></head><body>ok</body></html>');
     if (u === '/slow') return void setTimeout(() => page('<html><head><title>Lento</title></head><body>lento</body></html>'), 4000);
+    if (u === '/slowload') return page('<html><head><title>Carrega devagar</title></head><body style="background:#fc6">corpo na hora<img src="/slowimg" width="10" height="10"></body></html>'); // abre já; o evento load só vem com a imagem (4 s)
+    if (u === '/slowimg') return void setTimeout(() => { res.writeHead(200, { 'content-type': 'image/png' }); res.end(IMAGES.sq); }, 4000);
     if (u === '/gone') return page('<html><body>sumiu</body></html>', 404);
     if (u === '/redir') { res.writeHead(302, { location: '/ok' }); return res.end(); }
     res.writeHead(404); res.end('no');

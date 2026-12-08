@@ -51,6 +51,14 @@ export function ManagerPage() {
   const left = useRef<PaneHandle>(null), right = useRef<PaneHandle>(null);
   const saved = useRef<string>('');
   const [open, setOpen] = useState<Set<string>>(new Set()); // árvore começa recolhida
+  /** A “Barra de favoritos” do navegador já abre expandida na primeira carga (uma vez; depois vale o que o usuário fizer). */
+  const barOpened = useRef(false);
+  useEffect(() => {
+    if (barOpened.current || !tree.data?.length) return;
+    barOpened.current = true;
+    const bar = tree.data.find((n) => n.chromeFolderId === '1') ?? tree.data[0];
+    if (bar.children.length) setOpen((o) => (o.has(bar.id) ? o : new Set([...o, bar.id])));
+  }, [tree.data]);
   const toggle = useCallback((id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; }), []);
 
   // O estado do Reorganizar vem das configurações uma vez e é gravado (com atraso) a cada mudança.

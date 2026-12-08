@@ -36,6 +36,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true;
 });
 
+// Quem fecha ou recarrega a aba do app derruba a porta; sem nenhuma tela aberta, o worker encerra o que não pode seguir sozinho (processos que não rodam em 2º plano / opção desligada).
+const guards = new Set<chrome.runtime.Port>();
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'fenix-leave-guard' || port.sender?.id !== chrome.runtime.id) return;
+  guards.add(port);
+  port.onDisconnect.addListener(() => { guards.delete(port); if (!guards.size) void runtime.processes.onLeft().catch(() => undefined); });
+});
+
 // Muda algo? A interface é avisada e refaz só as consultas das entidades afetadas.
 runtime.bus.subscribe((entities) => { void chrome.runtime.sendMessage({ [MESSAGE_TAG]: 'event', entities }).catch(() => {}); });
 
@@ -61,7 +69,14 @@ const rebuildMenus = () => {
     await runtime.groupTabs.refresh(tab?.id);
   })().catch(quiet); }, 250);
 };
-chrome.runtime.onInstalled.addListener((d) => { void runtime.boot().then(() => (d.reason === 'install' ? runtime.applyFirstInstallDefaults() : undefined)).then(rebuildMenus).catch(quiet); });
+/** Depois de “Recarregar extensão” a página do app (que o navegador fecha) é reaberta no mesmo lugar. */
+const REOPEN_KEY = 'fenix:reopen';
+const reopen = async (): Promise<void> => {
+  const r = await chrome.storage.local.get(REOPEN_KEY); const url = r[REOPEN_KEY];
+  if (typeof url !== 'string' || !url.startsWith(chrome.runtime.getURL(''))) return;
+  await chrome.storage.local.remove(REOPEN_KEY); await chrome.tabs.create({ url });
+};
+chrome.runtime.onInstalled.addListener((d) => { void reopen().catch(quiet); void runtime.boot().then(() => (d.reason === 'install' ? runtime.applyFirstInstallDefaults() : undefined)).then(rebuildMenus).catch(quiet); });
 chrome.runtime.onStartup.addListener(() => { void runtime.boot().then(rebuildMenus).catch(quiet); });
 runtime.bus.subscribe((entities) => { if (entities.includes('group') || entities.includes('bookmark')) rebuildMenus(); });
 chrome.tabs.onActivated.addListener(() => rebuildMenus());

@@ -16,6 +16,7 @@ import type { GroupService } from '@/modules/groups/service';
 import type { PopupService } from '@/modules/popup/service';
 import type { SessionService } from '@/modules/sessions/service';
 import type { HomeService } from '@/modules/home/service';
+import type { ProcessService } from '@/modules/processes/service';
 import type { GroupTabs } from '../group-tabs';
 
 /**
@@ -41,6 +42,7 @@ export interface ApiHost {
   readonly sessions: SessionService;
   readonly groupTabs: GroupTabs;
   readonly home: HomeService;
+  readonly processes: ProcessService;
   readonly history: HistoryApi;
   /** Espera a inicialização e recusa se a guarda de dados estiver bloqueando. */
   ready(): Promise<void>;

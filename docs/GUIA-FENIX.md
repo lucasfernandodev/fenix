@@ -576,3 +576,10 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 ## Decisões da 0.14.0
 - **Botão de processos** (`src/components/ProcessDock.tsx`, dentro do `ThumbsHost`): consulta `thumbs.jobStatus` e `checks.linkStatus` (1,5 s parado / 0,8 s ativo). Esconde miniaturas enquanto a janela está aberta (`useThumbsModalOpen`) e links enquanto a rota é `/checks/links…`. “Abrir janela” reabre com o último alvo iniciado (`lastThumbRun`); a janela já abre direto no progresso. Opção `ui.processDock` (padrão ligado).
 - **Duplicadas**: `PathCrumbs` (shared.tsx) quebra o caminho por “ / ”. “Manter este” (`checks.keepOne`) saiu da tela, mas continua na API e nos testes. Na 0.14.1 o “Deletar favorito” por item também saiu: a linha é um `<label>` (clicável) e a exclusão é só pela barra; cópias ordenadas por `newestFirst` no serviço.
+
+## Decisões da 0.15.0
+
+- **Recarregar**: `core/extension-state.ts` (`reloadState`) compara versão do bundle, do manifest carregado e do service worker; também usa `onUpdateAvailable` e o evento de `UNKNOWN_METHOD`. Após `chrome.runtime.reload()` a página do app é reaberta (`fenix:reopen`).
+- **Processos**: `modules/processes/registry.ts` declara `background` por processo (miniaturas e links sim; classificador não). `processes.background` (liga/desliga), `processes.log`, `processes.dockPosition` (vale para o botão de processos e o aviso de recarregar); `ui.processDock` continua como “mostrar o botão”. Sem segundo plano, a página mantém a porta `fenix-leave-guard`; ao cair a última porta o service worker encerra o processo e registra (`processLog`, máx. 50).
+- **Abrir favoritos**: fora do popup, clique = nova aba; no popup, clique = aba atual. Janela anônima depende de a extensão estar permitida no modo anônimo.
+- **Capturas**: `thumbnails.captureWait` (`load`|`timeout`); o aviso “site ignorado” usa `settingsBlock`, o mesmo do plano e do início.

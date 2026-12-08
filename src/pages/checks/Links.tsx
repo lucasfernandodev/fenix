@@ -3,7 +3,7 @@ import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
 import { navigate } from '@/ui-core/router';
-import { hasHostAccess, openUrl, requestHostAccess } from '@/ui-core/browser';
+import { hasHostAccess, openIncognito, openSame, openUrl, requestHostAccess } from '@/ui-core/browser';
 import { useItemOps } from '@/ui-core/manager-ops';
 import { Button, EmptyState, Input, MenuPopup, Modal, Spinner, SwitchRow } from '@/components/ui';
 import { FolderPickerModal } from '@/components/dialogs/FolderPicker';
@@ -119,6 +119,8 @@ export function Links() {
       {menu && <MenuPopup label="Ações do link" point={{ x: menu.x, y: menu.y }} onClose={() => setMenu(null)} groups={[{ items: [
         { label: 'Detalhes', onSelect: () => setDlg({ t: 'details', row: menu.row }) },
         { label: 'Abrir em nova aba', onSelect: () => openUrl(menu.row.bookmark.url, true) },
+        { label: 'Abrir nesta aba', onSelect: () => openSame(menu.row.bookmark.url) },
+        { label: 'Abrir em janela anônima', onSelect: () => { void openIncognito(menu.row.bookmark.url).catch((er: Error) => toast(er.message, 'error')); } },
         { label: 'Editar…', onSelect: () => setDlg({ t: 'edit', row: menu.row }) },
         { label: 'Mover para…', onSelect: () => setDlg({ t: 'move', row: menu.row }) },
         { label: 'Copiar URL', onSelect: () => { void copyText(menu.row.bookmark.url).then((ok) => toast(ok ? 'URL copiada.' : 'Não foi possível copiar.', ok ? 'success' : 'error')); } },

@@ -3,6 +3,16 @@ export function openUrl(url: string, background = false): void {
   if (background) { try { void chrome.tabs.create({ url, active: false }); return; } catch { /* cai para window.open */ } }
   window.open(url, '_blank', 'noopener');
 }
+/** Abre na aba atual (navega a página que chamou). */
+export function openSame(url: string): void { window.location.assign(url); }
+/** Abre numa janela anônima. Falha com mensagem útil se o navegador não permitir (extensão sem acesso ao modo anônimo). */
+export async function openIncognito(url: string): Promise<void> {
+  try { await chrome.windows.create({ url, incognito: true }); }
+  catch (e) {
+    let allowed: boolean | null = null; try { allowed = await chrome.extension.isAllowedIncognitoAccess(); } catch { /* sem a API */ }
+    throw new Error(allowed === false ? 'Para abrir em janela anônima, ative “Permitir no modo anônimo” nos detalhes da extensão (chrome://extensions).' : `Não foi possível abrir a janela anônima${e instanceof Error && e.message ? `: ${e.message}` : '.'}`);
+  }
+}
 /** Precisa ser chamada DIRETO de um clique (gesto do usuário), antes de qualquer await. */
 export function requestPermission(permission: 'history' | 'tabs' | 'topSites'): Promise<boolean> {
   try { return chrome.permissions.request({ permissions: [permission] }); } catch { return Promise.resolve(false); }

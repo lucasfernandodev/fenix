@@ -18,6 +18,7 @@ import { sessionsApi } from './sessions';
 import { groupsApi } from './groups';
 import { checksApi } from './checks';
 import { dataApi } from './data';
+import { processesApi } from './processes';
 
 /** Fachada `api.<namespace>.<método>`: um arquivo por namespace em `src/background/api/`. Para um namespace novo, crie o arquivo e liste aqui. */
 export const buildApi = (h: ApiHost) => ({
@@ -40,4 +41,5 @@ export const buildApi = (h: ApiHost) => ({
   groups: groupsApi(h),
   checks: checksApi(h),
   data: dataApi(h),
+  processes: processesApi(h),
 });

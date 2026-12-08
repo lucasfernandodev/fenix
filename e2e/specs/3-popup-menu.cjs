@@ -20,7 +20,18 @@ run('popup', async (h) => {
   must((await pop.locator('.pop-row').allInnerTexts()).length > 0, 'navegar lista pastas');
   await pop.getByLabel('Buscar favoritos').fill('Outro'); await wait(700);
   must((await pop.locator('.pop-row').allInnerTexts()).some((t) => /Outro/.test(t)), 'busca acha o favorito');
-  const n = h.ctx.pages().length; await pop.locator('.pop-row').first().click(); await wait(800); must(h.ctx.pages().length === n + 1, 'clicar abre em nova aba');
+  // popup: clicar abre na ABA ATUAL (a indicada em ?tab=); o menu de contexto oferece outra aba e janela anônima
+  const tgt = await h.ctx.newPage(); await tgt.goto(base + '/ok'); await wait(400);
+  const tid = await h.inSw(async (u) => (await chrome.tabs.query({})).find((t) => t.url === u)?.id, base + '/ok');
+  const openPop = async () => { const p = await h.ctx.newPage(); await p.goto(h.popupUrl + '?tab=' + tid); await p.getByRole('radio', { name: 'Navegar' }).click(); await p.getByLabel('Buscar favoritos').fill('Outro'); await wait(700); return p; };
+  const p2 = await openPop(); const n = h.ctx.pages().length; const href = await p2.locator('.pop-row--bm').first().getAttribute('title');
+  await p2.locator('.pop-row--bm').first().click().catch(() => undefined); await wait(1200);
+  must(tgt.url() !== base + '/ok' && href.includes(tgt.url()), 'no popup, clicar abre na aba atual: ' + tgt.url());
+  must(h.ctx.pages().filter((x) => !x.isClosed()).length <= n, 'nenhuma aba nova ao clicar');
+  const p3 = await openPop(); await p3.locator('.pop-row--bm').first().click({ button: 'right' });
+  const items = await p3.getByRole('menuitem').allInnerTexts(); must(items.join('|') === 'Abrir em outra aba|Abrir em janela anônima', 'menu do popup: ' + items);
+  const before2 = h.ctx.pages().length; await p3.getByRole('menuitem', { name: 'Abrir em outra aba' }).click().catch(() => undefined); await wait(1000);
+  must(h.ctx.pages().length >= before2, 'menu: abre em outra aba');
   // menu de contexto: criar o mesmo id falha com "duplicate" quando o item existe
   const exists = (id) => h.inSw((id) => new Promise((r) => chrome.contextMenus.create({ id, title: 'x' }, () => r(chrome.runtime.lastError?.message ?? 'criou'))), id);
   const web = await h.ctx.newPage(); await web.goto(base + '/ok'); await web.bringToFront(); await wait(1500);

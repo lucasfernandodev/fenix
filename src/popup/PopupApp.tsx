@@ -3,19 +3,29 @@ import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
 import { faviconUrl } from '@/ui-core/favicon';
-import { Button, Field, Icon, Input, Segmented } from '@/components/ui';
+import { Button, Field, Icon, Input, MenuPopup, Segmented } from '@/components/ui';
+import { openIncognito } from '@/ui-core/browser';
+import { reloadExtension, useReloadState } from '@/ui-core/extension';
 import type { Bookmark, FolderNode, Tag } from '@/core/types';
 
 interface PageData { url: string; title: string; description: string; selection: string; tabId?: number; windowId?: number }
 type ThumbChoice = 'auto' | 'capture' | 'link' | 'none';
 
 const flat = (nodes: FolderNode[], depth = 0): Array<{ id: string; label: string }> =>
-  nodes.flatMap((n) => [{ id: n.id, label: `${'  '.repeat(depth)}${n.name}` }, ...flat(n.children, depth + 1)]);
+  // espaços comuns são colapsados pelo <option>; sem NBSP a hierarquia some e as subpastas parecem soltas
+  nodes.flatMap((n) => [{ id: n.id, label: `${depth ? '\u00A0\u00A0'.repeat(depth) + '└ ' : ''}${n.name}` }, ...flat(n.children, depth + 1)]);
 const findNode = (nodes: FolderNode[], id: string | null): FolderNode | null => { for (const n of nodes) { if (n.id === id) return n; const f = findNode(n.children, id); if (f) return f; } return null; };
 const pathTo = (nodes: FolderNode[], id: string | null): FolderNode[] => { const out: FolderNode[] = []; for (let n = findNode(nodes, id), i = 0; n && i < 40; n = n.parentId ? findNode(nodes, n.parentId) : null, i++) out.unshift(n); return out; };
 const hostOf = (u: string): string => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 
 /** A aba atual (ou a indicada em `?tab=` quando o popup abre numa janelinha, pelo menu do botão direito). Em testes, `chrome.storage.session['fenix:test-tab']` simula a aba. */
+/** Aba onde o favorito abre ao clicar: a indicada em `?tab=` ou a ativa da janela atual. */
+async function targetTabId(): Promise<number | undefined> {
+  const wanted = Number(new URLSearchParams(location.search).get('tab'));
+  if (Number.isFinite(wanted) && wanted > 0) return wanted;
+  try { return (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id; } catch { return undefined; }
+}
+
 async function currentPage(): Promise<PageData | null> {
   try {
     const t = (await chrome.storage.session.get('fenix:test-tab'))['fenix:test-tab'] as Partial<PageData> | undefined;
@@ -173,16 +183,28 @@ function Browse() {
   const cur = curId ? findNode(root, curId) : null;
   const subs = cur ? cur.children : root;
   const trail = pathTo(root, curId);
-  const open = (url: string) => { void chrome.tabs.create({ url, active: true }); };
+  const [menu, setMenu] = useState<{ x: number; y: number; b: Bookmark } | null>(null);
+  const [err, setErr] = useState('');
+  /** No popup, clicar abre na aba atual (o contrário do resto do Fenix); o menu oferece outra aba e janela anônima. */
+  const open = (url: string) => { void (async () => {
+    const id = await targetTabId();
+    try { if (id !== undefined) await chrome.tabs.update(id, { url, active: true }); else await chrome.tabs.create({ url, active: true }); } catch { await chrome.tabs.create({ url, active: true }); }
+    window.close();
+  })(); };
   const up = () => setFolder(cur?.parentId && findNode(root, cur.parentId) ? cur.parentId : null);
   const row = (b: Bookmark) => (
-    <button key={b.id} type="button" className="pop-row pop-row--bm" title={`${b.title}\n${b.url}`} onClick={() => open(b.url)}>
+    <button key={b.id} type="button" className="pop-row pop-row--bm" title={`${b.title}\n${b.url}`} onClick={() => open(b.url)} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, b }); }}>
       <img src={faviconUrl(b.url, 32)} alt="" className="pop-fav" />
       <span className="pop-two"><span className="t">{b.title}</span><span className="pop-msg">{hostOf(b.url)}</span></span>
     </button>
   );
   return (
     <div className="stack" style={{ gap: 8 }}>
+      {menu && <MenuPopup label="Abrir favorito" point={{ x: menu.x, y: menu.y }} onClose={() => setMenu(null)} groups={[{ items: [
+        { label: 'Abrir em outra aba', onSelect: () => { void chrome.tabs.create({ url: menu.b.url, active: true }); window.close(); } },
+        { label: 'Abrir em janela anônima', onSelect: () => { void openIncognito(menu.b.url).then(() => window.close()).catch((e: Error) => setErr(e.message)); } },
+      ] }]} />}
+      {err && <p className="pop-msg" role="alert">{err}</p>}
       <Input autoFocus aria-label="Buscar favoritos" className="pop-search" placeholder="Buscar favoritos…" value={q} onChange={(e) => setQ(e.target.value)} />
       {found.data ? (
         <div className="pop-list">{found.data.length ? found.data.map(row) : <p className="pop-msg">Nada encontrado.</p>}</div>
@@ -207,8 +229,15 @@ export function PopupApp() {
   const [view, setView] = useState<'browse' | 'add'>('add');
   useEffect(() => { document.documentElement.classList.add('popup-root'); void currentPage().then((p) => { setPage(p); if (!p) setView('browse'); }); }, []);
   const manage = () => { void chrome.tabs.create({ url: chrome.runtime.getURL('app.html#/manager') }); window.close(); };
+  const reload = useReloadState();
   return (
     <div className="pop">
+      {reload.needed && (
+        <div className="pop-reload" role="alert" data-testid="popup-reload" data-reason={reload.reason}>
+          <div className="pop-reload-text"><strong>{reload.title}</strong><span>{reload.text}</span></div>
+          <Button size="sm" variant="primary" icon="alert" data-testid="popup-reload-btn" onClick={reloadExtension}>Recarregar extensão</Button>
+        </div>
+      )}
       <div className="pop-head">
         <Segmented label="Modo" value={view} onChange={setView} options={[{ value: 'browse', label: 'Navegar' }, { value: 'add', label: 'Adicionar' }]} />
         <Button size="sm" onClick={manage}>Gerenciar <Icon name="external" size={14} /></Button>
