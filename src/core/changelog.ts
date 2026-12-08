@@ -2,6 +2,14 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.15.1', date: '2026-12-08',
+    added: [],
+    improved: [
+      'Novo logo (fênix) como ícone da extensão (barra do Chrome, página de extensões, aba do Fenix) e na barra superior do app.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.15.0', date: '2026-12-08',
     added: [
       'Recarregar extensão: quando a versão carregada difere da instalada, há atualização pendente ou o service worker não entende a API, aparece o botão “Recarregar” acima do cabeçalho do popup e um aviso flutuante (ícone de alerta) que abre um modal explicando o motivo, com o botão de recarregar. Depois de recarregar, a página do Fenix é reaberta.',

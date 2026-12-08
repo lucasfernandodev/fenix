@@ -61,7 +61,7 @@ function Shell() {
     <ProcessesProvider><ThumbsHost>
     <div className="app">
       <header className="topbar">
-        <a className="brand" href="#/"><span className="brand-mark"><Icon name="bookmark" size={14} /></span>Fenix</a>
+        <a className="brand" href="#/"><img className="brand-mark" src="./icons/icon-48.png" alt="" width={24} height={24} />Fenix</a>
         <nav className="nav" aria-label="Navegação principal">
           {NAV.map((n) => <button key={n.to} type="button" className="nav-btn" aria-current={top === n.to ? 'page' : undefined} onClick={() => navigate(n.to)}><Icon name={n.icon} size={16} />{t(n.key)}{n.to === '/trash' && (trash.data ?? 0) > 0 && <span className="nav-count" data-testid="trash-count" aria-label={`${trash.data} ${trash.data === 1 ? 'item' : 'itens'} na lixeira`}>{trash.data}</span>}</button>)}
         </nav>

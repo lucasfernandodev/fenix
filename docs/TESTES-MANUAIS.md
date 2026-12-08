@@ -289,3 +289,11 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 - Texto do aviso nativo do `beforeunload`.
 - Tema claro; teclado e leitor de tela.
 - Cartão de pasta do carrossel depois do ajuste do ícone duplicado (não refeita a captura de tela).
+
+## 0.15.1 — Logo da extensão
+
+- [ ] Ícone da fênix na barra do Chrome (16/32 px, tema claro e escuro), em chrome://extensions e na aba do Fenix.
+
+**NÃO verificado nesta versão:**
+
+- Aparência do ícone de 16 px em telas de alta densidade e na barra do Chrome em tema claro (só a captura da barra superior do app foi conferida).
