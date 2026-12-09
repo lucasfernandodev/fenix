@@ -17,7 +17,7 @@ run('reload', async (h) => {
   await notice.click(); await wait(300); const modal = page.getByTestId('reload-modal');
   must(await modal.getAttribute('data-reason') === 'new-version' && /0\.0\.1/.test(await modal.innerText()), 'modal explica a nova versão: ' + await modal.innerText()); await h.shot(page, 'reload-modal');
   await page.getByRole('button', { name: 'Agora não' }).click();
-  const pop = await h.ctx.newPage(); await pop.setViewportSize({ width: 380, height: 560 }); await h.setTab({ url: base + '/ok', title: 'ok' }); await pop.goto(h.popupUrl); await wait(1000);
+  const pop = await h.ctx.newPage(); await pop.setViewportSize({ width: 396, height: 560 }); await h.setTab({ url: base + '/ok', title: 'ok' }); await pop.goto(h.popupUrl); await wait(1000);
   const banner = await pop.getByTestId('popup-reload').boundingBox(); const head = await pop.locator('.pop-head').boundingBox();
   must(!!banner && banner.y + banner.height <= head.y + 1, 'no popup o aviso fica ACIMA do cabeçalho'); await h.shot(pop, 'popup-reload'); await pop.close();
 

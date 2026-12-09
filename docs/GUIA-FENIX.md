@@ -597,3 +597,9 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 ## Decisões da 0.16.3
 
 - `FolderPicker`: classificação de intenção do clique (`onRowClick`): pasta sem subpastas ou `detail===0` (teclado) marca na hora; com subpastas, `detail===1` agenda a marcação em `CLICK_INTENT_MS` (300 ms) e `detail>=2` cancela o agendamento e abre. Nada vem marcado ao abrir. Sem a heurística de “marcação anterior” da 0.16.2.
+
+## Decisões da 0.17.0
+
+- Popup: `Float` envolve o campo e mostra o botão “Atualizar campo” só quando a página tem valor diferente do campo (apenas favorito salvo). `url` é estado próprio e validado (`http(s)`); `bookmarks.update` aceita `url`.
+- `FolderPicker`: `openPanel()` define o nível inicial e zera a marcação na mesma renderização que abre; fechar por `pointerdown` fora, `blur` com `relatedTarget` fora e Esc.
+- Miniatura do popup: `auto | link | none`; `auto` usa o modo `auto` do módulo (og → captura).

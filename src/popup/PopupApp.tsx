@@ -12,7 +12,7 @@ import { FolderPicker, findNode, pathTo } from './FolderPicker';
 const flat = (nodes: FolderNode[]): Array<{ id: string; label: string }> => nodes.flatMap((n) => [{ id: n.id, label: n.name }, ...flat(n.children)]);
 
 interface PageData { url: string; title: string; description: string; selection: string; tabId?: number; windowId?: number }
-type ThumbChoice = 'auto' | 'capture' | 'link' | 'none';
+type ThumbChoice = 'auto' | 'link' | 'none';
 
 const hostOf = (u: string): string => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 
@@ -42,22 +42,16 @@ async function currentPage(): Promise<PageData | null> {
   } catch { return null; }
 }
 
-/** Texto alternativo: mostra, só para leitura, o que veio da página; o usuário escolhe se troca o valor do campo. */
-function AltText({ alt, value, saved, onUse, multiline }: { alt: string; value: string; saved: string; onUse: (v: string) => void; multiline?: boolean }) {
-  const [open, setOpen] = useState(false);
-  if (!alt.trim() || alt.trim() === saved.trim()) return null;
+/**
+ * Campo com o botão “Atualizar campo” (só para favorito já salvo): traz de volta o valor atual da página.
+ * Flutua no centro-direito de um input ou no canto inferior direito de um textarea; só aparece se a página tem um valor diferente do campo.
+ */
+function Float({ alt, value, onUse, area, children }: { alt: string; value: string; onUse: (v: string) => void; area?: boolean; children: React.ReactNode }) {
+  const show = !!alt.trim() && alt.trim() !== value.trim();
   return (
-    <div className="pop-alt">
-      <button type="button" className="pop-link" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'Ocultar texto alternativo' : 'Usar texto alternativo'}</button>
-      {open && (
-        <div className="stack" style={{ gap: 4 }}>
-          {multiline ? <textarea className="input textarea" rows={2} readOnly value={alt} aria-label="Texto alternativo (da página)" /> : <input className="input" readOnly value={alt} aria-label="Texto alternativo (da página)" />}
-          <div className="row" style={{ gap: 6 }}>
-            <Button size="sm" disabled={value === alt} onClick={() => onUse(alt)}>Usar este texto</Button>
-            <Button size="sm" disabled={value === saved} onClick={() => onUse(saved)}>Voltar ao salvo</Button>
-          </div>
-        </div>
-      )}
+    <div className={`pop-fld ${show ? 'has-reset' : ''} ${area ? 'is-area' : ''}`}>
+      {children}
+      {show && <button type="button" className="pop-reset" title="Atualizar campo" aria-label="Atualizar campo" data-testid="field-reset" onClick={() => onUse(alt)}><Icon name="refresh" size={14} /></button>}
     </div>
   );
 }
@@ -99,12 +93,14 @@ function AddForm({ page }: { page: PageData }) {
   const folders = useMemo(() => flat(tree.data ?? []), [tree.data]);
   const exact: Bookmark | null = sug.data?.exact ?? null;
   const [title, setTitle] = useState(page.title);
+  const [url, setUrl] = useState(page.url);
+  const [advanced, setAdvanced] = useState(false);
   const [folderId, setFolderId] = useState('');
   const [desc, setDesc] = useState(page.description);
   const [notes, setNotes] = useState(page.selection);
   const [picked, setPicked] = useState<string[] | null>(null);
   const [pending, setPending] = useState<string[]>([]);
-  const [thumb, setThumb] = useState<ThumbChoice>('capture');
+  const [thumb, setThumb] = useState<ThumbChoice>('auto');
   const [thumbLink, setThumbLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -113,18 +109,20 @@ function AddForm({ page }: { page: PageData }) {
   useEffect(() => {
     if (seeded.current || !sug.data || !have.data) return; seeded.current = true;
     if (exact) {
-      setTitle(exact.title); setDesc(exact.description ?? ''); setNotes(exact.notes ?? ''); setFolderId(exact.folderId); setPicked(exact.tags.filter((id) => !(tags.data ?? []).find((t) => t.id === id)?.system));
+      setTitle(exact.title); setUrl(exact.url); setDesc(exact.description ?? ''); setNotes(exact.notes ?? ''); setFolderId(exact.folderId); setPicked(exact.tags.filter((id) => !(tags.data ?? []).find((t) => t.id === id)?.system));
       if (have.data[page.url]?.status === 'ok') setThumb('none'); // não troca uma miniatura boa sem o usuário pedir
     }
   }, [sug.data, have.data, exact, tags.data, page.url]);
   useEffect(() => { if (!folderId && folders.length && (sug.data || sug.error) && !exact) { let last = ''; try { last = localStorage.getItem('fenix-popup-folder') ?? ''; } catch { /* ok */ } setFolderId(folders.some((f) => f.id === last) ? last : folders[0].id); } }, [folders, folderId, sug.data, sug.error, exact]);
   const chosen = picked ?? (sug.data?.tags.map((t) => t.id) ?? []);
 
+  const finalUrl = url.trim();
+  const urlOk = /^https?:\/\/\S+$/i.test(finalUrl);
   const thumbnail = async () => {
     try {
-      if (thumb === 'auto') await api.thumbs.start({ urls: [page.url], mode: 'auto', redo: 'all' });
-      else if (thumb === 'capture' && page.windowId !== undefined) await api.thumbs.setManual(page.url, { kind: 'data', dataUrl: await chrome.tabs.captureVisibleTab(page.windowId, { format: 'jpeg', quality: 80 }) });
-      else if (thumb === 'link' && /^https?:\/\//i.test(thumbLink.trim())) await api.thumbs.setManual(page.url, { kind: 'link', url: thumbLink.trim() });
+      // “Automática”: primeiro og:image; se não der, a captura da página (feita pelo próprio módulo de miniaturas)
+      if (thumb === 'auto') await api.thumbs.start({ urls: [finalUrl], mode: 'auto', redo: 'all' });
+      else if (thumb === 'link' && /^https?:\/\//i.test(thumbLink.trim())) await api.thumbs.setManual(finalUrl, { kind: 'link', url: thumbLink.trim() });
     } catch { toast('Favorito salvo, mas a miniatura não pôde ser gerada agora.', 'info'); }
   };
   const resolveTags = async (): Promise<string[]> => {
@@ -139,33 +137,36 @@ function AddForm({ page }: { page: PageData }) {
       if (exact) {
         // o favorito existente é ATUALIZADO (nada novo é criado); as tags de sistema dele são preservadas
         const sys = exact.tags.filter((id) => (tags.data ?? []).find((t) => t.id === id)?.system);
-        await api.bookmarks.update(exact.id, { title: title.trim() || exact.title, description: desc, notes, tags: [...tagIds, ...sys] });
+        await api.bookmarks.update(exact.id, { title: title.trim() || exact.title, url: finalUrl, description: desc, notes, tags: [...tagIds, ...sys] });
         if (folderId && folderId !== exact.folderId) await api.bookmarks.move([exact.id], folderId);
         await thumbnail(); setDone(`Favorito atualizado em “${folders.find((f) => f.id === folderId)?.label.trim() ?? 'pasta'}”.`); return;
       }
       try { localStorage.setItem('fenix-popup-folder', folderId); } catch { /* ok */ }
-      const b = await api.bookmarks.create({ title: title.trim() || page.url, url: page.url, folderId, tags: tagIds, description: desc.trim() || undefined, notes: notes.trim() || undefined });
+      const b = await api.bookmarks.create({ title: title.trim() || finalUrl, url: finalUrl, folderId, tags: tagIds, description: desc.trim() || undefined, notes: notes.trim() || undefined });
       await thumbnail(); setDone(`Salvo em “${folders.find((f) => f.id === b.folderId)?.label.trim() ?? 'pasta'}”.`);
     } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   };
   if (done) return <div className="pop-sug" role="status"><strong>{done}</strong></div>;
-  const n = sug.data?.domainCount ?? 0;
-  const hint = thumb === 'auto' ? 'Baixa a imagem de divulgação da página (og:image) depois de salvar; em vídeos do YouTube usa a miniatura do vídeo.'
-    : thumb === 'capture' ? 'Fotografa a parte visível desta aba agora.' : thumb === 'link' ? 'Baixa a imagem deste endereço.' : exact && have.data?.[page.url]?.status === 'ok' ? 'A miniatura atual será mantida.' : 'Sem miniatura.';
+  const hint = thumb === 'auto' ? 'Depois de salvar, tenta a imagem de divulgação da página (og:image) e, se não houver, faz a captura da página.'
+    : thumb === 'link' ? 'Baixa a imagem deste endereço.' : exact && have.data?.[page.url]?.status === 'ok' ? 'A miniatura atual será mantida.' : 'Sem miniatura.';
   return (
     <div className="stack" style={{ gap: 10 }}>
       {exact && <div className="pop-sug" role="status"><strong className="small">Esta página já está salva.</strong><span className="pop-msg">Os campos abaixo mostram o favorito salvo; ao salvar, ele é atualizado.</span></div>}
-      {!exact && n > 1 && <p className="pop-msg" role="status" data-testid="domain-count">{n} favoritos já salvos desse domínio.</p>}
-      {exact && n > 1 && <p className="pop-msg" role="status" data-testid="domain-count">{n} favoritos já salvos desse domínio (contando este).</p>}
-      <Field label="Título">{(id) => <><Input id={id} value={title} onChange={(e) => setTitle(e.target.value)} />{exact && <AltText alt={page.title} value={title} saved={exact.title} onUse={setTitle} />}</>}</Field>
+      <Field label="Título">{(id) => <Float alt={exact ? page.title : ''} value={title} onUse={setTitle}><Input id={id} value={title} onChange={(e) => setTitle(e.target.value)} /></Float>}</Field>
+      <Field label="Endereço (URL)">{(id) => <Float alt={exact ? page.url : ''} value={url} onUse={setUrl}><Input id={id} type="url" inputMode="url" spellCheck={false} aria-invalid={!urlOk || undefined} value={url} onChange={(e) => setUrl(e.target.value)} /></Float>}</Field>
       <Field label="Pasta">{(id) => <FolderPicker id={id} tree={tree.data ?? []} value={folderId} onChange={setFolderId} />}</Field>
       <Field label="Tags">{() => <TagPicker all={tags.data ?? []} chosen={chosen} pending={pending} suggested={sug.data?.tags ?? []} onChange={(ids, p) => { setPicked(ids); setPending(p); }} />}</Field>
-      <Field label="Miniatura">{() => <Segmented label="Miniatura" value={thumb} onChange={setThumb} options={[{ value: 'auto', label: 'Automática' }, { value: 'capture', label: 'Captura da aba' }, { value: 'link', label: 'Link da imagem' }, { value: 'none', label: 'Nenhuma' }]} />}</Field>
+      <Field label="Miniatura">{() => <Segmented label="Miniatura" value={thumb} onChange={setThumb} options={[{ value: 'auto', label: 'Automática' }, { value: 'link', label: 'Link da imagem' }, { value: 'none', label: 'Nenhuma' }]} />}</Field>
       {thumb === 'link' && <Input aria-label="Endereço da imagem" placeholder="https://…/imagem.jpg" value={thumbLink} onChange={(e) => setThumbLink(e.target.value)} />}
       <p className="pop-msg" style={{ marginTop: -4 }}>{hint}</p>
-      <Field label="Descrição">{(id) => <><textarea id={id} className="input textarea" rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} />{exact && <AltText multiline alt={page.description} value={desc} saved={exact.description ?? ''} onUse={setDesc} />}</>}</Field>
-      <Field label="Anotações">{(id) => <><textarea id={id} className="input textarea" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />{exact && <AltText multiline alt={page.selection} value={notes} saved={exact.notes ?? ''} onUse={setNotes} />}</>}</Field>
-      <Button variant="primary" icon={exact ? 'check' : 'plus'} disabled={busy || !folderId || (thumb === 'link' && !/^https?:\/\//i.test(thumbLink.trim()))} onClick={() => void save()}>{exact ? 'Atualizar favorito' : 'Salvar favorito'}</Button>
+      <button type="button" className="pop-adv" aria-expanded={advanced} aria-controls="pop-advanced" data-testid="advanced-toggle" onClick={() => setAdvanced((v) => !v)}><Icon name={advanced ? 'chevronDown' : 'chevronRight'} size={14} />Avançado</button>
+      {advanced && (
+        <div id="pop-advanced" className="stack" style={{ gap: 10 }} data-testid="advanced-fields">
+          <Field label="Descrição">{(id) => <Float area alt={exact ? page.description : ''} value={desc} onUse={setDesc}><textarea id={id} className="input textarea" rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} /></Float>}</Field>
+          <Field label="Anotações">{(id) => <Float area alt={exact ? page.selection : ''} value={notes} onUse={setNotes}><textarea id={id} className="input textarea" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Float>}</Field>
+        </div>
+      )}
+      <Button variant="primary" icon={exact ? 'check' : 'plus'} disabled={busy || !folderId || !urlOk || (thumb === 'link' && !/^https?:\/\//i.test(thumbLink.trim()))} onClick={() => void save()}>{exact ? 'Atualizar favorito' : 'Salvar favorito'}</Button>
     </div>
   );
 }
@@ -237,7 +238,7 @@ export function PopupApp() {
         </div>
       )}
       <div className="pop-head">
-        <Segmented label="Modo" value={view} onChange={setView} options={[{ value: 'browse', label: 'Navegar' }, { value: 'add', label: 'Adicionar' }]} />
+        <Segmented label="Modo" value={view} onChange={setView} options={[{ value: 'browse', label: 'Navegar' }, { value: 'add', label: 'Editar' }]} />
         <Button size="sm" onClick={manage}>Gerenciar <Icon name="external" size={14} /></Button>
       </div>
       {view === 'browse' ? <Browse /> : page === undefined ? <p className="pop-msg">Lendo a aba…</p> : page === null ? <p className="pop-msg">Esta aba não pode ser salva (só páginas http/https).</p> : <AddForm page={page} />}

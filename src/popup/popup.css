@@ -1,5 +1,5 @@
-/* Largura fixa de 380 px, mesmo com barra de rolagem (a calha é reservada). */
-html.popup-root, .popup-body { width: 380px; min-width: 380px; max-width: 380px; }
+/* Largura fixa de 396 px, mesmo com barra de rolagem (a calha é reservada). */
+html.popup-root, .popup-body { width: 396px; min-width: 396px; max-width: 396px; }
 .popup-body { margin: 0; min-height: 200px; max-height: 600px; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; }
 .pop { display: flex; flex-direction: column; gap: 10px; padding: 12px; box-sizing: border-box; width: 100%; }
 .pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -52,3 +52,12 @@ html.popup-root, .popup-body { width: 380px; min-width: 380px; max-width: 380px;
 .fpick-box { width: 18px; height: 18px; flex: none; display: inline-grid; place-items: center; border: 1.5px solid var(--border-strong); border-radius: 5px; color: var(--accent-contrast, #fff); }
 .fpick-box.is-on { background: var(--accent); border-color: var(--accent); }
 .fpick-tip { margin: 0; }
+
+.pop-fld { position: relative; display: flex; flex-direction: column; }
+.pop-fld.has-reset > .input { padding-right: 34px; }
+.pop-reset { position: absolute; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); cursor: pointer; top: 50%; right: 6px; transform: translateY(-50%); }
+.pop-fld.is-area .pop-reset { top: auto; transform: none; bottom: 6px; right: 6px; }
+.pop-reset:hover { background: var(--surface-3); color: var(--text); }
+.pop-adv { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 4px 6px 4px 2px; border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: var(--radius-sm); }
+.pop-adv:hover { color: var(--text); }
+.fpick-list .pop-row.is-current .t { color: var(--accent); font-weight: 600; }

@@ -82,6 +82,15 @@ describe('FolderPicker', () => {
     click(screen.getByTestId('fpick-2')); fireEvent.click(sel());
     expect(onChange).toHaveBeenCalledWith('2'); expect(screen.queryByTestId('folder-picker-panel')).toBeNull();
   });
+  it('perder o foco fecha o seletor (clique fora ou foco em outro campo); clique dentro não', () => {
+    render(<div><input aria-label="outro" /><FolderPicker tree={tree} value="a1" onChange={() => {}} /></div>); open();
+    expect(rows()).toContain('Filha 1'); // abre na mãe da escolhida, exibindo-a
+    expect(document.querySelector('.pop-row.is-current .t')?.textContent).toBe('Filha 1');
+    fireEvent.pointerDown(screen.getByTestId('fpick-a1')); expect(screen.queryByTestId('folder-picker-panel')).not.toBeNull();
+    fireEvent.pointerDown(document.body); expect(screen.queryByTestId('folder-picker-panel')).toBeNull();
+    open(); fireEvent.blur(screen.getByTestId('folder-picker-field'), { relatedTarget: screen.getByLabelText('outro') });
+    expect(screen.queryByTestId('folder-picker-panel')).toBeNull();
+  });
   it('o campo mostra o caminho completo e pathTo funciona', () => {
     render(<FolderPicker tree={tree} value="a1" onChange={() => {}} />);
     expect(screen.getByTestId('folder-picker-field').textContent).toContain('Barra / Alfa / Filha 1');

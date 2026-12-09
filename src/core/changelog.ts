@@ -2,6 +2,23 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.17.0', date: '2026-12-09',
+    added: [
+      'Popup › Editar: campo de URL (editável) abaixo do título; seção “Avançado” (recolhida por padrão) com Descrição e Anotações.',
+      'Popup › favorito já salvo: carrega a versão salva e cada campo ganha o botão de ícone “Atualizar campo” (centro-direito nos campos de uma linha, canto inferior direito nas caixas de texto) que traz o valor atual da página; some quando já é igual. Substitui o “texto alternativo”.',
+    ],
+    improved: [
+      'Popup 16 px mais largo (396 px).',
+      'A aba do cabeçalho do popup agora se chama “Editar”.',
+      'Miniatura no popup: removida a opção “Captura da aba”; “Automática” (padrão) tenta og:image e depois a captura da página.',
+      'Seletor de pastas: fecha ao perder o foco (clique fora ou Tab/foco em outro campo) ou com Esc, descartando a marcação não confirmada; abre já na pasta salva, que aparece destacada (sem estar marcada) e o campo mostra a pasta onde o favorito foi salvo.',
+      'Removido o texto “N favoritos já salvos desse domínio”.',
+    ],
+    fixed: [
+      'O painel do seletor aparecia por um instante na raiz antes de ir para a pasta atual; agora abre direto no lugar certo.',
+    ],
+  },
+  {
     version: '0.16.3', date: '2026-12-09',
     added: [],
     improved: [

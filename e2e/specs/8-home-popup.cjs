@@ -16,7 +16,7 @@ run('homepopup', async (h) => {
 
   // ---- popup: seletor de pastas na ordem da árvore e com recuo visível
   await h.setTab({ url: base + '/guia/novo', title: 'Guia novo' });
-  const pop = await h.ctx.newPage(); await pop.setViewportSize({ width: 380, height: 560 }); await pop.goto(h.popupUrl); await wait(1200);
+  const pop = await h.ctx.newPage(); await pop.setViewportSize({ width: 396, height: 560 }); await pop.goto(h.popupUrl); await wait(1200);
   must(await pop.locator('select').count() === 0, 'o <select> nativo foi substituído');
   await pop.locator('[data-testid=folder-picker-field]').click();
   const names = async () => (await pop.locator('.fpick-list .pop-row .t').allInnerTexts()).map((t) => t.trim());
@@ -62,7 +62,7 @@ run('homepopup', async (h) => {
   const fld = (await pop.locator('[data-testid=folder-picker-field]').innerText()).replace(/\s+/g, ' ');
   must(/Alfa filha 1 \/ Neta/.test(fld) && !(await pop.locator('[data-testid=folder-picker-panel]').count()), 'Selecionar confirma, mostra o caminho e fecha: ' + fld);
   await pop.locator('[data-testid=folder-picker-field]').click();
-  must(await pop.locator('[role=checkbox][aria-checked=true]', { hasText: 'Neta' }).count() === 1, 'reabrir mostra a pasta confirmada marcada');
+  must(await pop.locator('[role=checkbox][aria-checked=true]').count() === 0 && await pop.locator('.pop-row.is-current', { hasText: 'Neta' }).count() === 1, 'reabrir exibe a pasta confirmada (destacada) sem marcar nada');
   await pop.locator('.fpick-foot').getByRole('button', { name: 'Cancelar' }).click();
   // ---- popup: ícone do mesmo tamanho do texto na navegação
   await pop.getByRole('radio', { name: 'Navegar' }).click(); await wait(500);

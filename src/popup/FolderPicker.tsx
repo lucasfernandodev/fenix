@@ -23,16 +23,25 @@ export function FolderPicker({ tree, value, onChange, id }: { tree: FolderNode[]
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState<string | null>(null); // pasta que está sendo listada; null = raízes
   const [mark, setMark] = useState<string | null>(null); // pasta marcada, ainda não confirmada
+  const box = useRef<HTMLDivElement>(null);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null); // clique aguardando para saber se é marcar ou abrir
   const cancelPending = () => { if (pending.current) { clearTimeout(pending.current); pending.current = null; } };
   useEffect(() => cancelPending, []);
+  // abre já na pasta-mãe da escolhida (assim ela aparece na lista, destacada) e sem nada marcado
+  const openPanel = () => {
+    cancelPending(); setMark(null);
+    const sel = findNode(tree, value);
+    setAt(sel?.parentId && findNode(tree, sel.parentId) ? sel.parentId : null);
+    setOpen(true);
+  };
+  // perdeu o foco (clique fora ou Tab para fora): fecha, descartando a marcação não confirmada
   useEffect(() => {
     if (!open) return;
-    cancelPending();
-    const sel = findNode(tree, value);
-    setMark(null); // nada vem marcado por padrão
-    setAt(sel?.parentId && findNode(tree, sel.parentId) ? sel.parentId : null); // abre onde a pasta marcada aparece
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+    const away = (t: EventTarget | null) => !(t instanceof Node) || !box.current?.contains(t);
+    const down = (e: PointerEvent) => { if (away(e.target)) { cancelPending(); setOpen(false); } };
+    document.addEventListener('pointerdown', down, true);
+    return () => document.removeEventListener('pointerdown', down, true);
+  }, [open]);
   const chosen = pathTo(tree, value);
   const cur = at ? findNode(tree, at) : null;
   const subs = cur ? cur.children : tree;
@@ -49,8 +58,8 @@ export function FolderPicker({ tree, value, onChange, id }: { tree: FolderNode[]
   };
   const enter = (f: FolderNode) => { if (!f.children.length) return; cancelPending(); setAt(f.id); };
   return (
-    <div className="fpick" data-testid="folder-picker">
-      <button type="button" id={id} className="input fpick-field" aria-haspopup="dialog" aria-expanded={open} data-testid="folder-picker-field" onClick={() => setOpen((o) => !o)}>
+    <div className="fpick" data-testid="folder-picker" ref={box} onBlur={(e) => { if (open && e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) { cancelPending(); setOpen(false); } }} onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); cancelPending(); setOpen(false); } }}>
+      <button type="button" id={id} className="input fpick-field" aria-haspopup="dialog" aria-expanded={open} data-testid="folder-picker-field" onClick={() => (open ? setOpen(false) : openPanel())}>
         <Icon name="folder" size={16} />
         <span className="fpick-path">{chosen.length ? chosen.map((n, i) => <span key={n.id} className={i === chosen.length - 1 ? 'fpick-last' : ''}>{i > 0 && <span className="fpick-sep"> / </span>}{n.name}</span>) : 'Escolha uma pasta'}</span>
         <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />
@@ -66,7 +75,7 @@ export function FolderPicker({ tree, value, onChange, id }: { tree: FolderNode[]
             {subs.map((f) => {
               const on = f.id === mark; const kids = f.children.length > 0;
               return (
-                <button key={f.id} type="button" role="checkbox" aria-checked={on} className="pop-row" data-testid={`fpick-${f.id}`} data-kids={kids ? 'true' : undefined}
+                <button key={f.id} type="button" role="checkbox" aria-checked={on} aria-current={f.id === value ? 'true' : undefined} className={`pop-row ${f.id === value ? 'is-current' : ''}`} data-testid={`fpick-${f.id}`} data-kids={kids ? 'true' : undefined}
                   onClick={(e) => onRowClick(f, e.detail)} onKeyDown={(e) => { if (e.key === 'ArrowRight' && kids) { e.preventDefault(); enter(f); } }}>
                   {on ? <span className="fpick-box is-on" aria-hidden="true"><Icon name="check" size={12} /></span> : <Icon name="folder" size={16} />}
                   <span className="t">{f.name}</span>{kids && <Icon name="chevronRight" size={14} />}

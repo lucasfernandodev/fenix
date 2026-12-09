@@ -343,3 +343,19 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 - Velocidades de duplo clique do sistema diferentes do padrão e toque/trackpad (a janela de 300 ms é fixa; o 2º clique é reconhecido pelo contador do navegador).
 - Teclado completo e leitor de tela; tema claro.
 - Em duplo clique muito lento (>300 ms entre cliques), o 1º clique marca e o 2º desmarca (comportamento intencional).
+
+## 0.17.0 — Popup: edição, URL, Avançado e ajustes do seletor
+
+- [ ] Popup com 396 px, sem rolagem horizontal; aba “Editar”.
+- [ ] Favorito novo: campo URL editável; salvar com URL alterada grava a alterada; URL inválida desabilita o botão.
+- [ ] “Avançado” recolhido por padrão; abre/fecha; descrição e anotações salvam.
+- [ ] Favorito já salvo: campos mostram a versão salva; “Atualizar campo” traz o dado da página (título, URL, descrição, seleção) e some quando igual.
+- [ ] Miniatura “Automática”: página com og:image usa a imagem; sem og:image faz a captura da página (site real).
+- [ ] Seletor: abre na pasta salva (destacada, sem marcar); clique fora, Tab para outro campo e Esc fecham.
+
+**NÃO verificado nesta versão:**
+
+- Miniatura automática em sites reais (og:image ausente → captura) a partir do popup; só o fluxo em páginas de teste locais.
+- Botão “Atualizar campo” com textos muito longos (sobreposição do ícone) e tema claro; teclado e leitor de tela.
+- Fechar o seletor com Tab em navegadores/versões que não informam `relatedTarget`.
+- Desfazer: “Atualizar campo” substitui o texto sem opção de desfazer.
