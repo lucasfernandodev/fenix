@@ -310,3 +310,13 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 - Tema claro, teclado e leitor de tela no seletor de pastas.
 - Reativação do interruptor se o service worker morrer no meio do processo.
 - Importar configurações com `processes.background` desligado durante um processo rodando (a trava é só na tela).
+
+## 0.16.1 — Ícone novo e seletor de pastas com caixa de seleção
+
+- [ ] Ícone novo na barra do Chrome (16/32 px, tema claro e escuro), em chrome://extensions e na aba do Fenix.
+- [ ] Popup › Adicionar: pasta sem subpastas aparece com caixa de seleção; um clique seleciona e fecha.
+
+**NÃO verificado nesta versão:**
+
+- Legibilidade do ícone em 16 px na barra do Chrome e em tema claro (só a barra superior do app foi conferida em captura).
+- Tema claro, teclado e leitor de tela no seletor de pastas.

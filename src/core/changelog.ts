@@ -2,6 +2,15 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.16.1', date: '2026-12-08',
+    added: [],
+    improved: [
+      'Novo ícone da fênix (versão redesenhada) na barra do Chrome, na página de extensões, na aba e na barra superior do app.',
+      'Popup › seletor de pastas: pasta sem subpastas não abre mais; o ícone de pasta vira uma caixa de seleção e um clique já seleciona e fecha. Se a pasta escolhida não tem subpastas, o painel reabre na pasta-mãe, com a caixa marcada.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.16.0', date: '2026-12-08',
     added: [
       'Configurações › Geral › “Menu do Fenix no botão direito das páginas”: desligado, o Fenix não injeta nada no menu de contexto das páginas (adicionar aos favoritos, favoritos do site, gerenciar). Vale na hora, sem recarregar. O menu dos grupos de abas não muda.',

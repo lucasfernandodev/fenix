@@ -27,11 +27,29 @@ describe('FolderPicker', () => {
     expect(onChange).toHaveBeenCalledWith('a1');
     expect(screen.queryByTestId('folder-picker-panel')).toBeNull();
   });
+  it('pasta sem subpastas vira caixa de seleção e seleciona com um clique, sem abrir', () => {
+    const onChange = vi.fn();
+    render(<FolderPicker tree={tree} value="1" onChange={onChange} />);
+    fireEvent.click(screen.getByTestId('folder-picker-field'));
+    fireEvent.click(screen.getByTestId('fpick-a')); // Alfa tem filhas: abre
+    const leaf = screen.getByTestId('fpick-a2');
+    expect(leaf.getAttribute('role')).toBe('checkbox');
+    expect(leaf.getAttribute('aria-checked')).toBe('false');
+    expect(leaf.querySelector('svg')).toBeNull(); // sem ícone de pasta nem seta
+    fireEvent.click(leaf);
+    expect(onChange).toHaveBeenCalledWith('a2');
+    expect(screen.queryByTestId('folder-picker-panel')).toBeNull();
+  });
+  it('reabre na mãe quando a pasta escolhida é folha, com a caixa marcada', () => {
+    render(<FolderPicker tree={tree} value="a2" onChange={() => {}} />);
+    fireEvent.click(screen.getByTestId('folder-picker-field'));
+    expect(screen.getByTestId('fpick-a2').getAttribute('aria-checked')).toBe('true');
+  });
   it('Voltar sobe um nível e a raiz não permite selecionar', () => {
-    render(<FolderPicker tree={tree} value="a1x" onChange={() => {}} />);
+    render(<FolderPicker tree={tree} value="a1" onChange={() => {}} />);
     fireEvent.click(screen.getByTestId('folder-picker-field'));
     fireEvent.click(screen.getByTestId('fpick-up'));
-    expect(document.querySelector('.pop-crumb-cur')?.textContent).toBe('Filha 1');
+    expect(document.querySelector('.pop-crumb-cur')?.textContent).toBe('Alfa');
     fireEvent.click(screen.getByLabelText('Início'));
     expect((screen.getByTestId('fpick-select') as HTMLButtonElement).disabled).toBe(true);
     expect(pathTo(tree, 'a1x').map((x) => x.name)).toEqual(['Barra', 'Alfa', 'Filha 1', 'Neta']);

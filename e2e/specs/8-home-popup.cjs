@@ -36,6 +36,13 @@ run('homepopup', async (h) => {
   must(/Alfa \/ Alfa filha 1/.test(field) && !(await pop.locator('[data-testid=folder-picker-panel]').count()), 'selecionar mostra o caminho e fecha o painel: ' + field);
   await pop.locator('[data-testid=folder-picker-field]').click();
   must(/Neta/.test((await names()).join('|')), 'reabrir começa na pasta selecionada');
+  const leaf = pop.locator('[role=checkbox]', { hasText: 'Neta' });
+  must(await leaf.count() === 1 && await leaf.locator('svg').count() === 0 && await leaf.locator('.fpick-box').count() === 1, 'pasta sem subpastas mostra caixa de seleção, sem ícone de pasta'); await h.shot(pop, 'popup-folder-picker-leaf');
+  await leaf.click();
+  const f2 = (await pop.locator('[data-testid=folder-picker-field]').innerText()).replace(/\s+/g, ' ');
+  must(/Alfa filha 1 \/ Neta/.test(f2) && !(await pop.locator('[data-testid=folder-picker-panel]').count()), 'clicar na pasta sem subpastas seleciona direto e fecha: ' + f2);
+  await pop.locator('[data-testid=folder-picker-field]').click();
+  must(await pop.locator('[role=checkbox][aria-checked=true]', { hasText: 'Neta' }).count() === 1, 'reabrir mostra a caixa marcada na pasta mãe');
   await pop.locator('.fpick-foot').getByRole('button', { name: 'Cancelar' }).click();
   // ---- popup: ícone do mesmo tamanho do texto na navegação
   await pop.getByRole('radio', { name: 'Navegar' }).click(); await wait(500);

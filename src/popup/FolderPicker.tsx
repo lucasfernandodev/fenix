@@ -13,7 +13,8 @@ export const pathTo = (nodes: FolderNode[], id: string | null): FolderNode[] => 
 export function FolderPicker({ tree, value, onChange, id }: { tree: FolderNode[]; value: string; onChange: (id: string) => void; id?: string }) {
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState<string | null>(null); // pasta que está sendo listada; null = raízes
-  useEffect(() => { if (!open) return; const sel = findNode(tree, value); setAt(sel ? sel.id : null); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // pasta sem filhas: abre na mãe, onde a caixa marcada aparece
+  useEffect(() => { if (!open) return; const sel = findNode(tree, value); setAt(sel ? (sel.children.length ? sel.id : sel.parentId && findNode(tree, sel.parentId) ? sel.parentId : null) : null); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const chosen = pathTo(tree, value);
   const cur = at ? findNode(tree, at) : null;
   const subs = cur ? cur.children : tree;
@@ -35,9 +36,16 @@ export function FolderPicker({ tree, value, onChange, id }: { tree: FolderNode[]
           <div className="pop-list fpick-list">
             {cur && <button type="button" className="pop-row" data-testid="fpick-up" onClick={up}><Icon name="chevronLeft" size={15} /><span className="t">Voltar</span></button>}
             {subs.map((f) => (
-              <button key={f.id} type="button" className="pop-row" data-testid={`fpick-${f.id}`} aria-current={f.id === value ? 'true' : undefined} onClick={() => setAt(f.id)}>
-                <Icon name="folder" size={16} /><span className="t">{f.name}</span>{f.id === value && <Icon name="check" size={14} />}{f.children.length > 0 && <Icon name="chevronRight" size={14} />}
-              </button>
+              f.children.length === 0 ? (
+                // sem subpastas não há o que abrir: a linha seleciona direto e o ícone de pasta vira uma caixa de seleção
+                <button key={f.id} type="button" role="checkbox" aria-checked={f.id === value} className="pop-row" data-testid={`fpick-${f.id}`} data-leaf="true" onClick={() => { onChange(f.id); setOpen(false); }}>
+                  <span className={`fpick-box ${f.id === value ? 'is-on' : ''}`} aria-hidden="true">{f.id === value && <Icon name="check" size={12} />}</span><span className="t">{f.name}</span>
+                </button>
+              ) : (
+                <button key={f.id} type="button" className="pop-row" data-testid={`fpick-${f.id}`} aria-current={f.id === value ? 'true' : undefined} onClick={() => setAt(f.id)}>
+                  <Icon name="folder" size={16} /><span className="t">{f.name}</span>{f.id === value && <Icon name="check" size={14} />}<Icon name="chevronRight" size={14} />
+                </button>
+              )
             ))}
             {!subs.length && <p className="pop-msg">Sem subpastas.</p>}
           </div>
