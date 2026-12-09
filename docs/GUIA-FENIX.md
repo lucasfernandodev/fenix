@@ -583,3 +583,9 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - **Processos**: `modules/processes/registry.ts` declara `background` por processo (miniaturas e links sim; classificador não). `processes.background` (liga/desliga), `processes.log`, `processes.dockPosition` (vale para o botão de processos e o aviso de recarregar); `ui.processDock` continua como “mostrar o botão”. Sem segundo plano, a página mantém a porta `fenix-leave-guard`; ao cair a última porta o service worker encerra o processo e registra (`processLog`, máx. 50).
 - **Abrir favoritos**: fora do popup, clique = nova aba; no popup, clique = aba atual. Janela anônima depende de a extensão estar permitida no modo anônimo.
 - **Capturas**: `thumbnails.captureWait` (`load`|`timeout`); o aviso “site ignorado” usa `settingsBlock`, o mesmo do plano e do início.
+
+## Decisões da 0.16.0
+
+- `menus.page` (padrão ligado): `PageMenu.build` consulta `enabled()`; o service worker refaz os menus ao mudar `settings`.
+- `FolderPicker` (`src/popup/FolderPicker.tsx`): navegação por níveis; só seleciona pelo botão. `findNode`/`pathTo` moram lá e o Navegar do popup os reutiliza.
+- A trava de “Permitir processos em segundo plano” é só de interface (`useProcesses` + `processDef().background`).

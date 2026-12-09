@@ -2,6 +2,19 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.16.0', date: '2026-12-08',
+    added: [
+      'Configurações › Geral › “Menu do Fenix no botão direito das páginas”: desligado, o Fenix não injeta nada no menu de contexto das páginas (adicionar aos favoritos, favoritos do site, gerenciar). Vale na hora, sem recarregar. O menu dos grupos de abas não muda.',
+      'Popup › Adicionar: novo seletor de pasta (no lugar do <select>), no estilo do navegador de favoritos: mostra o caminho escolhido, abre um painel com trilha, “Voltar” e subpastas para entrar, e “Selecionar esta pasta”. Entrar numa pasta não a seleciona.',
+    ],
+    improved: [
+      'Configurações › Processos em segundo plano: “Permitir processos em segundo plano” fica somente leitura (com aviso) enquanto houver um processo em segundo plano em andamento; só depois que ele terminar é possível desligar.',
+    ],
+    fixed: [
+      'Desligar o segundo plano com a verificação de links rodando fazia o botão de andamento sumir sem cancelar o processo na aba. Agora a opção fica travada enquanto ele roda.',
+    ],
+  },
+  {
     version: '0.15.1', date: '2026-12-08',
     added: [],
     improved: [

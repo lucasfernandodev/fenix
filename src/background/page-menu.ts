@@ -13,6 +13,8 @@ export interface PageMenuDeps {
   openPopup(tab: { id?: number; windowId?: number }): Promise<void>;
   openUrl(url: string): Promise<void>;
   openApp(hash?: string): Promise<void>;
+  /** Falso = o Fenix não injeta nada no menu de contexto das páginas. */
+  enabled?(): Promise<boolean>;
 }
 
 const clip = (s: string, n: number): string => (s.length > n ? s.slice(0, n - 1) + '…' : s);
@@ -28,6 +30,7 @@ export class PageMenu {
   /** Chamar DEPOIS de `menus.removeAll()` (o menu dos grupos recria tudo). `pageUrl` = aba ativa. */
   async build(pageUrl?: string): Promise<void> {
     this.urls.clear();
+    if (this.d.enabled && !(await this.d.enabled().catch(() => true))) return;
     const { menus } = this.d;
     menus.create({ id: ADD, title: '🔖 Adicionar aos favoritos', contexts: CONTEXTS });
     const domain = pageUrl && /^https?:/i.test(pageUrl) ? getDomain(pageUrl) : '';

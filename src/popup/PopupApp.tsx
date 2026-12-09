@@ -7,15 +7,13 @@ import { Button, Field, Icon, Input, MenuPopup, Segmented } from '@/components/u
 import { openIncognito } from '@/ui-core/browser';
 import { reloadExtension, useReloadState } from '@/ui-core/extension';
 import type { Bookmark, FolderNode, Tag } from '@/core/types';
+import { FolderPicker, findNode, pathTo } from './FolderPicker';
+
+const flat = (nodes: FolderNode[]): Array<{ id: string; label: string }> => nodes.flatMap((n) => [{ id: n.id, label: n.name }, ...flat(n.children)]);
 
 interface PageData { url: string; title: string; description: string; selection: string; tabId?: number; windowId?: number }
 type ThumbChoice = 'auto' | 'capture' | 'link' | 'none';
 
-const flat = (nodes: FolderNode[], depth = 0): Array<{ id: string; label: string }> =>
-  // espaços comuns são colapsados pelo <option>; sem NBSP a hierarquia some e as subpastas parecem soltas
-  nodes.flatMap((n) => [{ id: n.id, label: `${depth ? '\u00A0\u00A0'.repeat(depth) + '└ ' : ''}${n.name}` }, ...flat(n.children, depth + 1)]);
-const findNode = (nodes: FolderNode[], id: string | null): FolderNode | null => { for (const n of nodes) { if (n.id === id) return n; const f = findNode(n.children, id); if (f) return f; } return null; };
-const pathTo = (nodes: FolderNode[], id: string | null): FolderNode[] => { const out: FolderNode[] = []; for (let n = findNode(nodes, id), i = 0; n && i < 40; n = n.parentId ? findNode(nodes, n.parentId) : null, i++) out.unshift(n); return out; };
 const hostOf = (u: string): string => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 
 /** A aba atual (ou a indicada em `?tab=` quando o popup abre numa janelinha, pelo menu do botão direito). Em testes, `chrome.storage.session['fenix:test-tab']` simula a aba. */
@@ -160,7 +158,7 @@ function AddForm({ page }: { page: PageData }) {
       {!exact && n > 1 && <p className="pop-msg" role="status" data-testid="domain-count">{n} favoritos já salvos desse domínio.</p>}
       {exact && n > 1 && <p className="pop-msg" role="status" data-testid="domain-count">{n} favoritos já salvos desse domínio (contando este).</p>}
       <Field label="Título">{(id) => <><Input id={id} value={title} onChange={(e) => setTitle(e.target.value)} />{exact && <AltText alt={page.title} value={title} saved={exact.title} onUse={setTitle} />}</>}</Field>
-      <Field label="Pasta">{(id) => <select id={id} className="input" value={folderId} onChange={(e) => setFolderId(e.target.value)}>{folders.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select>}</Field>
+      <Field label="Pasta">{(id) => <FolderPicker id={id} tree={tree.data ?? []} value={folderId} onChange={setFolderId} />}</Field>
       <Field label="Tags">{() => <TagPicker all={tags.data ?? []} chosen={chosen} pending={pending} suggested={sug.data?.tags ?? []} onChange={(ids, p) => { setPicked(ids); setPending(p); }} />}</Field>
       <Field label="Miniatura">{() => <Segmented label="Miniatura" value={thumb} onChange={setThumb} options={[{ value: 'auto', label: 'Automática' }, { value: 'capture', label: 'Captura da aba' }, { value: 'link', label: 'Link da imagem' }, { value: 'none', label: 'Nenhuma' }]} />}</Field>
       {thumb === 'link' && <Input aria-label="Endereço da imagem" placeholder="https://…/imagem.jpg" value={thumbLink} onChange={(e) => setThumbLink(e.target.value)} />}

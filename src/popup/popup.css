@@ -41,3 +41,11 @@ html.popup-root, .popup-body { width: 380px; min-width: 380px; max-width: 380px;
 .pop-row span.t { font-size: 14px; }
 .pop-row > svg:first-child { width: 18px; height: 18px; flex: none; }
 .pop-row > svg:last-child:not(:first-child) { width: 16px; height: 16px; flex: none; }
+.fpick { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.fpick-field { display: flex; align-items: center; gap: 8px; text-align: left; width: 100%; cursor: pointer; }
+.fpick-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--text-muted); }
+.fpick-last { color: var(--text); font-weight: 600; }
+.fpick-panel { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-md, 10px); background: var(--surface-2, var(--surface)); }
+.fpick-list { max-height: 200px; overflow-y: auto; }
+.fpick-list .pop-row[aria-current='true'] { background: var(--accent-soft); }
+.fpick-foot { display: flex; justify-content: flex-end; gap: 6px; }

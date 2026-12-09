@@ -1,6 +1,8 @@
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
+import { useProcesses } from '@/ui-core/processes';
+import { processDef } from '@/modules/processes/registry';
 import { Button, Field, Segmented, SwitchRow } from '@/components/ui';
 
 const POSITIONS = [
@@ -13,13 +15,17 @@ export function ProcessSettings() {
   const { settings, updateSettings, attempt } = useApp();
   const defs = useAsync(() => api.processes.defs(), []);
   const log = useAsync(() => api.processes.log(), []);
+  const procs = useProcesses();
   if (!settings) return null;
   const p = settings.processes;
+  const runningBg = procs.filter((x) => x.running && processDef(x.id)?.background);
+  const locked = p.background && runningBg.length > 0;
   return (
     <div className="stack">
       <h2>Processos em segundo plano</h2>
       <div className="card">
-        <SwitchRow title="Permitir processos em segundo plano" help="Ligado: “Baixar miniaturas” e “Verificar links” continuam rodando se você fechar a janela ou sair da página. Desligado: sair da página ou fechar a aba avisa que o processo será finalizado e o encerra." checked={p.background} onChange={(v) => void updateSettings({ processes: { background: v } })} />
+        <SwitchRow title="Permitir processos em segundo plano" help="Ligado: “Baixar miniaturas” e “Verificar links” continuam rodando se você fechar a janela ou sair da página. Desligado: sair da página ou fechar a aba avisa que o processo será finalizado e o encerra." checked={p.background} disabled={locked} onChange={(v) => void updateSettings({ processes: { background: v } })} />
+        {locked && <p className="hint" data-testid="process-bg-locked">Somente leitura: há processo em segundo plano em andamento ({runningBg.map((x) => processDef(x.id)?.label ?? x.id).join(', ')}). Quando ele terminar, será possível desligar.</p>}
         <SwitchRow title="Mostrar o botão de andamento" help="Botão flutuante com o andamento dos processos que seguem em segundo plano; some quando não há nenhum (concluídos ficam 1 minuto)." checked={settings.ui.processDock} onChange={(v) => void updateSettings({ ui: { processDock: v } })} />
         <Field label="Posição dos botões flutuantes" hint="Vale para o botão de processos e para o aviso de recarregar a extensão: ficam empilhados no mesmo canto, sem se cobrir.">{() => <Segmented label="Posição dos botões flutuantes" value={p.dockPosition} onChange={(v) => void updateSettings({ processes: { dockPosition: v } })} options={[...POSITIONS]} />}</Field>
       </div>

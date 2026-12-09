@@ -57,6 +57,7 @@ const pageMenu = new PageMenu({
   },
   openUrl: async (url) => { await chrome.tabs.create({ url, active: true }); },
   openApp: async (hash = '') => { await chrome.tabs.create({ url: chrome.runtime.getURL(APP_PAGE) + hash }); },
+  enabled: async () => { await runtime.ready(); return (await runtime.settings.get()).menus.page; },
 });
 // Os menus dos grupos e da página são refeitos juntos (removeAll apaga tudo); a página usa a aba ativa.
 let menuTimer: ReturnType<typeof setTimeout> | null = null;
@@ -78,7 +79,7 @@ const reopen = async (): Promise<void> => {
 };
 chrome.runtime.onInstalled.addListener((d) => { void reopen().catch(quiet); void runtime.boot().then(() => (d.reason === 'install' ? runtime.applyFirstInstallDefaults() : undefined)).then(rebuildMenus).catch(quiet); });
 chrome.runtime.onStartup.addListener(() => { void runtime.boot().then(rebuildMenus).catch(quiet); });
-runtime.bus.subscribe((entities) => { if (entities.includes('group') || entities.includes('bookmark')) rebuildMenus(); });
+runtime.bus.subscribe((entities) => { if (entities.includes('group') || entities.includes('bookmark') || entities.includes('settings')) rebuildMenus(); });
 chrome.tabs.onActivated.addListener(() => rebuildMenus());
 chrome.tabs.onUpdated.addListener((_id, info, tab) => { if (tab.active && (info.url || info.status === 'complete')) rebuildMenus(); });
 chrome.windows.onFocusChanged.addListener(() => rebuildMenus());

@@ -297,3 +297,16 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 **NÃO verificado nesta versão:**
 
 - Aparência do ícone de 16 px em telas de alta densidade e na barra do Chrome em tema claro (só a captura da barra superior do app foi conferida).
+
+## 0.16.0 — Seletor de pastas do popup, menu de contexto opcional e trava do segundo plano
+
+- [ ] Botão direito numa página: com “Menu do Fenix no botão direito das páginas” ligado aparecem Adicionar/Favoritos do site/Gerenciar; desligado, nenhum item do Fenix (menu real do Chrome).
+- [ ] Popup › Adicionar: seletor com muitas pastas e nomes longos (rolagem, reticências), com pasta salva anteriormente; teclado (Tab/Enter).
+- [ ] Verificar links com muitos favoritos: o interruptor de segundo plano fica travado até acabar e destrava sozinho; cancelar o processo também destrava.
+
+**NÃO verificado nesta versão:**
+
+- O menu de contexto real do Chrome (os testes conferem os itens criados pelo service worker, não o menu desenhado).
+- Tema claro, teclado e leitor de tela no seletor de pastas.
+- Reativação do interruptor se o service worker morrer no meio do processo.
+- Importar configurações com `processes.background` desligado durante um processo rodando (a trava é só na tela).

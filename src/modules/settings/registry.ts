@@ -113,6 +113,7 @@ const DEFS = [
   int('thumbnails.concurrency', 3, 1, 6), int('thumbnails.captureDelayMs', 1500, 500, 8000),
   en('thumbnails.captureWait', 'load', ['load', 'timeout'], '0.15.0'),
   list('thumbnails.excludedDomains', 300), bool('thumbnails.allowPrivateHosts', false), int('thumbnails.maxMB', 300, 50, 5000),
+  bool('menus.page', true, '0.16.0'),
   bool('processes.background', true, '0.15.0'), bool('processes.log', true, '0.15.0'),
   en('processes.dockPosition', 'bottom-right', ['bottom-right', 'bottom-left', 'top-right', 'top-left'], '0.15.0'),
   bool('automation.skipAssets', true), bool('links.allowPrivateHosts', false),

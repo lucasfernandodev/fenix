@@ -17,11 +17,26 @@ run('homepopup', async (h) => {
   // ---- popup: seletor de pastas na ordem da árvore e com recuo visível
   await h.setTab({ url: base + '/guia/novo', title: 'Guia novo' });
   const pop = await h.ctx.newPage(); await pop.setViewportSize({ width: 380, height: 560 }); await pop.goto(h.popupUrl); await wait(1200);
-  const opts = await pop.locator('select option').allInnerTexts();
-  const ix = (t) => opts.findIndex((o) => o.replace(/ /g, ' ').includes(t));
-  must(ix('Alfa') < ix('Alfa filha 1') && ix('Alfa filha 1') < ix('Neta') && ix('Neta') < ix('Alfa filha 2') && ix('Alfa filha 2') < ix('Beta'), 'subpastas logo depois da pasta pai e antes das irmãs: ' + JSON.stringify(opts));
-  const lvl = (t) => (opts[ix(t)].match(/^ */)[0].length);
-  must(lvl('Alfa filha 1') > lvl('Alfa') && lvl('Neta') > lvl('Alfa filha 1') && lvl('Alfa filha 2') === lvl('Alfa filha 1'), 'recuo cresce com a profundidade (NBSP, que o <option> não colapsa)');
+  must(await pop.locator('select').count() === 0, 'o <select> nativo foi substituído');
+  await pop.locator('[data-testid=folder-picker-field]').click();
+  const names = async () => (await pop.locator('.fpick-list .pop-row .t').allInnerTexts()).map((t) => t.trim());
+  must((await names()).includes('Alfa'), 'abre na pasta selecionada (Barra de favoritos)');
+  await pop.getByLabel('Início').click();
+  const root = await names(); h.out.pickerRoot = root;
+  must(!root.some((n) => /Alfa filha|Neta/.test(n)), 'raiz lista só pastas de topo, sem subpastas misturadas: ' + JSON.stringify(root));
+  await pop.locator('.fpick-list .pop-row', { hasText: /^\s*Bookmarks bar|Barra de favoritos/ }).first().click();
+  const inBar = await names(); must(inBar.includes('Voltar') && inBar.includes('Alfa') && !inBar.includes('Alfa filha 1'), 'entrar na pasta mostra só os filhos diretos: ' + JSON.stringify(inBar));
+  await pop.locator('.fpick-list .pop-row', { hasText: /^\s*Alfa$/ }).click();
+  const inAlfa = await names(); must(inAlfa.join('|').includes('Alfa filha 1') && inAlfa.join('|').includes('Alfa filha 2') && !inAlfa.includes('Neta'), 'subpastas de Alfa aparecem como filhas: ' + JSON.stringify(inAlfa));
+  await h.shot(pop, 'popup-folder-picker');
+  await pop.locator('.fpick-list .pop-row', { hasText: 'Alfa filha 1' }).click();
+  must((await names()).includes('Neta'), 'neta aparece dentro da filha 1');
+  await pop.locator('[data-testid=fpick-select]').click();
+  const field = (await pop.locator('[data-testid=folder-picker-field]').innerText()).replace(/\s+/g, ' ');
+  must(/Alfa \/ Alfa filha 1/.test(field) && !(await pop.locator('[data-testid=folder-picker-panel]').count()), 'selecionar mostra o caminho e fecha o painel: ' + field);
+  await pop.locator('[data-testid=folder-picker-field]').click();
+  must(/Neta/.test((await names()).join('|')), 'reabrir começa na pasta selecionada');
+  await pop.locator('.fpick-foot').getByRole('button', { name: 'Cancelar' }).click();
   // ---- popup: ícone do mesmo tamanho do texto na navegação
   await pop.getByRole('radio', { name: 'Navegar' }).click(); await wait(500);
   const m = await pop.evaluate(() => { const r = document.querySelector('.pop-row .t'); const row = r.closest('.pop-row'); const ic = row.querySelector('svg, img'); return { font: parseFloat(getComputedStyle(r).fontSize), icon: ic.getBoundingClientRect().height, line: r.getBoundingClientRect().height }; });
