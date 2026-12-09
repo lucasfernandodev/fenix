@@ -26,7 +26,7 @@ run('homepopup', async (h) => {
   const base0 = await names(); h.out.pickerOpen = base0;
   h.out.pickerField = (await pop.locator('[data-testid=folder-picker-field]').innerText()).replace(/\s+/g, ' '); h.out.checkedAll = await pop.locator('.fpick-list [role=checkbox]').evaluateAll((els) => els.map((e) => e.textContent + ':' + e.getAttribute('aria-checked')));
   const m0 = await marked().count(); h.out.pickerMarkedOnOpen = await marked().locator('.t').allInnerTexts();
-  must(m0 === 1 && h.out.pickerMarkedOnOpen[0] === 'Bookmarks bar', 'abre na pasta-mãe da pasta atual (aqui a raiz), com ela marcada (ícone virou caixa)');
+  must(m0 === 0 && !(await pick.isEnabled()), 'ao abrir, nenhuma pasta vem marcada e o botão de selecionar está desabilitado');
   await pop.getByLabel('Início').click(); h.out.pickerRoot = await names();
   must(!(await names()).some((n) => /Alfa filha|Neta/.test(n)), 'raiz lista só pastas de topo');
   // entra na Barra com duplo clique: a marcação de antes (a própria Barra) continua
@@ -38,19 +38,21 @@ run('homepopup', async (h) => {
   // 1 clique marca (ícone vira caixa) e NÃO fecha; outro clique desmarca (ícone volta)
   const alfa = row(/^\s*Alfa$/);
   must(await alfa.locator('svg').count() >= 1 && await alfa.locator('.fpick-box').count() === 0, 'antes de marcar mostra o ícone de pasta');
-  await alfa.click();
+  await alfa.click(); await wait(450); // Alfa tem subpastas: o clique espera a intenção (duplo clique?) antes de marcar
   must(await alfa.locator('.fpick-box.is-on').count() === 1 && await marked().count() === 1, 'um clique marca: ícone de pasta vira caixa marcada (uma só marcada)');
   must(await pop.locator('[data-testid=folder-picker-panel]').count() === 1, 'marcar não fecha o seletor');
   must((await pick.innerText()).includes('Alfa') && !(await pick.isDisabled()), 'botão “Selecionar Alfa”'); await h.shot(pop, 'popup-folder-picker');
-  await alfa.click();
+  await alfa.click(); await wait(450);
   must(await alfa.locator('.fpick-box').count() === 0 && await alfa.locator('svg').count() >= 1 && await pick.isDisabled(), 'clicar de novo desmarca: o ícone de pasta volta e o botão desabilita');
   // duplo clique em pasta com subpastas abre; a marcação de antes (nenhuma) é mantida
   await alfa.dblclick(); await wait(200);
   const inAlfa = await names(); must(inAlfa.join('|').includes('Alfa filha 1') && inAlfa.join('|').includes('Alfa filha 2') && !inAlfa.includes('Neta'), 'subpastas de Alfa aparecem como filhas: ' + JSON.stringify(inAlfa));
-  must(await marked().count() === 0, 'o duplo clique não deixa a pasta marcada');
+  await wait(500); must(await marked().count() === 0, 'o duplo clique abre sem marcar a pasta (nem antes nem depois)');
   // duplo clique em pasta sem subpastas não abre
   const f2 = row('Alfa filha 2'); await f2.dblclick(); await wait(200);
   must((await names()).join('|') === inAlfa.join('|'), 'pasta sem subpastas não abre com duplo clique');
+  await f2.click(); await f2.click(); await wait(100); // sem subpastas a marcação é imediata e alterna
+  must(await marked().count() === 0, 'em pasta sem subpastas, 2 cliques lentos marcam e desmarcam');
   // marcar uma pasta (neta dentro de Alfa filha 1) e confirmar só pelo botão
   await row('Alfa filha 1').dblclick(); await wait(200);
   const neta = row('Neta'); await neta.click();

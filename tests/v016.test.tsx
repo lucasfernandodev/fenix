@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, vi } from 'vitest';
-import { cleanup, render, screen, fireEvent } from '@testing-library/react';
-import { FolderPicker, pathTo } from '@/popup/FolderPicker';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { cleanup, render, screen, fireEvent, act } from '@testing-library/react';
+import { FolderPicker, pathTo, CLICK_INTENT_MS } from '@/popup/FolderPicker';
 import { PageMenu } from '@/background/page-menu';
 import { DEFAULT_SETTINGS as D, sanitizeSettings } from '@/modules/settings/registry';
 import { SwitchRow } from '@/components/ui';
@@ -15,43 +15,72 @@ describe('FolderPicker', () => {
   const rows = () => Array.from(document.querySelectorAll('.fpick-list .pop-row .t')).map((e) => e.textContent);
   const open = () => fireEvent.click(screen.getByTestId('folder-picker-field'));
   const sel = () => screen.getByTestId('fpick-select') as HTMLButtonElement;
+  const click = (el: Element, detail = 1) => fireEvent.click(el, { detail });
+  const wait = (ms = CLICK_INTENT_MS + 20) => act(() => { vi.advanceTimersByTime(ms); });
+  const checked = () => document.querySelectorAll('[role=checkbox][aria-checked=true]');
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
 
-  it('1 clique marca (ícone vira caixa marcada), outro clique desmarca (ícone volta); não fecha nem confirma', () => {
+  it('nada vem marcado ao abrir, mesmo com pasta já escolhida', () => {
+    render(<FolderPicker tree={tree} value="b" onChange={() => {}} />); open();
+    expect(rows()).toEqual(['Voltar', 'Alfa', 'Beta']); // abre na mãe da escolhida, sem marcar
+    expect(checked().length).toBe(0); expect(sel().disabled).toBe(true);
+  });
+  it('pasta sem subpastas: 1 clique marca na hora, outro desmarca; não fecha nem confirma', () => {
     const onChange = vi.fn(); render(<FolderPicker tree={tree} value="" onChange={onChange} />); open();
     const b = screen.getByTestId('fpick-2');
-        expect(b.querySelector('svg')).not.toBeNull(); // ícone de pasta
-    fireEvent.click(b);
-    expect(b.getAttribute('aria-checked')).toBe('true'); expect(b.querySelector('.fpick-box.is-on')).not.toBeNull();
+    expect(b.querySelector('svg')).not.toBeNull();
+    click(b);
+    expect(b.getAttribute('aria-checked')).toBe('true'); expect(b.querySelector('.fpick-box.is-on')).not.toBeNull(); // sem esperar
     expect(screen.getByTestId('folder-picker-panel')).toBeTruthy(); expect(onChange).not.toHaveBeenCalled();
-    expect(sel().disabled).toBe(false); expect(sel().textContent).toContain('Outros');
-    fireEvent.click(b);
+    expect(sel().textContent).toContain('Outros');
+    click(b);
     expect(b.getAttribute('aria-checked')).toBe('false'); expect(b.querySelector('.fpick-box')).toBeNull(); expect(b.querySelector('svg')).not.toBeNull();
     expect(sel().disabled).toBe(true);
   });
-  it('só vale ao clicar em “Selecionar”; Cancelar descarta', () => {
-    const onChange = vi.fn(); render(<FolderPicker tree={tree} value="" onChange={onChange} />); open();
-    fireEvent.click(screen.getByTestId('fpick-2')); fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(onChange).not.toHaveBeenCalled(); open();
-    fireEvent.click(screen.getByTestId('fpick-2')); fireEvent.click(sel());
-    expect(onChange).toHaveBeenCalledWith('2'); expect(screen.queryByTestId('folder-picker-panel')).toBeNull();
+  it('pasta com subpastas: 1 clique espera a intenção e então marca', () => {
+    render(<FolderPicker tree={tree} value="" onChange={() => {}} />); open();
+    const a = screen.getByTestId('fpick-1');
+    click(a, 1);
+    expect(a.getAttribute('aria-checked')).toBe('false'); // ainda decidindo
+    wait(CLICK_INTENT_MS - 50); expect(a.getAttribute('aria-checked')).toBe('false');
+    wait(60); expect(a.getAttribute('aria-checked')).toBe('true');
+    expect(rows()).toEqual(['Barra', 'Outros']); // não abriu
   });
-  it('duplo clique abre pasta com subpastas e mantém a marcação anterior; sem subpastas não abre', () => {
+  it('duplo clique (2º clique dentro da janela) abre e NÃO marca, nem antes nem depois', () => {
+    render(<FolderPicker tree={tree} value="" onChange={() => {}} />); open();
+    const a = screen.getByTestId('fpick-1');
+    click(a, 1); wait(100); click(a, 2);
+    expect(rows()).toEqual(['Voltar', 'Alfa', 'Beta']);
+    wait(1000); expect(checked().length).toBe(0); expect(sel().disabled).toBe(true);
+  });
+  it('dois cliques lentos (fora da janela) = marcar e desmarcar, sem abrir', () => {
+    render(<FolderPicker tree={tree} value="" onChange={() => {}} />); open();
+    const a = screen.getByTestId('fpick-1');
+    click(a, 1); wait(); expect(a.getAttribute('aria-checked')).toBe('true');
+    click(a, 1); wait(); expect(a.getAttribute('aria-checked')).toBe('false');
+    expect(rows()).toEqual(['Barra', 'Outros']);
+  });
+  it('duplo clique em pasta sem subpastas não abre e só vale a marcação do clique', () => {
     render(<FolderPicker tree={tree} value="b" onChange={() => {}} />); open();
-    expect(rows()).toEqual(['Voltar', 'Alfa', 'Beta']); // abre na mãe da marcada
-    const a = screen.getByTestId('fpick-a');
-    fireEvent.click(a); fireEvent.click(a); fireEvent.doubleClick(a);
-    expect(rows()).toEqual(['Voltar', 'Filha 1', 'Filha 2']);
-    expect(sel().textContent).toContain('Beta'); // a marcação de antes do duplo clique continua
-    fireEvent.click(screen.getByTestId('fpick-up'));
-    expect(screen.getByTestId('fpick-b').getAttribute('aria-checked')).toBe('true');
-    fireEvent.doubleClick(screen.getByTestId('fpick-b')); // folha: nada abre
+    const b = screen.getByTestId('fpick-b');
+    click(b, 1); click(b, 2); // folha: o 1º marca na hora, o 2º é só o 2º clique
     expect(rows()).toEqual(['Voltar', 'Alfa', 'Beta']);
   });
-  it('marcar outra pasta desmarca a anterior (uma só)', () => {
-    render(<FolderPicker tree={tree} value="a" onChange={() => {}} />); open(); // abre na mãe de Alfa (Barra)
-    fireEvent.click(screen.getByTestId('fpick-b'));
-    expect(document.querySelectorAll('[role=checkbox][aria-checked=true]').length).toBe(1);
-    expect(screen.getByTestId('fpick-a').getAttribute('aria-checked')).toBe('false');
+  it('teclado (detail 0) marca na hora; → abre pasta com subpastas', () => {
+    render(<FolderPicker tree={tree} value="b" onChange={() => {}} />); open();
+    const a = screen.getByTestId('fpick-a');
+    click(a, 0); expect(a.getAttribute('aria-checked')).toBe('true');
+    fireEvent.keyDown(a, { key: 'ArrowRight' });
+    expect(rows()).toEqual(['Voltar', 'Filha 1', 'Filha 2']);
+  });
+  it('só vale ao clicar em “Selecionar”; Cancelar descarta; trocar de nível cancela clique pendente', () => {
+    const onChange = vi.fn(); render(<FolderPicker tree={tree} value="" onChange={onChange} />); open();
+    click(screen.getByTestId('fpick-2')); fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onChange).not.toHaveBeenCalled(); open(); expect(checked().length).toBe(0);
+    click(screen.getByTestId('fpick-1'), 1); fireEvent.click(screen.getByLabelText('Início')); wait(); expect(checked().length).toBe(0);
+    click(screen.getByTestId('fpick-2')); fireEvent.click(sel());
+    expect(onChange).toHaveBeenCalledWith('2'); expect(screen.queryByTestId('folder-picker-panel')).toBeNull();
   });
   it('o campo mostra o caminho completo e pathTo funciona', () => {
     render(<FolderPicker tree={tree} value="a1" onChange={() => {}} />);

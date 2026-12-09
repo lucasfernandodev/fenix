@@ -2,6 +2,17 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.16.3', date: '2026-12-09',
+    added: [],
+    improved: [
+      'Popup › seletor de pastas: detecção de intenção do clique. Em pasta com subpastas, o 1º clique espera 300 ms para saber se vem um 2º (usa a contagem de cliques do navegador, que respeita a velocidade de duplo clique do sistema): 2º clique = abrir (sem marcar a pasta, nem antes nem depois); sem 2º clique = marcar/desmarcar. Em pasta sem subpastas e pelo teclado a marcação é imediata, sem espera.',
+      'Nenhuma pasta vem marcada ao abrir o seletor (o botão “Selecionar” só habilita depois de marcar uma). O painel continua abrindo na pasta-mãe da pasta atual.',
+    ],
+    fixed: [
+      'O duplo clique em pasta com subpastas marcava e desmarcava a pasta (piscava) antes de abrir; agora só abre.',
+    ],
+  },
+  {
     version: '0.16.2', date: '2026-12-09',
     added: [],
     improved: [

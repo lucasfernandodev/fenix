@@ -593,3 +593,7 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 ## Decisões da 0.16.2
 
 - `FolderPicker`: marcação (`mark`) separada do valor confirmado (`value`). Clique alterna a marcação; duplo clique abre a pasta e restaura a marcação de antes do primeiro clique (`before`, janela de 600 ms). O painel só fecha em “Selecionar …” ou “Cancelar”.
+
+## Decisões da 0.16.3
+
+- `FolderPicker`: classificação de intenção do clique (`onRowClick`): pasta sem subpastas ou `detail===0` (teclado) marca na hora; com subpastas, `detail===1` agenda a marcação em `CLICK_INTENT_MS` (300 ms) e `detail>=2` cancela o agendamento e abre. Nada vem marcado ao abrir. Sem a heurística de “marcação anterior” da 0.16.2.

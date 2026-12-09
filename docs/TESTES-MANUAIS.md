@@ -331,3 +331,15 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 - Teclado: Tab/Espaço marcam e → abre (coberto só em teste unitário parcial); leitor de tela.
 - Tema claro; listas com muitas pastas e nomes longos.
 - Duplo clique muito lento (acima de ~600 ms entre os cliques conta como dois cliques isolados).
+
+## 0.16.3 — Seletor de pastas: detecção de clique simples × duplo
+
+- [ ] Popup › Adicionar: em pasta com subpastas, um clique marca após ~0,3 s; duplo clique abre sem piscar a marcação; em pasta sem subpastas a marcação é imediata.
+- [ ] Ao abrir o seletor nada vem marcado.
+- [ ] Ajuste a velocidade de duplo clique do sistema (lenta/rápida) e teste; trackpad (toque para clicar) e tela de toque.
+
+**NÃO verificado nesta versão:**
+
+- Velocidades de duplo clique do sistema diferentes do padrão e toque/trackpad (a janela de 300 ms é fixa; o 2º clique é reconhecido pelo contador do navegador).
+- Teclado completo e leitor de tela; tema claro.
+- Em duplo clique muito lento (>300 ms entre cliques), o 1º clique marca e o 2º desmarca (comportamento intencional).
