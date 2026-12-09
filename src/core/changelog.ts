@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.16.2', date: '2026-12-09',
+    added: [],
+    improved: [
+      'Popup › seletor de pastas refeito: um clique marca a pasta (o ícone de pasta vira uma caixa marcada) e outro clique desmarca (o ícone volta); duplo clique (ou seta →) abre uma pasta com subpastas, e em pasta sem subpastas só vale a marcação. Marcar não fecha o seletor: o destino só vale ao clicar em “Selecionar …” (Cancelar descarta). Só uma pasta fica marcada por vez; o painel abre na pasta-mãe da escolhida.',
+    ],
+    fixed: [
+      'O seletor da 0.16.1 selecionava e fechava ao primeiro clique em pasta sem subpastas; corrigido conforme acima.',
+    ],
+  },
+  {
     version: '0.16.1', date: '2026-12-08',
     added: [],
     improved: [

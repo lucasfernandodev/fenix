@@ -589,3 +589,7 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - `menus.page` (padrão ligado): `PageMenu.build` consulta `enabled()`; o service worker refaz os menus ao mudar `settings`.
 - `FolderPicker` (`src/popup/FolderPicker.tsx`): navegação por níveis; só seleciona pelo botão. `findNode`/`pathTo` moram lá e o Navegar do popup os reutiliza.
 - A trava de “Permitir processos em segundo plano” é só de interface (`useProcesses` + `processDef().background`).
+
+## Decisões da 0.16.2
+
+- `FolderPicker`: marcação (`mark`) separada do valor confirmado (`value`). Clique alterna a marcação; duplo clique abre a pasta e restaura a marcação de antes do primeiro clique (`before`, janela de 600 ms). O painel só fecha em “Selecionar …” ou “Cancelar”.

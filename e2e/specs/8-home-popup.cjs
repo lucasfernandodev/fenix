@@ -20,29 +20,47 @@ run('homepopup', async (h) => {
   must(await pop.locator('select').count() === 0, 'o <select> nativo foi substituído');
   await pop.locator('[data-testid=folder-picker-field]').click();
   const names = async () => (await pop.locator('.fpick-list .pop-row .t').allInnerTexts()).map((t) => t.trim());
-  must((await names()).includes('Alfa'), 'abre na pasta selecionada (Barra de favoritos)');
+  const row = (t) => pop.locator('.fpick-list .pop-row', { hasText: t }).first();
+  const marked = () => pop.locator('[role=checkbox][aria-checked=true]');
+  const pick = pop.locator('[data-testid=fpick-select]');
+  const base0 = await names(); h.out.pickerOpen = base0;
+  h.out.pickerField = (await pop.locator('[data-testid=folder-picker-field]').innerText()).replace(/\s+/g, ' '); h.out.checkedAll = await pop.locator('.fpick-list [role=checkbox]').evaluateAll((els) => els.map((e) => e.textContent + ':' + e.getAttribute('aria-checked')));
+  const m0 = await marked().count(); h.out.pickerMarkedOnOpen = await marked().locator('.t').allInnerTexts();
+  must(m0 === 1 && h.out.pickerMarkedOnOpen[0] === 'Bookmarks bar', 'abre na pasta-mãe da pasta atual (aqui a raiz), com ela marcada (ícone virou caixa)');
+  await pop.getByLabel('Início').click(); h.out.pickerRoot = await names();
+  must(!(await names()).some((n) => /Alfa filha|Neta/.test(n)), 'raiz lista só pastas de topo');
+  // entra na Barra com duplo clique: a marcação de antes (a própria Barra) continua
+  const pbar = pop.locator('.fpick-list .pop-row', { hasText: /Bookmarks bar|Barra de favoritos/ }).first();
   await pop.getByLabel('Início').click();
-  const root = await names(); h.out.pickerRoot = root;
-  must(!root.some((n) => /Alfa filha|Neta/.test(n)), 'raiz lista só pastas de topo, sem subpastas misturadas: ' + JSON.stringify(root));
-  await pop.locator('.fpick-list .pop-row', { hasText: /^\s*Bookmarks bar|Barra de favoritos/ }).first().click();
-  const inBar = await names(); must(inBar.includes('Voltar') && inBar.includes('Alfa') && !inBar.includes('Alfa filha 1'), 'entrar na pasta mostra só os filhos diretos: ' + JSON.stringify(inBar));
-  await pop.locator('.fpick-list .pop-row', { hasText: /^\s*Alfa$/ }).click();
+  await h.shot(pop, 'popup-folder-picker-root');
+  await pbar.dblclick(); await wait(200);
+  const inBar = await names(); must(inBar.includes('Alfa') && !inBar.includes('Alfa filha 1'), 'duplo clique abre a pasta e lista só os filhos diretos: ' + JSON.stringify(inBar));
+  // 1 clique marca (ícone vira caixa) e NÃO fecha; outro clique desmarca (ícone volta)
+  const alfa = row(/^\s*Alfa$/);
+  must(await alfa.locator('svg').count() >= 1 && await alfa.locator('.fpick-box').count() === 0, 'antes de marcar mostra o ícone de pasta');
+  await alfa.click();
+  must(await alfa.locator('.fpick-box.is-on').count() === 1 && await marked().count() === 1, 'um clique marca: ícone de pasta vira caixa marcada (uma só marcada)');
+  must(await pop.locator('[data-testid=folder-picker-panel]').count() === 1, 'marcar não fecha o seletor');
+  must((await pick.innerText()).includes('Alfa') && !(await pick.isDisabled()), 'botão “Selecionar Alfa”'); await h.shot(pop, 'popup-folder-picker');
+  await alfa.click();
+  must(await alfa.locator('.fpick-box').count() === 0 && await alfa.locator('svg').count() >= 1 && await pick.isDisabled(), 'clicar de novo desmarca: o ícone de pasta volta e o botão desabilita');
+  // duplo clique em pasta com subpastas abre; a marcação de antes (nenhuma) é mantida
+  await alfa.dblclick(); await wait(200);
   const inAlfa = await names(); must(inAlfa.join('|').includes('Alfa filha 1') && inAlfa.join('|').includes('Alfa filha 2') && !inAlfa.includes('Neta'), 'subpastas de Alfa aparecem como filhas: ' + JSON.stringify(inAlfa));
-  await h.shot(pop, 'popup-folder-picker');
-  await pop.locator('.fpick-list .pop-row', { hasText: 'Alfa filha 1' }).click();
-  must((await names()).includes('Neta'), 'neta aparece dentro da filha 1');
-  await pop.locator('[data-testid=fpick-select]').click();
-  const field = (await pop.locator('[data-testid=folder-picker-field]').innerText()).replace(/\s+/g, ' ');
-  must(/Alfa \/ Alfa filha 1/.test(field) && !(await pop.locator('[data-testid=folder-picker-panel]').count()), 'selecionar mostra o caminho e fecha o painel: ' + field);
+  must(await marked().count() === 0, 'o duplo clique não deixa a pasta marcada');
+  // duplo clique em pasta sem subpastas não abre
+  const f2 = row('Alfa filha 2'); await f2.dblclick(); await wait(200);
+  must((await names()).join('|') === inAlfa.join('|'), 'pasta sem subpastas não abre com duplo clique');
+  // marcar uma pasta (neta dentro de Alfa filha 1) e confirmar só pelo botão
+  await row('Alfa filha 1').dblclick(); await wait(200);
+  const neta = row('Neta'); await neta.click();
+  must(await neta.locator('.fpick-box.is-on').count() === 1, 'neta marcada'); await h.shot(pop, 'popup-folder-picker-leaf');
+  must(!/Neta/.test(await pop.locator('[data-testid=folder-picker-field]').innerText()), 'o campo só muda ao confirmar');
+  await pick.click();
+  const fld = (await pop.locator('[data-testid=folder-picker-field]').innerText()).replace(/\s+/g, ' ');
+  must(/Alfa filha 1 \/ Neta/.test(fld) && !(await pop.locator('[data-testid=folder-picker-panel]').count()), 'Selecionar confirma, mostra o caminho e fecha: ' + fld);
   await pop.locator('[data-testid=folder-picker-field]').click();
-  must(/Neta/.test((await names()).join('|')), 'reabrir começa na pasta selecionada');
-  const leaf = pop.locator('[role=checkbox]', { hasText: 'Neta' });
-  must(await leaf.count() === 1 && await leaf.locator('svg').count() === 0 && await leaf.locator('.fpick-box').count() === 1, 'pasta sem subpastas mostra caixa de seleção, sem ícone de pasta'); await h.shot(pop, 'popup-folder-picker-leaf');
-  await leaf.click();
-  const f2 = (await pop.locator('[data-testid=folder-picker-field]').innerText()).replace(/\s+/g, ' ');
-  must(/Alfa filha 1 \/ Neta/.test(f2) && !(await pop.locator('[data-testid=folder-picker-panel]').count()), 'clicar na pasta sem subpastas seleciona direto e fecha: ' + f2);
-  await pop.locator('[data-testid=folder-picker-field]').click();
-  must(await pop.locator('[role=checkbox][aria-checked=true]', { hasText: 'Neta' }).count() === 1, 'reabrir mostra a caixa marcada na pasta mãe');
+  must(await pop.locator('[role=checkbox][aria-checked=true]', { hasText: 'Neta' }).count() === 1, 'reabrir mostra a pasta confirmada marcada');
   await pop.locator('.fpick-foot').getByRole('button', { name: 'Cancelar' }).click();
   // ---- popup: ícone do mesmo tamanho do texto na navegação
   await pop.getByRole('radio', { name: 'Navegar' }).click(); await wait(500);

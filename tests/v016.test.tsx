@@ -12,51 +12,51 @@ const n = (id: string, name: string, parentId: string | null, children: FolderNo
 const tree = [n('1', 'Barra', null, [n('a', 'Alfa', '1', [n('a1', 'Filha 1', 'a', [n('a1x', 'Neta', 'a1')]), n('a2', 'Filha 2', 'a')]), n('b', 'Beta', '1')]), n('2', 'Outros', null)];
 
 describe('FolderPicker', () => {
-  it('navega por subpastas e só seleciona pelo botão', () => {
-    const onChange = vi.fn();
-    render(<FolderPicker tree={tree} value="1" onChange={onChange} />);
-    fireEvent.click(screen.getByTestId('folder-picker-field'));
-    const rows = () => Array.from(document.querySelectorAll('.fpick-list .pop-row .t')).map((e) => e.textContent);
-    expect(rows()).toEqual(['Voltar', 'Alfa', 'Beta']); // aberto na pasta selecionada (Barra)
-    fireEvent.click(screen.getByTestId('fpick-a'));
+  const rows = () => Array.from(document.querySelectorAll('.fpick-list .pop-row .t')).map((e) => e.textContent);
+  const open = () => fireEvent.click(screen.getByTestId('folder-picker-field'));
+  const sel = () => screen.getByTestId('fpick-select') as HTMLButtonElement;
+
+  it('1 clique marca (ícone vira caixa marcada), outro clique desmarca (ícone volta); não fecha nem confirma', () => {
+    const onChange = vi.fn(); render(<FolderPicker tree={tree} value="" onChange={onChange} />); open();
+    const b = screen.getByTestId('fpick-2');
+        expect(b.querySelector('svg')).not.toBeNull(); // ícone de pasta
+    fireEvent.click(b);
+    expect(b.getAttribute('aria-checked')).toBe('true'); expect(b.querySelector('.fpick-box.is-on')).not.toBeNull();
+    expect(screen.getByTestId('folder-picker-panel')).toBeTruthy(); expect(onChange).not.toHaveBeenCalled();
+    expect(sel().disabled).toBe(false); expect(sel().textContent).toContain('Outros');
+    fireEvent.click(b);
+    expect(b.getAttribute('aria-checked')).toBe('false'); expect(b.querySelector('.fpick-box')).toBeNull(); expect(b.querySelector('svg')).not.toBeNull();
+    expect(sel().disabled).toBe(true);
+  });
+  it('só vale ao clicar em “Selecionar”; Cancelar descarta', () => {
+    const onChange = vi.fn(); render(<FolderPicker tree={tree} value="" onChange={onChange} />); open();
+    fireEvent.click(screen.getByTestId('fpick-2')); fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onChange).not.toHaveBeenCalled(); open();
+    fireEvent.click(screen.getByTestId('fpick-2')); fireEvent.click(sel());
+    expect(onChange).toHaveBeenCalledWith('2'); expect(screen.queryByTestId('folder-picker-panel')).toBeNull();
+  });
+  it('duplo clique abre pasta com subpastas e mantém a marcação anterior; sem subpastas não abre', () => {
+    render(<FolderPicker tree={tree} value="b" onChange={() => {}} />); open();
+    expect(rows()).toEqual(['Voltar', 'Alfa', 'Beta']); // abre na mãe da marcada
+    const a = screen.getByTestId('fpick-a');
+    fireEvent.click(a); fireEvent.click(a); fireEvent.doubleClick(a);
     expect(rows()).toEqual(['Voltar', 'Filha 1', 'Filha 2']);
-    expect(onChange).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId('fpick-a1'));
-    expect(rows()).toEqual(['Voltar', 'Neta']);
-    fireEvent.click(screen.getByTestId('fpick-select'));
-    expect(onChange).toHaveBeenCalledWith('a1');
-    expect(screen.queryByTestId('folder-picker-panel')).toBeNull();
-  });
-  it('pasta sem subpastas vira caixa de seleção e seleciona com um clique, sem abrir', () => {
-    const onChange = vi.fn();
-    render(<FolderPicker tree={tree} value="1" onChange={onChange} />);
-    fireEvent.click(screen.getByTestId('folder-picker-field'));
-    fireEvent.click(screen.getByTestId('fpick-a')); // Alfa tem filhas: abre
-    const leaf = screen.getByTestId('fpick-a2');
-    expect(leaf.getAttribute('role')).toBe('checkbox');
-    expect(leaf.getAttribute('aria-checked')).toBe('false');
-    expect(leaf.querySelector('svg')).toBeNull(); // sem ícone de pasta nem seta
-    fireEvent.click(leaf);
-    expect(onChange).toHaveBeenCalledWith('a2');
-    expect(screen.queryByTestId('folder-picker-panel')).toBeNull();
-  });
-  it('reabre na mãe quando a pasta escolhida é folha, com a caixa marcada', () => {
-    render(<FolderPicker tree={tree} value="a2" onChange={() => {}} />);
-    fireEvent.click(screen.getByTestId('folder-picker-field'));
-    expect(screen.getByTestId('fpick-a2').getAttribute('aria-checked')).toBe('true');
-  });
-  it('Voltar sobe um nível e a raiz não permite selecionar', () => {
-    render(<FolderPicker tree={tree} value="a1" onChange={() => {}} />);
-    fireEvent.click(screen.getByTestId('folder-picker-field'));
+    expect(sel().textContent).toContain('Beta'); // a marcação de antes do duplo clique continua
     fireEvent.click(screen.getByTestId('fpick-up'));
-    expect(document.querySelector('.pop-crumb-cur')?.textContent).toBe('Alfa');
-    fireEvent.click(screen.getByLabelText('Início'));
-    expect((screen.getByTestId('fpick-select') as HTMLButtonElement).disabled).toBe(true);
-    expect(pathTo(tree, 'a1x').map((x) => x.name)).toEqual(['Barra', 'Alfa', 'Filha 1', 'Neta']);
+    expect(screen.getByTestId('fpick-b').getAttribute('aria-checked')).toBe('true');
+    fireEvent.doubleClick(screen.getByTestId('fpick-b')); // folha: nada abre
+    expect(rows()).toEqual(['Voltar', 'Alfa', 'Beta']);
   });
-  it('o campo mostra o caminho completo', () => {
+  it('marcar outra pasta desmarca a anterior (uma só)', () => {
+    render(<FolderPicker tree={tree} value="a" onChange={() => {}} />); open(); // abre na mãe de Alfa (Barra)
+    fireEvent.click(screen.getByTestId('fpick-b'));
+    expect(document.querySelectorAll('[role=checkbox][aria-checked=true]').length).toBe(1);
+    expect(screen.getByTestId('fpick-a').getAttribute('aria-checked')).toBe('false');
+  });
+  it('o campo mostra o caminho completo e pathTo funciona', () => {
     render(<FolderPicker tree={tree} value="a1" onChange={() => {}} />);
     expect(screen.getByTestId('folder-picker-field').textContent).toContain('Barra / Alfa / Filha 1');
+    expect(pathTo(tree, 'a1x').map((x) => x.name)).toEqual(['Barra', 'Alfa', 'Filha 1', 'Neta']);
   });
 });
 

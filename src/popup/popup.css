@@ -51,3 +51,4 @@ html.popup-root, .popup-body { width: 380px; min-width: 380px; max-width: 380px;
 .fpick-foot { display: flex; justify-content: flex-end; gap: 6px; }
 .fpick-box { width: 18px; height: 18px; flex: none; display: inline-grid; place-items: center; border: 1.5px solid var(--border-strong); border-radius: 5px; color: var(--accent-contrast, #fff); }
 .fpick-box.is-on { background: var(--accent); border-color: var(--accent); }
+.fpick-tip { margin: 0; }

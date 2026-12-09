@@ -320,3 +320,14 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 
 - Legibilidade do ícone em 16 px na barra do Chrome e em tema claro (só a barra superior do app foi conferida em captura).
 - Tema claro, teclado e leitor de tela no seletor de pastas.
+
+## 0.16.2 — Seletor de pastas: marcar com um clique, abrir com duplo clique
+
+- [ ] Popup › Adicionar: 1 clique marca/desmarca (ícone ↔ caixa); duplo clique abre pasta com subpastas; em pasta sem subpastas o duplo clique não abre; só o botão “Selecionar …” confirma.
+- [ ] Velocidade do duplo clique (configuração do sistema) e uso com trackpad/toque.
+
+**NÃO verificado nesta versão:**
+
+- Teclado: Tab/Espaço marcam e → abre (coberto só em teste unitário parcial); leitor de tela.
+- Tema claro; listas com muitas pastas e nomes longos.
+- Duplo clique muito lento (acima de ~600 ms entre os cliques conta como dois cliques isolados).
