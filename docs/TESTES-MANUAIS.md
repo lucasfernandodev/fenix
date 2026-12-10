@@ -359,3 +359,14 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 - Botão “Atualizar campo” com textos muito longos (sobreposição do ícone) e tema claro; teclado e leitor de tela.
 - Fechar o seletor com Tab em navegadores/versões que não informam `relatedTarget`.
 - Desfazer: “Atualizar campo” substitui o texto sem opção de desfazer.
+
+## 0.17.1 — Popup: aba Editar só para página salva
+
+- [ ] Página não salva: abas “Navegar / Adicionar”. Página já salva: “Navegar / Editar”, com o favorito salvo carregado.
+- [ ] Salvar uma página nova e reabrir o popup nela: aba passa a “Editar”.
+- [ ] 24 px entre as abas e “Gerenciar”.
+
+**NÃO verificado nesta versão:**
+
+- O rótulo logo depois de salvar um favorito novo sem fechar o popup (continua “Adicionar” até reabrir).
+- Piscar do rótulo (“…”) em sites onde a consulta demora; tema claro.

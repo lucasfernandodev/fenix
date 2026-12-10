@@ -11,7 +11,7 @@ run('popup', async (h) => {
   must(await pop.evaluate(() => document.documentElement.scrollWidth <= 396), 'popup sem rolagem horizontal');
   must(await pop.getByTestId('domain-count').count() === 0, 'texto de favoritos do mesmo domínio removido');
   must(await pop.evaluate(() => document.documentElement.clientWidth) === 396, 'popup com 396 px de largura');
-  must(await pop.getByRole('radio', { name: 'Editar' }).count() === 1 && await pop.getByRole('radio', { name: 'Adicionar' }).count() === 0, 'aba do cabeçalho chama “Editar”');
+  must(await pop.getByRole('radio', { name: 'Adicionar' }).count() === 1 && await pop.getByRole('radio', { name: 'Editar' }).count() === 0 && await pop.getByRole('radio', { name: 'Navegar' }).count() === 1, 'página não salva: abas Navegar / Adicionar');
   must(await pop.getByLabel('Endereço (URL)').inputValue() === base + '/guia/novo', 'campo de URL editável abaixo do título');
   must(await pop.getByLabel('Descrição').count() === 0 && await pop.getByLabel('Anotações').count() === 0, 'descrição e anotações começam ocultas');
   await pop.getByTestId('advanced-toggle').click(); must(await pop.getByLabel('Descrição').count() === 1 && await pop.getByLabel('Anotações').count() === 1, '“Avançado” mostra descrição e anotações');

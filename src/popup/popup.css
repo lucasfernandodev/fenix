@@ -2,7 +2,7 @@
 html.popup-root, .popup-body { width: 396px; min-width: 396px; max-width: 396px; }
 .popup-body { margin: 0; min-height: 200px; max-height: 600px; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; }
 .pop { display: flex; flex-direction: column; gap: 10px; padding: 12px; box-sizing: border-box; width: 100%; }
-.pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pop-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .pop-head .brand { font-weight: 700; display: flex; align-items: center; gap: 6px; }
 .pop-sug { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px; display: flex; flex-direction: column; gap: 6px; background: var(--surface-2); }
 .pop-sug-item { display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; min-width: 0; }

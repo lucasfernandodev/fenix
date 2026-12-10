@@ -84,11 +84,10 @@ function TagPicker({ all, chosen, pending, suggested, onChange }: { all: Tag[]; 
   );
 }
 
-function AddForm({ page }: { page: PageData }) {
+function AddForm({ page, sug }: { page: PageData; sug: ReturnType<typeof useAsync<Awaited<ReturnType<typeof api.popup.suggest>> | null>> }) {
   const { toast } = useApp();
   const tree = useAsync(() => api.folders.tree(), []);
   const tags = useAsync(() => api.tags.list(), []);
-  const sug = useAsync(() => api.popup.suggest(page.url), [page.url]);
   const have = useAsync(() => api.thumbs.status([page.url]), [page.url]);
   const folders = useMemo(() => flat(tree.data ?? []), [tree.data]);
   const exact: Bookmark | null = sug.data?.exact ?? null;
@@ -225,6 +224,7 @@ function Browse() {
 
 export function PopupApp() {
   const [page, setPage] = useState<PageData | null | undefined>(undefined);
+  const sug = useAsync(async () => (page ? api.popup.suggest(page.url) : null), [page?.url]);
   const [view, setView] = useState<'browse' | 'add'>('add');
   useEffect(() => { document.documentElement.classList.add('popup-root'); void currentPage().then((p) => { setPage(p); if (!p) setView('browse'); }); }, []);
   const manage = () => { void chrome.tabs.create({ url: chrome.runtime.getURL('app.html#/manager') }); window.close(); };
@@ -238,10 +238,10 @@ export function PopupApp() {
         </div>
       )}
       <div className="pop-head">
-        <Segmented label="Modo" value={view} onChange={setView} options={[{ value: 'browse', label: 'Navegar' }, { value: 'add', label: 'Editar' }]} />
+        <Segmented label="Modo" value={view} onChange={setView} options={[{ value: 'browse', label: 'Navegar' }, { value: 'add', label: !page ? 'Adicionar' : sug.data === undefined && !sug.error ? '…' : sug.data?.exact ? 'Editar' : 'Adicionar' }]} />
         <Button size="sm" onClick={manage}>Gerenciar <Icon name="external" size={14} /></Button>
       </div>
-      {view === 'browse' ? <Browse /> : page === undefined ? <p className="pop-msg">Lendo a aba…</p> : page === null ? <p className="pop-msg">Esta aba não pode ser salva (só páginas http/https).</p> : <AddForm page={page} />}
+      {view === 'browse' ? <Browse /> : page === undefined ? <p className="pop-msg">Lendo a aba…</p> : page === null ? <p className="pop-msg">Esta aba não pode ser salva (só páginas http/https).</p> : <AddForm page={page} sug={sug} />}
     </div>
   );
 }

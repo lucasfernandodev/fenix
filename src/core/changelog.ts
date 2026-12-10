@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.17.1', date: '2026-12-09',
+    added: [],
+    improved: [
+      'Popup: 24 px de espaço entre as abas e o botão “Gerenciar”.',
+    ],
+    fixed: [
+      'Popup: a aba só se chama “Editar” quando a página atual já está nos favoritos (e então carrega o favorito salvo, com “Atualizar campo”); caso contrário as abas são “Navegar / Adicionar”. Na 0.17.0 ela se chamava “Editar” sempre.',
+    ],
+  },
+  {
     version: '0.17.0', date: '2026-12-09',
     added: [
       'Popup › Editar: campo de URL (editável) abaixo do título; seção “Avançado” (recolhida por padrão) com Descrição e Anotações.',

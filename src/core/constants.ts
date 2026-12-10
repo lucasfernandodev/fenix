@@ -1,5 +1,5 @@
 export const APP_NAME = 'Fenix';
-export const APP_VERSION = '0.17.0';
+export const APP_VERSION = '0.17.1';
 export const DB_NAME = 'fenix';
 export const DB_VERSION = 4;
 export const MESSAGE_TAG = '__fenix';
