@@ -7,5 +7,6 @@
     if (saved === 'light' || saved === 'dark') t = saved;
     else if (saved === 'system') t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t);
+    try { if (chrome.extension.inIncognitoContext) document.documentElement.setAttribute('data-incognito', 'true'); } catch (e) {}
   } catch (e) {}
 })();

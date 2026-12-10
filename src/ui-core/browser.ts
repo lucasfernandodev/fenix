@@ -1,3 +1,6 @@
+/** A página está numa janela anônima (a extensão precisa ter “Permitir no modo anônimo”). */
+export function inIncognito(): boolean { try { return chrome.extension.inIncognitoContext === true; } catch { return false; } }
+
 /** Abrir páginas e pedir permissões opcionais (APIs de navegador que não são dados da extensão). */
 export function openUrl(url: string, background = false): void {
   if (background) { try { void chrome.tabs.create({ url, active: false }); return; } catch { /* cai para window.open */ } }

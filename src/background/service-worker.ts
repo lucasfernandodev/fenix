@@ -1,4 +1,5 @@
 import { APP_PAGE, MESSAGE_TAG } from '@/core/constants';
+import { redirectIncognitoNewTab } from './incognito-home';
 import { chromeMarkers } from '@/modules/data-safety/markers';
 import { registerBookmarkListeners } from '@/integrations/chrome-bookmarks/listeners';
 import { Runtime } from './runtime';
@@ -97,6 +98,12 @@ let snapTimer: ReturnType<typeof setTimeout> | null = null;
 const snapshotSoon = () => { if (snapTimer) clearTimeout(snapTimer); snapTimer = setTimeout(() => { snapTimer = null; void runtime.api.sessions.snapshot().catch(quiet); }, 3000); };
 chrome.tabs.onCreated.addListener((tab) => {
   snapshotSoon();
+  // Nova aba anônima: o Chrome ignora chrome_url_overrides nela; levamos para a página inicial do Fenix.
+  void redirectIncognitoNewTab({ id: tab.id ?? -1, incognito: tab.incognito, url: tab.url, pendingUrl: tab.pendingUrl }, {
+    hasTabsPermission: () => chrome.permissions.contains({ permissions: ['tabs'] }).catch(() => false),
+    navigate: async (id, url) => { await chrome.tabs.update(id, { url }); },
+    homeUrl: chrome.runtime.getURL(APP_PAGE),
+  }).catch(quiet);
   void runtime.newTab.onCreated({ id: tab.id ?? -1, windowId: tab.windowId, index: tab.index, url: tab.url, pendingUrl: tab.pendingUrl, title: tab.title, pinned: tab.pinned, active: tab.active, incognito: tab.incognito, discarded: !!tab.discarded }).catch(quiet);
 });
 chrome.tabs.onUpdated.addListener((_id, info) => { if (info.status === 'complete' || info.url) snapshotSoon(); });

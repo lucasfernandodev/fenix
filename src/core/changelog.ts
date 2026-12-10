@@ -2,6 +2,15 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.18.0', date: '2026-12-10',
+    added: [],
+    improved: [
+      'Nova aba no modo anônimo abre a Homepage do Fenix. O Chrome não permite que extensões troquem a nova aba anônima, então o Fenix leva a aba anônima em branco para a Homepage (precisa de “Permitir no modo anônimo” e da permissão opcional “Abas”).',
+      'Modo anônimo usa um destaque alaranjado em todas as telas (Homepage, Gerenciar, Configurações e popup), no lugar da cor escolhida em Aparência.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.17.1', date: '2026-12-09',
     added: [],
     improved: [

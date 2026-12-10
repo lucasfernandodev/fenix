@@ -603,3 +603,7 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Popup: `Float` envolve o campo e mostra o botão “Atualizar campo” só quando a página tem valor diferente do campo (apenas favorito salvo). `url` é estado próprio e validado (`http(s)`); `bookmarks.update` aceita `url`.
 - `FolderPicker`: `openPanel()` define o nível inicial e zera a marcação na mesma renderização que abre; fechar por `pointerdown` fora, `blur` com `relatedTarget` fora e Esc.
 - Miniatura do popup: `auto | link | none`; `auto` usa o modo `auto` do módulo (og → captura).
+
+### Decisões da 0.18.0
+- O Chrome não deixa extensões substituir a nova aba anônima via `chrome_url_overrides` (documentado). O service worker redireciona abas anônimas em branco para a Homepage (`src/background/incognito-home.ts`), exigindo a permissão opcional `tabs` e “Permitir no modo anônimo”. Sem a permissão não há como distinguir nova aba de link aberto, então nada é redirecionado.
+- Destaque laranja: `data-incognito` no `<html>` (definido em `theme-init.js` e `applyTheme`) + regras em `themes.css`; a cor escolhida em Aparência vale só nas janelas normais. Sem opção nova (fixo), a pedido.
