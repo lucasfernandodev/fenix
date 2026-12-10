@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Entity } from '@/core/change-bus';
 import type { Settings } from '@/modules/settings/registry';
 import { api, subscribe } from './client';
-import { inIncognito } from './browser';
 
 export interface ToastItem { id: number; text: string; kind: 'info' | 'success' | 'error'; action?: { label: string; run: () => void } }
 export type Rev = Record<Entity, number>;
@@ -24,9 +23,7 @@ export const useApp = (): Ctx => { const c = useContext(C); if (!c) throw new Er
 export function applyTheme(theme: string, accent: string, density = 'comfortable'): void {
   const dark = theme === 'dark' || (theme === 'system' && !window.matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  // Modo anônimo: destaque alaranjado fixo (themes.css) no lugar da cor escolhida.
-  if (inIncognito()) { document.documentElement.setAttribute('data-incognito', 'true'); document.documentElement.style.removeProperty('--accent'); }
-  else document.documentElement.style.setProperty('--accent', accent);
+  document.documentElement.style.setProperty('--accent', accent);
   document.documentElement.setAttribute('data-density', density === 'compact' ? 'compact' : 'comfortable');
   try { window.localStorage.setItem('fenix-theme', theme); } catch { /* localStorage não é garantido */ }
 }

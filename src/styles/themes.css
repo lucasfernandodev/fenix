@@ -25,7 +25,3 @@
   /* o destaque claro não tem contraste como TEXTO sobre fundo claro */
   --accent-text: color-mix(in srgb, var(--accent) 55%, black);
 }
-
-/* Modo anônimo: destaque alaranjado em todas as telas (a cor escolhida nas opções vale só nas janelas normais). */
-:root[data-incognito='true'] { --accent: #ff8a3d; }
-:root[data-incognito='true'][data-theme='light'] { --accent: #d9480f; }

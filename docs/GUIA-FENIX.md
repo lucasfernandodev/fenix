@@ -604,6 +604,5 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - `FolderPicker`: `openPanel()` define o nível inicial e zera a marcação na mesma renderização que abre; fechar por `pointerdown` fora, `blur` com `relatedTarget` fora e Esc.
 - Miniatura do popup: `auto | link | none`; `auto` usa o modo `auto` do módulo (og → captura).
 
-### Decisões da 0.18.0
-- O Chrome não deixa extensões substituir a nova aba anônima via `chrome_url_overrides` (documentado). O service worker redireciona abas anônimas em branco para a Homepage (`src/background/incognito-home.ts`), exigindo a permissão opcional `tabs` e “Permitir no modo anônimo”. Sem a permissão não há como distinguir nova aba de link aberto, então nada é redirecionado.
-- Destaque laranja: `data-incognito` no `<html>` (definido em `theme-init.js` e `applyTheme`) + regras em `themes.css`; a cor escolhida em Aparência vale só nas janelas normais. Sem opção nova (fixo), a pedido.
+### Decisões da 0.18.1
+- A 0.18.0 foi desfeita: o Chrome não permite trocar a nova aba anônima e a página da extensão ficou bloqueada nela. Redirecionar por `tabs.update` e o destaque laranja do anônimo saíram. Se voltar, repensar a abordagem antes.

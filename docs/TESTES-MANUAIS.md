@@ -371,16 +371,10 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 - O rótulo logo depois de salvar um favorito novo sem fechar o popup (continua “Adicionar” até reabrir).
 - Piscar do rótulo (“…”) em sites onde a consulta demora; tema claro.
 
-## 0.18.0 — Anônimo: página inicial na nova aba e destaque laranja
+## 0.18.1 — Desfaz a 0.18.0 (anônimo)
 
-- [ ] Chrome de verdade: em chrome://extensions › Fenix › ative “Permitir no modo anônimo”; em Configurações › Permissões conceda “Abas”. Abra uma janela anônima e uma nova aba (Ctrl+T): deve abrir a Homepage do Fenix com destaque laranja.
-- [ ] Sem a permissão “Abas”: a nova aba anônima continua a página padrão do Chrome (esperado).
-- [ ] Abrir um link em nova aba anônima (clique direito › abrir em janela anônima) NÃO deve ser redirecionado.
-- [ ] Popup, Gerenciar e Configurações dentro da janela anônima: laranja nos botões, chips, interruptores e seleção; no tema claro, texto branco legível nos botões.
-- [ ] Os dados (favoritos, tags) aparecem na Homepage anônima como na normal.
+- [ ] Nova aba em janela anônima volta a ser a página padrão do Chrome; o Fenix não muda de cor no anônimo.
 
 **NÃO verificado nesta versão:**
 
-- Nova aba anônima redirecionada pela extensão: só testei com Chromium automatizado e o “permitir no anônimo” gravado no perfil; o Chrome de verdade não foi testado.
-- A página da extensão renderizada dentro de uma janela anônima real: o Chromium de teste bloqueia extensões carregadas por linha de comando no anônimo; o laranja foi testado simulando o contexto anônimo.
-- Piscar da página padrão do Chrome antes do redirecionamento; Chrome diferente do Chromium; tema claro com dados reais.
+- Mesmo código da 0.17.1; só a regressão automática foi rodada.
