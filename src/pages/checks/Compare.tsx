@@ -20,13 +20,13 @@ export function Compare() {
   const route = useRoute();
   const tree = useAsync(() => api.folders.tree(), [rev.folder]);
   const [a, setA] = useState<string | null>(route.query.get('a'));
-  const [b, setB] = useState<string | null>(null);
+  const [b, setB] = useState<string | null>(route.query.get('b'));
   const [mode, setMode] = useState<CompareMode>('equivalent');
   const [sub, setSub] = useState(false);
   const [tab, setTab] = useState<Tab>('onlyA');
   const [picker, setPicker] = useState<'a' | 'b' | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
-  useEffect(() => { const q = route.query.get('a'); if (q) setA(q); }, [route.query]);
+  useEffect(() => { const q = route.query.get('a'), w = route.query.get('b'); if (q) setA(q); if (w) setB(w); }, [route.query]);
   const res = useAsync(() => (a && b ? api.checks.compare(a, b, mode, sub) : Promise.resolve(null)), [a, b, mode, sub, rev.bookmark, rev.folder]);
   const r = res.data;
   const paths = r?.paths ?? {};

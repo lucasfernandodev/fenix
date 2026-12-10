@@ -6,8 +6,6 @@ import { dragging, endDrag, startDrag, useDragging, wantsCopy, zoneOf } from '@/
 import { useItemOps } from '@/ui-core/manager-ops';
 import { faviconUrl } from '@/ui-core/favicon';
 import { InfoTip, Button, EmptyState, Icon, Input, MenuPopup, Spinner, type MenuGroup } from '@/components/ui';
-import { useOpenThumbs } from '@/components/ThumbsModal';
-import { navigate } from '@/ui-core/router';
 import { openIncognito, openSame, openUrl } from '@/ui-core/browser';
 import { BatchTagsModal, BookmarkDialog, FolderDialog } from '@/components/dialogs/EditDialogs';
 import { DetailsModal } from '@/components/dialogs/DetailsModal';
@@ -18,6 +16,7 @@ import type { Bookmark, FolderNode, ItemRef, Tag } from '@/core/types';
 import { useSelection } from './useSelection';
 import { ThumbCard, RowItem } from './EntryViews';
 import { useThumbGrid } from './useThumbGrid';
+import { useItemMenu, type Target } from './useItemMenu';
 import { descendantIdsOf, findNode, folderEntries, keyOf, locLabel, pathTo, refOf, resolveLoc, titleOf, type Entry, type Loc, type PaneState } from './location';
 
 export interface PaneHandle {
@@ -57,7 +56,6 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   const [filter, setFilter] = useState('');
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; e: Entry } | null>(null);
-  const openThumbs = useOpenThumbs();
   const [hint, setHint] = useState<Hint | null>(null);
   const [searchText, setSearchText] = useState(loc.kind === 'search' ? loc.ref ?? '' : '');
 
@@ -211,34 +209,16 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   };
 
   /** Menu de contexto: age no que está selecionado (se o item clicado não estava, ele passa a ser o único selecionado). */
+  const itemMenu = useItemMenu({ tree, tags });
   const menuGroups = (e: Entry): MenuGroup[] => {
     const group = sel.has(keyOf(e)) ? selected : [e];
-    const refs = group.map(refOf); const bms = group.flatMap((x) => (x.kind === 'bookmark' ? [x.bm] : []));
-    const disabled = new Set(group.filter((x) => x.kind === 'folder').flatMap((x) => [...descendantIdsOf((x as { node: FolderNode }).node)]));
     const one = group.length === 1 ? group[0] : null;
-    const head: MenuGroup['items'] = !one ? [] : one.kind === 'folder'
+    const open: MenuGroup['items'] = !one ? [] : one.kind === 'folder'
       ? [{ label: 'Abrir pasta', onSelect: () => openEntry(one) }]
       : [{ label: 'Abrir em nova aba', onSelect: () => openUrl(one.bm.url, !!settings?.general.openInBackground) }, { label: 'Abrir em segundo plano', onSelect: () => openUrl(one.bm.url, true) },
          { label: 'Abrir nesta aba', onSelect: () => openSame(one.bm.url) }, { label: 'Abrir em janela anônima', onSelect: () => { void openIncognito(one.bm.url).catch((er: Error) => toast(er.message, 'error')); } },
          { label: 'Copiar endereço', onSelect: () => { void navigator.clipboard?.writeText(one.bm.url).then(() => toast('Endereço copiado.', 'success')).catch(() => toast('Não foi possível copiar.', 'error')); } }];
-    const edit: MenuGroup['items'] = !one ? [] : [
-      ...(one.kind === 'bookmark' && ui?.detailsPanel !== false ? [{ label: 'Detalhes e relacionados', onSelect: () => setDialog({ t: 'details', bm: one.bm }) }] : []),
-      { label: 'Editar', onSelect: () => setDialog(one.kind === 'folder' ? { t: 'folder', edit: one.node } : { t: 'bookmark', edit: one.bm }) },
-    ];
-    const folders = group.flatMap((x) => (x.kind === 'folder' ? [x.node] : []));
-    return [
-      { items: head }, { items: edit },
-      { items: [
-        { label: 'Mover para…', onSelect: () => setDialog({ t: 'move', items: refs, disabled }) },
-        { label: 'Copiar para…', onSelect: () => setDialog({ t: 'copy', items: refs }) },
-        ...(bms.length ? [{ label: 'Tags…', onSelect: () => setDialog({ t: 'tags' }) }] : []),
-      ] },
-      { items: [
-        ...(bms.length ? [{ label: bms.length > 1 ? 'Atualizar miniaturas' : 'Atualizar miniatura', onSelect: () => openThumbs({ urls: bms.map((b) => b.url) }) }] : []),
-        ...(folders.length === 1 && !bms.length ? [{ label: 'Baixar miniaturas…', onSelect: () => openThumbs({ folderId: folders[0].id }) }, { label: 'Comparar com outra pasta…', onSelect: () => navigate(`/checks/compare?a=${encodeURIComponent(folders[0].id)}`) }] : []),
-      ] },
-      { items: [{ label: 'Excluir', danger: true, onSelect: () => requestDelete(refs) }] },
-    ].filter((g) => g.items.length);
+    return itemMenu.build(group.map((x): Target => (x.kind === 'folder' ? { kind: 'folder', node: x.node } : { kind: 'bookmark', bm: x.bm })), open);
   };
   const modeText = hint ? (hint.copy ? 'Copiar' : 'Mover') : null;
   return (
@@ -313,6 +293,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
           : entries.map(renderEntry)}
       </div>
 
+      {itemMenu.dialogs}
       {menu && <MenuPopup label={`Ações de ${titleOf(menu.e)}`} point={{ x: menu.x, y: menu.y }} groups={menuGroups(menu.e)} onClose={() => setMenu(null)} />}
       {dialog?.t === 'bookmark' && (node || dialog.edit) && <BookmarkDialog initial={dialog.edit} tags={tags} onClose={() => setDialog(null)} onSave={async (f) => !!(await attempt(() => dialog.edit ? api.bookmarks.update(dialog.edit.id, f) : api.bookmarks.create({ ...f, folderId: (node as FolderNode).id })))} />}
       {dialog?.t === 'folder' && node && <FolderDialog initial={dialog.edit} onClose={() => setDialog(null)} onSave={async (name, excluded) => !!(await attempt(async () => {

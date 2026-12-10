@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.19.0', date: '2026-12-10',
+    added: [],
+    improved: [
+      'Menu de contexto único de pastas e favoritos, o mesmo na árvore e nas listas/miniaturas/painéis do Gerenciar e nos carrosséis e resultados da Homepage: Renomear, Editar, Detalhes (agora também para pastas), Copiar para…, Mover para…, Excluir, além de Baixar miniatura(s), Comparar pastas (com duas pastas selecionadas; com uma, “Comparar com outra pasta…”) e Verificar links quebrados (favoritos ou todos os de uma pasta e subpastas).',
+      'Pastas de topo do Chrome mostram Renomear, Editar, Mover e Excluir desativados. O comparador aceita as duas pastas no endereço (?a=…&b=…).',
+      'Nenhuma regra de copiar/mover/colar mudou nesta versão.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.18.1', date: '2026-12-10',
     added: [],
     improved: [

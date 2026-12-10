@@ -92,7 +92,7 @@ run('homepopup', async (h) => {
   must(await page.locator('.ccard-thumb--folder img').count() >= 1, 'a colagem usa a miniatura do favorito da pasta'); await h.shot(page, 'carousel-folder');
   const fb = await h.boxes('.ccard--folder'); const bb = await h.boxes('.ccard:not(.ccard--folder)'); h.out.cards = { folder: fb[0], bm: bb[0] };
   await page.locator('[data-testid=car-folder]').click({ button: 'right' });
-  const fm = await page.getByRole('menuitem').allInnerTexts(); must(fm.join('|') === 'Abrir pasta|Editar|Mover para…|Baixar miniaturas…|Excluir', 'menu da pasta: ' + fm);
+  const fm = await page.getByRole('menuitem').allInnerTexts(); must(fm.join('|') === 'Abrir pasta|Renomear|Editar|Detalhes|Copiar para…|Mover para…|Baixar miniaturas da pasta…|Comparar com outra pasta…|Verificar links quebrados|Excluir', 'menu da pasta: ' + fm);
   await page.getByRole('menuitem', { name: 'Editar' }).click(); await page.getByLabel('Nome').fill('Sub renomeada'); await page.getByRole('button', { name: /Salvar/ }).click(); await wait(800);
   must((await h.native()).some((s) => s.includes('Sub renomeada')), 'editar a pasta pelo menu renomeia no Chrome');
   await page.locator('[data-testid=car-folder]').click({ button: 'right' }); await page.getByRole('menuitem', { name: 'Excluir' }).click(); await page.locator('.modal').getByRole('button', { name: 'Excluir' }).click(); await wait(900);

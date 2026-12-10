@@ -4,16 +4,14 @@ import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
 import { useItemOps } from '@/ui-core/manager-ops';
 import { Button, EmptyState, Spinner } from '@/components/ui';
-import { BatchTagsModal, BookmarkDialog, FolderDialog } from '@/components/dialogs/EditDialogs';
+import { BatchTagsModal, BookmarkDialog } from '@/components/dialogs/EditDialogs';
 import { FolderPickerModal } from '@/components/dialogs/FolderPicker';
-import { DetailsModal } from '@/components/dialogs/DetailsModal';
 import { SearchView } from '@/pages/search/SearchPage';
 import { joinPath } from '@/core/paths';
-import { descendantIdsOf, findNode, pathTo } from '@/pages/manager/location';
-import { ConfirmModal } from '@/components/dialogs/ConfirmModal';
+import { findNode, pathTo } from '@/pages/manager/location';
+import { useItemMenu } from '@/pages/manager/useItemMenu';
 import type { FolderNode } from '@/core/types';
 import { plural } from '@/core/i18n';
-import type { Bookmark, Folder } from '@/core/types';
 import type { CarouselConfig, CarouselView } from '@/modules/home/service';
 import { BookmarkCard, Carousel, type CardActions } from './Carousel';
 import { TopSites } from './TopSites';
@@ -37,9 +35,8 @@ function SessionOffer() {
 const namesOf = (t: FolderNode[], id: string): string[] => pathTo(t, id).map((n) => n.name);
 
 type Dialog =
-  | { t: 'add'; folderId: string } | { t: 'edit'; b: Bookmark } | { t: 'details'; b: Bookmark } | { t: 'move'; ids: string[] }
-  | { t: 'pick'; index: number | 'new' } | { t: 'tags' }
-  | { t: 'folderEdit'; f: Folder } | { t: 'folderMove'; f: Folder } | { t: 'folderDel'; f: Folder };
+  | { t: 'add'; folderId: string } | { t: 'move'; ids: string[] }
+  | { t: 'pick'; index: number | 'new' } | { t: 'tags' };
 
 /** Homepage: campo de pesquisa central, Mais visitados e carrosséis de pastas, sobre uma imagem de fundo opcional (local ao dispositivo). */
 export function HomePage() {
@@ -62,13 +59,13 @@ export function HomePage() {
   const setItems = useCallback((next: CarouselConfig[]) => updateSettings({ carousels: { items: next } }), [updateSettings]);
   const patch = (i: number, p: Partial<CarouselConfig>) => void setItems(items.map((c, k) => (k === i ? { ...c, ...p } : c)));
 
+  const itemMenu = useItemMenu({ tree: tree.data ?? [], tags: tagList });
   const actions: CardActions = useMemo(() => ({
-    folderEdit: (f) => setDialog({ t: 'folderEdit', f }), folderMove: (f) => setDialog({ t: 'folderMove', f }), folderRemove: (f) => setDialog({ t: 'folderDel', f }),
     select: (id, on) => setSelected((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; }),
-    edit: (b) => setDialog({ t: 'edit', b }), details: (b) => setDialog({ t: 'details', b }), moveTo: (b) => setDialog({ t: 'move', ids: [b.id] }),
-    remove: (b) => void ops.remove([{ kind: 'bookmark', id: b.id }], trashOn),
+    bookmarkMenu: (b, open) => itemMenu.build([{ kind: 'bookmark', bm: b }], open),
+    folderMenu: (f, open) => { const node = findNode(tree.data ?? [], f.id); return node ? itemMenu.build([{ kind: 'folder', node }], open) : open.length ? [{ items: open }] : []; },
     drop: (its, folderId, name, copy) => void (copy ? ops.copy : ops.move)(its, folderId, name),
-  }), [ops, trashOn]);
+  }), [ops, itemMenu, tree.data]);
 
   const reorderDrop = (to: number) => {
     const from = dragIdx; setDragIdx(null);
@@ -88,7 +85,6 @@ export function HomePage() {
   const all = views.flatMap((v) => v.items.flatMap((it) => (it.kind === 'bookmark' ? [it.bookmark] : [])));
   const selBookmarks = all.filter((b) => selected.has(b.id));
   const clear = () => setSelected(new Set());
-  const detailsPath = (b: Bookmark) => namesOf(tree.data ?? [], b.folderId);
 
   return (
     <div className="home" data-searching={searching || undefined}
@@ -126,19 +122,10 @@ export function HomePage() {
         </div>
       )}
       {dialog?.t === 'add' && <BookmarkDialog tags={tagList} onClose={() => setDialog(null)} onSave={async (f) => !!(await attempt(() => api.bookmarks.create({ ...f, folderId: dialog.folderId })))} />}
-      {dialog?.t === 'edit' && <BookmarkDialog initial={dialog.b} tags={tagList} onClose={() => setDialog(null)} onSave={async (f) => !!(await attempt(() => api.bookmarks.update(dialog.b.id, f)))} />}
-      {dialog?.t === 'details' && <DetailsModal bookmark={dialog.b} folderPath={detailsPath(dialog.b)} tags={tagList} onEdit={() => setDialog({ t: 'edit', b: dialog.b })} onClose={() => setDialog(null)} />}
       {dialog?.t === 'move' && <FolderPickerModal title="Mover para…" tree={tree.data ?? []} onClose={() => setDialog(null)}
         onPick={(id) => { const ids = dialog.ids; setDialog(null); const name = namesOf(tree.data ?? [], id).slice(-1)[0] ?? ''; void ops.move(ids.map((i) => ({ kind: 'bookmark' as const, id: i })), id, name).then((ok) => ok && clear()); }} />}
       {dialog?.t === 'pick' && <FolderPickerModal title={dialog.index === 'new' ? 'Pasta do novo carrossel' : 'Alterar pasta do carrossel'} confirmLabel="Usar esta pasta" tree={tree.data ?? []} onClose={() => setDialog(null)} onPick={pick} />}
-      {dialog?.t === 'folderEdit' && <FolderDialog initial={dialog.f} onClose={() => setDialog(null)} onSave={async (name, excluded) => !!(await attempt(async () => {
-        if (name.trim() !== dialog.f.name) await api.folders.rename(dialog.f.id, name);
-        if (excluded !== !!dialog.f.excluded) await api.folders.setExcluded(dialog.f.id, excluded);
-        return true;
-      }))} />}
-      {dialog?.t === 'folderMove' && <FolderPickerModal title={`Mover “${dialog.f.name}” para…`} tree={tree.data ?? []} disabled={(() => { const n = findNode(tree.data ?? [], dialog.f.id); return n ? descendantIdsOf(n) : new Set([dialog.f.id]); })()} onClose={() => setDialog(null)}
-        onPick={(id) => { const f = dialog.f; setDialog(null); const name = namesOf(tree.data ?? [], id).slice(-1)[0] ?? ''; void ops.move([{ kind: 'folder', id: f.id }], id, name); }} />}
-      {dialog?.t === 'folderDel' && <ConfirmModal danger title="Excluir pasta" confirmLabel="Excluir" text={`Excluir “${dialog.f.name}” e tudo que há dentro dela?${trashOn ? ' Ela vai para a lixeira e pode ser restaurada.' : ''}`} onClose={() => setDialog(null)} onConfirm={() => void ops.remove([{ kind: 'folder', id: dialog.f.id }], trashOn)} />}
+      {itemMenu.dialogs}
       {dialog?.t === 'tags' && <BatchTagsModal tags={tagList} onClose={() => setDialog(null)} onApply={(add, remove) => void attempt(async () => { await api.tags.apply(selBookmarks.map((b) => b.id), add, remove); toast('Tags atualizadas.', 'success'); })} />}
     </div>
   );

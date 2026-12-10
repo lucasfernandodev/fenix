@@ -1,15 +1,16 @@
-import { ThumbsJobButton, useOpenThumbs } from '@/components/ThumbsModal';
+import { ThumbsJobButton } from '@/components/ThumbsModal';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
 import { dragging, wantsCopy } from '@/ui-core/dnd';
 import { useItemOps } from '@/ui-core/manager-ops';
-import { navigate, useRoute } from '@/ui-core/router';
+import { useRoute } from '@/ui-core/router';
 import { Button, EmptyState, Icon, MenuPopup, Segmented, Spinner } from '@/components/ui';
 import type { FolderNode } from '@/core/types';
 import { descendantIdsOf, findNode, pathTo, sortTree, type PaneState } from './location';
 import { Pane, type PaneHandle } from './Pane';
+import { useItemMenu } from './useItemMenu';
 
 type ViewMode = 'list' | 'thumbs' | 'reorganize';
 interface Reorg { left: PaneState; right: PaneState; activePane: 'left' | 'right' }
@@ -37,7 +38,6 @@ function TreeRows({ onCtx, nodes, depth, sel, onSelect, hint, setHint, onDropOn,
 export function ManagerPage() {
   const { rev, settings, updateSettings, toast } = useApp();
   const ops = useItemOps();
-  const openThumbs = useOpenThumbs();
   const route = useRoute();
   const wanted = route.path.startsWith('/manager') ? route.query.get('folder') : null;
   const appliedFolder = useRef<string | null>(null);
@@ -48,6 +48,7 @@ export function ManagerPage() {
   const [reorg, setReorg] = useState<Reorg | null>(null);
   const [treeHint, setTreeHint] = useState<string | null>(null);
   const [ctx, setCtx] = useState<{ node: FolderNode; x: number; y: number } | null>(null);
+  const itemMenu = useItemMenu({ tree: tree.data ?? [], tags: tags.data ?? [] });
   const left = useRef<PaneHandle>(null), right = useRef<PaneHandle>(null);
   const saved = useRef<string>('');
   const [open, setOpen] = useState<Set<string>>(new Set()); // árvore começa recolhida
@@ -130,7 +131,8 @@ export function ManagerPage() {
               onSelect={(id) => setSingle({ tabs: [{ kind: 'folder', ref: id }], active: 0 })}
               onDropOn={(ev, n) => { const p = dragging(); if (!p) return; void (wantsCopy(ev) ? ops.copy : ops.move)(p.items, n.id, n.name); }} />
           </div>
-          {ctx && <MenuPopup label={`Ações da pasta ${ctx.node.name}`} point={{ x: ctx.x, y: ctx.y }} onClose={() => setCtx(null)} groups={[{ items: [{ label: 'Baixar miniaturas…', onSelect: () => openThumbs({ folderId: ctx.node.id }) }, { label: 'Comparar com outra pasta…', onSelect: () => navigate(`/checks/compare?a=${encodeURIComponent(ctx.node.id)}`) }] }]} />}
+          {ctx && <MenuPopup label={`Ações da pasta ${ctx.node.name}`} point={{ x: ctx.x, y: ctx.y }} onClose={() => setCtx(null)} groups={itemMenu.build([{ kind: 'folder', node: ctx.node }], [{ label: 'Abrir pasta', onSelect: () => setSingle({ tabs: [{ kind: 'folder', ref: ctx.node.id }], active: 0 }) }])} />}
+          {itemMenu.dialogs}
           <div className="card pane-card">
             <Pane id="main" state={{ tabs: [{ kind: 'folder', ref: selId }], active: 0 }} onState={setSingle} tree={nodes} tags={tagList} view={mode === 'thumbs' ? 'thumbs' : 'list'} dual={false} active onActivate={() => undefined} />
           </div>

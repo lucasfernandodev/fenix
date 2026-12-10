@@ -606,3 +606,7 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 
 ### Decisões da 0.18.1
 - A 0.18.0 foi desfeita: o Chrome não permite trocar a nova aba anônima e a página da extensão ficou bloqueada nela. Redirecionar por `tabs.update` e o destaque laranja do anônimo saíram. Se voltar, repensar a abordagem antes.
+
+### Decisões da 0.19.0
+- Menu de contexto único em `src/pages/manager/useItemMenu.tsx` (hook `useItemMenu`): `build(alvos, abrir)` devolve os grupos e `dialogs` é renderizado uma vez pela página. Usado por Pane (lista/miniaturas/Reorganizar), árvore do Gerenciar e Homepage (via `CardActions.bookmarkMenu/folderMenu`). Só os itens “Abrir…” variam por tela.
+- “Copiar/Mover” do menu são os diálogos “Copiar para… / Mover para…” já existentes; não há copiar-e-colar com área de transferência (decisão pendente, junto das regras de nome repetido).

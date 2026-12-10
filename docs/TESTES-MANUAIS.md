@@ -378,3 +378,16 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 **NÃO verificado nesta versão:**
 
 - Mesmo código da 0.17.1; só a regressão automática foi rodada.
+
+## 0.19.0 — Menu de contexto único de pastas e favoritos
+
+- [ ] Clique direito numa pasta da árvore do Gerenciar, num cartão de pasta do carrossel e numa pasta da lista: mesmos itens (Abrir pasta, Renomear, Editar, Detalhes, Copiar para…, Mover para…, Baixar miniaturas da pasta…, Comparar com outra pasta…, Verificar links quebrados, Excluir).
+- [ ] Selecione duas pastas na lista (Ctrl+clique) e clique direito: aparece “Comparar pastas” e o comparador abre com as duas.
+- [ ] “Verificar links quebrados” numa pasta com sites reais: pede a permissão de acesso aos sites, abre a tela de Links e verifica só os favoritos dela e das subpastas.
+- [ ] Menu nas telas Busca e Homepage (resultados) e no tema claro; menu perto da borda da janela (rola/vira).
+
+**NÃO verificado nesta versão:**
+
+- Verificar links com sites reais e o pedido de permissão do Chrome de verdade (o teste usa um servidor local com a permissão já concedida).
+- Menu de contexto nas telas Busca e Lixeira/Duplicatas (não foram alteradas; só Gerenciar e Homepage).
+- Tema claro e mouse perto das bordas.
