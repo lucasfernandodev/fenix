@@ -1,6 +1,6 @@
 {
   "name": "fenix",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "private": true,
   "type": "module",
   "description": "Fenix — gerenciador avançado de favoritos (Chrome MV3).",

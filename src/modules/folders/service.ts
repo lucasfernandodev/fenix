@@ -87,7 +87,12 @@ export class FolderService {
 
   /** Exclui a pasta com TODA a subárvore para a lixeira. */
   delete(id: string): Promise<{ entryId: string | null; bookmarks: number; folders: number }> {
-    return this.c.engine.exclusive('folders.delete', async () => {
+    return this.c.engine.exclusive('folders.delete', () => this.deleteNow(id));
+  }
+
+  /** Igual a `delete`, mas SEM entrar na fila: só para quem já está dentro de `engine.exclusive`. `forceTrash` guarda na lixeira mesmo com ela desligada. */
+  async deleteNow(id: string, forceTrash = false): Promise<{ entryId: string | null; bookmarks: number; folders: number }> {
+    {
       const f = await this.get(id); this.notRoot(f, 'excluir');
       const s = await this.c.settings();
       const [folders, bookmarks] = await withTx(['folders', 'bookmarks'], 'readonly', async (tx) => [await foldersRepo.all(tx), await bookmarksRepo.all(tx)] as const);
@@ -95,13 +100,13 @@ export class FolderService {
       await this.c.chrome.removeTree(f.chromeFolderId as string);
       this.c.engine.guard.expect('removed', f.chromeFolderId as string);
       await withTx(['folders', 'bookmarks', 'trash'], 'readwrite', async (tx) => {
-        if (s.trash.enabled) for (const e of built.entries) await req(tx.objectStore('trash').put(e));
+        if (s.trash.enabled || forceTrash) for (const e of built.entries) await req(tx.objectStore('trash').put(e));
         for (const b of built.deleteBookmarkIds) await bookmarksRepo.delete(tx, b);
         for (const x of built.deleteFolderIds) await foldersRepo.delete(tx, x);
       });
       this.c.bus.emit('bookmark', 'folder', 'trash');
-      return { entryId: s.trash.enabled ? built.entries[0]?.id ?? null : null, bookmarks: built.deleteBookmarkIds.length, folders: built.deleteFolderIds.length };
-    });
+      return { entryId: s.trash.enabled || forceTrash ? built.entries[0]?.id ?? null : null, bookmarks: built.deleteBookmarkIds.length, folders: built.deleteFolderIds.length };
+    }
   }
 
   /** Propriedade "não verificar automaticamente" (vale para os descendentes). */

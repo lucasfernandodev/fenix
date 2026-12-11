@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.20.0', date: '2026-12-11',
+    added: [],
+    improved: [
+      'Copiar e mover (menu, “Copiar para…/Mover para…” e arrastar) agora avisam quando algo já existe no destino: pasta com o mesmo nome; favorito com a mesma URL E o mesmo título (mesma URL com título diferente não conflita). Opções: Não copiar/mover, Copiar/Mover mas manter os dois ou Substituir.',
+      'Substituir: o item antigo (pasta com todo o conteúdo, ou favorito) vai para a lixeira — mesmo com a lixeira desligada — e o novo ocupa o lugar dele, com o mesmo nome. “Desfazer” devolve também o item substituído.',
+      'Repetidos entre os próprios itens escolhidos também perguntam; em “Substituir” só o último fica. Copiar para a mesma pasta continua numerando a cópia, sem perguntar. O fluxo de sincronização com o Chrome não mudou.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.19.0', date: '2026-12-10',
     added: [],
     improved: [

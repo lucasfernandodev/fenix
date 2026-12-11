@@ -391,3 +391,18 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 - Verificar links com sites reais e o pedido de permissão do Chrome de verdade (o teste usa um servidor local com a permissão já concedida).
 - Menu de contexto nas telas Busca e Lixeira/Duplicatas (não foram alteradas; só Gerenciar e Homepage).
 - Tema claro e mouse perto das bordas.
+
+## 0.20.0 — Copiar/mover: o que já existe no destino
+
+- [ ] Copiar uma pasta “Livros” para uma pasta que já tem “Livros” (menu › Copiar para…, e também arrastando com Ctrl): aparece o modal com Não copiar / Copiar mas manter os dois / Substituir. Esc cancela tudo.
+- [ ] Substituir: a pasta antiga (com o conteúdo) aparece na Lixeira, a nova fica na mesma posição, e “Desfazer” no aviso devolve a antiga.
+- [ ] Mover favorito com a mesma URL e o mesmo título: pergunta; com a mesma URL e título diferente: NÃO pergunta.
+- [ ] Selecionar duas pastas “X” de lugares diferentes e copiar para uma pasta vazia: pergunta (repetido na seleção); Substituir deixa só uma.
+- [ ] Com a lixeira desligada, Substituir ainda envia o antigo para a lixeira.
+- [ ] Muitos itens (100+) com conflito: tempo aceitável.
+
+**NÃO verificado nesta versão:**
+
+- Arrastar e soltar (Ctrl para copiar) com conflito: só o fluxo comum de ops foi testado (menu), não o arrasto real.
+- Copiar/Mover a partir de Duplicatas, Links e Comparar (usam o mesmo código; o modal não foi aberto lá).
+- Tema claro do modal; lotes grandes.

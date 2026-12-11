@@ -94,7 +94,7 @@ export class Runtime implements ApiHost {
     const ctx = { engine: this.engine, chrome, bus: this.bus, settings: () => this.settings.get(), now };
     this.folders = new FolderService(ctx);
     this.bookmarks = new BookmarkService(ctx);
-    this.items = new ItemsService(ctx);
+    this.items = new ItemsService(ctx, { folders: this.folders, bookmarks: this.bookmarks });
     this.search = new SearchService(this.bus, now);
     this.tags = new TagService(ctx);
     this.trash = new TrashService(ctx);

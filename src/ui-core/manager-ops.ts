@@ -3,6 +3,7 @@ import { api } from './client';
 import { useApp } from './context';
 import { plural } from '@/core/i18n';
 import type { ItemRef } from '@/core/types';
+import { askConflict, type Choice } from './conflict-prompt';
 
 type Moved = Array<ItemRef & { from: { folderId: string; position: number } }>;
 
@@ -12,6 +13,13 @@ type Moved = Array<ItemRef & { from: { folderId: string; position: number } }>;
  */
 export function useItemOps() {
   const { toast, attempt } = useApp();
+  /** Pergunta o que fazer com o que já existe no destino. null = cancelou (ou deu erro): nada é feito. */
+  const resolveConflicts = async (op: 'move' | 'copy', items: ItemRef[], destId: string, destName: string): Promise<Choice | null | 'both'> => {
+    const found = await attempt(() => api.items.conflicts(items, destId));
+    if (found === undefined || found === null) return null;
+    if (!found.length) return 'both';
+    return askConflict({ op, destName, total: items.length, conflicts: found });
+  };
   return useMemo(() => {
     const word = (n: number, one: string, many: string) => plural(n, one, many);
     return {
@@ -29,20 +37,27 @@ export function useItemOps() {
           r.length ? { label: 'Desfazer', run: () => { void attempt(async () => { for (const e of r) await api.trash.restore(e); }); } } : undefined);
         return true;
       },
-      /** `index` = posição final do primeiro item (ver ItemsService). */
+      /** `index` = posição final do primeiro item (ver ItemsService). Se algo já existir no destino, pergunta (não mover / manter os dois / substituir). */
       async move(items: ItemRef[], destId: string, destName: string, index?: number): Promise<boolean> {
-        const r = await attempt(() => api.items.move(items, destId, index));
+        const choice = await resolveConflicts('move', items, destId, destName);
+        if (!choice) return false;
+        const r = await attempt(() => api.items.move(items, destId, index, choice));
         if (!r) return false;
-        if (!r.moved.length) return true; // soltar na própria pasta: nada a avisar
+        if (!r.moved.length) { if (r.skipped) toast('Nada foi movido: os itens já existiam no destino.', 'info'); return true; } // soltar na própria pasta: nada a avisar
         const moved = r.moved as Moved;
-        toast(`${word(moved.length, 'item movido', 'itens movidos')} para “${destName}”.`, 'success', { label: 'Desfazer', run: () => { void attempt(() => api.items.restore(moved)); } });
+        const trashed = r.trashed ?? [];
+        toast(`${word(moved.length, 'item movido', 'itens movidos')} para “${destName}”${trashed.length ? `; ${word(trashed.length, 'antigo foi para a lixeira', 'antigos foram para a lixeira')}` : ''}${r.skipped ? `; ${r.skipped} não ${r.skipped === 1 ? 'foi movido' : 'foram movidos'}` : ''}.`, 'success',
+          { label: 'Desfazer', run: () => { void attempt(async () => { await api.items.restore(moved); for (const e of trashed) await api.trash.restore(e); }); } });
         return true;
       },
       async copy(items: ItemRef[], destId: string, destName: string, index?: number): Promise<boolean> {
-        const r = await attempt(() => api.items.copy(items, destId, index));
+        const choice = await resolveConflicts('copy', items, destId, destName);
+        if (!choice) return false;
+        const r = await attempt(() => api.items.copy(items, destId, index, choice));
         if (!r) return false;
-        const created = r.created;
-        toast(`${word(created.length, 'item copiado', 'itens copiados')} para “${destName}”.`, 'success', {
+        const created = r.created; const trashed = r.trashed ?? [];
+        if (!created.length) { if (r.skipped) toast('Nada foi copiado: os itens já existiam no destino.', 'info'); return true; }
+        toast(`${word(created.length, 'item copiado', 'itens copiados')} para “${destName}”${trashed.length ? `; ${word(trashed.length, 'antigo foi para a lixeira', 'antigos foram para a lixeira')}` : ''}${r.skipped ? `; ${r.skipped} não ${r.skipped === 1 ? 'foi copiado' : 'foram copiados'}` : ''}.`, 'success', {
           label: 'Desfazer',
           run: () => {
             void attempt(async () => {
@@ -51,6 +66,7 @@ export function useItemOps() {
               if (b.length) entries.push(...(await api.bookmarks.delete(b)).entryIds);
               for (const f of created.filter((c) => c.kind === 'folder')) { const e = (await api.folders.delete(f.id)).entryId; if (e) entries.push(e); }
               if (entries.length) await api.trash.purge(entries); // cópia desfeita não deixa lixo na lixeira
+              for (const e of trashed) await api.trash.restore(e); // o que foi substituído volta
             });
           },
         });

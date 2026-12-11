@@ -105,7 +105,12 @@ export class BookmarkService {
 
   /** Exclui para a lixeira (com desfazer). Com a lixeira desligada, exclui de vez. */
   delete(ids: string[]): Promise<{ trashed: number; entryIds: string[] }> {
-    return this.c.engine.exclusive('bookmarks.delete', async () => {
+    return this.c.engine.exclusive('bookmarks.delete', () => this.deleteNow(ids));
+  }
+
+  /** Igual a `delete`, mas SEM entrar na fila: só para quem já está dentro de `engine.exclusive`. `forceTrash` guarda na lixeira mesmo com ela desligada. */
+  async deleteNow(ids: string[], forceTrash = false): Promise<{ trashed: number; entryIds: string[] }> {
+    {
       const s = await this.c.settings();
       const uniq = [...new Set(ids.map(String))];
       const [folders, bookmarks] = await withTx(['folders', 'bookmarks'], 'readonly', async (tx) => [await foldersRepo.all(tx), await bookmarksRepo.all(tx)] as const);
@@ -117,11 +122,11 @@ export class BookmarkService {
         if (b?.chromeBookmarkId) { await this.c.chrome.remove(b.chromeBookmarkId); this.c.engine.guard.expect('removed', b.chromeBookmarkId); }
       }
       await withTx(['bookmarks', 'trash'], 'readwrite', async (tx) => {
-        if (s.trash.enabled) for (const e of built.entries) await req(tx.objectStore('trash').put(e));
+        if (s.trash.enabled || forceTrash) for (const e of built.entries) await req(tx.objectStore('trash').put(e));
         for (const id of built.deleteBookmarkIds) await bookmarksRepo.delete(tx, id);
       });
       this.c.bus.emit('bookmark', 'trash');
-      return { trashed: built.deleteBookmarkIds.length, entryIds: s.trash.enabled ? built.entries.map((e) => e.id) : [] };
-    });
+      return { trashed: built.deleteBookmarkIds.length, entryIds: s.trash.enabled || forceTrash ? built.entries.map((e) => e.id) : [] };
+    }
   }
 }

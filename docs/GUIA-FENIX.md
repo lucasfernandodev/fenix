@@ -610,3 +610,10 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 ### Decisões da 0.19.0
 - Menu de contexto único em `src/pages/manager/useItemMenu.tsx` (hook `useItemMenu`): `build(alvos, abrir)` devolve os grupos e `dialogs` é renderizado uma vez pela página. Usado por Pane (lista/miniaturas/Reorganizar), árvore do Gerenciar e Homepage (via `CardActions.bookmarkMenu/folderMenu`). Só os itens “Abrir…” variam por tela.
 - “Copiar/Mover” do menu são os diálogos “Copiar para… / Mover para…” já existentes; não há copiar-e-colar com área de transferência (decisão pendente, junto das regras de nome repetido).
+
+### Decisões da 0.20.0 (conflitos ao copiar/mover)
+- Conflito: pasta = mesmo NOME no destino; favorito = mesma URL (exata) E mesmo título. Itens que já estão no destino (soltar na própria pasta; copiar para a mesma pasta, que numera “(2)”) não entram. Distinção por maiúsculas/minúsculas: nenhuma normalização (comparação exata).
+- Fluxo: `api.items.conflicts(itens, destino)` → modal global (`ConflictHost`, `ui-core/conflict-prompt.ts`) → `api.items.move/copy(..., escolha)`. Sem escolha, o serviço mantém o comportamento antigo (manter os dois). Tudo passa por `useItemOps`.
+- “Não copiar/mover” deixa de fora só os repetidos; os demais itens são processados. Esc/fechar cancela tudo.
+- Substituir: o novo entra na posição do antigo e o antigo vai para a lixeira SEMPRE (inclusive com a lixeira desligada: `deleteNow(..., forceTrash)`), para não perder dados. Repetidos na própria seleção: só o último fica (os anteriores não são movidos/copiados). Não se substitui uma pasta que contém o item movido.
+- Não há “colar” com área de transferência; Copiar/Mover do menu continuam “Copiar para… / Mover para…”.

@@ -7,6 +7,7 @@ import { navigate, useRoute } from '@/ui-core/router';
 import { ensurePersistence } from '@/ui-core/persistence';
 import { Icon, Spinner, Toasts, type IconName } from '@/components/ui';
 import { ThumbsHost } from '@/components/ThumbsModal';
+import { ConflictHost } from '@/components/dialogs/ConflictModal';
 import { useAsync } from '@/ui-core/hooks';
 import { DataGuardScreen } from '@/pages/safety/DataGuardScreen';
 import { HomePage } from '@/pages/home/HomePage';
@@ -77,6 +78,7 @@ function Shell() {
           : <HomePage /> /* inclui o antigo /search */}
       </main>
       <Toasts />
+      <ConflictHost />
       <FloatingDock />
     </div>
     </ThumbsHost></ProcessesProvider>
