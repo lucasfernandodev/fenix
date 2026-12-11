@@ -617,3 +617,8 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - “Não copiar/mover” deixa de fora só os repetidos; os demais itens são processados. Esc/fechar cancela tudo.
 - Substituir: o novo entra na posição do antigo e o antigo vai para a lixeira SEMPRE (inclusive com a lixeira desligada: `deleteNow(..., forceTrash)`), para não perder dados. Repetidos na própria seleção: só o último fica (os anteriores não são movidos/copiados). Não se substitui uma pasta que contém o item movido.
 - Não há “colar” com área de transferência; Copiar/Mover do menu continuam “Copiar para… / Mover para…”.
+
+### Decisões da 0.21.0 (tema claro)
+- O tema claro e o seletor já existiam (`appearance.theme`: dark/light/system); a 0.21.0 completou: `ThemeToggle` (barra superior e popup), `resolveTheme`/`useResolvedTheme` em `ui-core/context.tsx` (reativos ao `matchMedia` quando o tema é “Sistema”) e `--accent-contrast` calculado a partir do destaque (`contrastOn`).
+- O botão alterna a partir do tema efetivo e grava `light`/`dark` (sai de “Sistema”); voltar para “Sistema” é pelo seletor em Configurações › Aparência.
+- Teste: `e2e/specs/14-theme.cjs` mede o contraste do texto em todas as telas, menu e modal no claro.

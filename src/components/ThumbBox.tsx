@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { useApp } from '@/ui-core/context';
+import { useResolvedTheme } from '@/ui-core/context';
 import { faviconUrl } from '@/ui-core/favicon';
 import { dominantTone, fallbackTone, gradientFor, type Tone } from '@/ui-core/palette';
 import { Icon } from '@/components/ui';
@@ -30,9 +30,7 @@ function useTone(src: string | null, seed: string): Tone {
 }
 
 export function useDarkTheme(): boolean {
-  const { settings } = useApp();
-  const t = settings?.appearance.theme ?? 'dark';
-  return t === 'dark' || (t === 'system' && (typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)').matches : true));
+  return useResolvedTheme() === 'dark';
 }
 
 /** Espaço reservado (sem miniatura): ícone centralizado sobre um fundo gerado a partir das cores do ícone. */

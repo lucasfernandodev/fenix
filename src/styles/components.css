@@ -425,3 +425,5 @@ code, kbd { font-family: var(--font-mono, monospace); font-size: .9em; backgroun
 /* Modal "Já existe no destino" */
 .conflict-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-height: 180px; overflow: auto; font-size: 13.5px; }
 .conflict-list .muted { color: var(--text-muted, inherit); word-break: break-all; }
+.topbar-end { margin-left: auto; }
+.pop-head .theme-toggle { flex: none; }

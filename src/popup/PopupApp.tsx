@@ -1,3 +1,4 @@
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
@@ -240,6 +241,7 @@ export function PopupApp() {
       <div className="pop-head">
         <Segmented label="Modo" value={view} onChange={setView} options={[{ value: 'browse', label: 'Navegar' }, { value: 'add', label: !page ? 'Adicionar' : sug.data === undefined && !sug.error ? '…' : sug.data?.exact ? 'Editar' : 'Adicionar' }]} />
         <Button size="sm" onClick={manage}>Gerenciar <Icon name="external" size={14} /></Button>
+        <ThemeToggle />
       </div>
       {view === 'browse' ? <Browse /> : page === undefined ? <p className="pop-msg">Lendo a aba…</p> : page === null ? <p className="pop-msg">Esta aba não pode ser salva (só páginas http/https).</p> : <AddForm page={page} sug={sug} />}
     </div>

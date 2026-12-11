@@ -2,6 +2,17 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.21.0', date: '2026-12-11',
+    added: [],
+    improved: [
+      'Tema claro completo: botão de alternar claro/escuro na barra superior e no popup; o seletor Escuro/Claro/Sistema continua em Configurações › Aparência.',
+      'Em “Sistema”, o tema acompanha a troca do sistema operacional na hora, sem recarregar; o botão usa o tema que está valendo e, ao clicar, fixa o oposto.',
+      'O texto sobre o destaque (botão principal, contadores) agora escolhe branco ou escuro conforme a cor de destaque, para manter o contraste no tema claro com qualquer cor.',
+      'Todas as telas, o menu de contexto e os modais foram conferidos no tema claro (contraste do texto ≥ 3:1).',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.20.0', date: '2026-12-11',
     added: [],
     improved: [

@@ -14,7 +14,7 @@ run('popup-edit', async (h) => {
   await pop.goto(h.popupUrl); await wait(1500);
   must(await pop.getByLabel('Título').inputValue() === 'Salvo aqui' && await pop.getByLabel('Endereço (URL)').inputValue() === base + '/ok', 'carrega a versão salva (título e URL)');
   must(await pop.getByRole('radio', { name: 'Editar' }).count() === 1 && await pop.getByRole('radio', { name: 'Adicionar' }).count() === 0, 'página já salva: abas Navegar / Editar');
-  const seg = await pop.locator('.pop-head .seg').boundingBox(); const man = await pop.locator('.pop-head > button').boundingBox(); h.out.headGap = { seg, man };
+  const seg = await pop.locator('.pop-head .seg').boundingBox(); const man = await pop.locator('.pop-head > button:not(.theme-toggle)').boundingBox(); h.out.headGap = { seg, man };
   must(Math.abs((man.x - (seg.x + seg.width)) - 24) <= 1, 'gap de 24 px entre as abas e o botão Gerenciar: ' + (man.x - (seg.x + seg.width)));
   await h.shot(pop, 'popup-header');
   const field = pop.getByTestId('folder-picker-field');

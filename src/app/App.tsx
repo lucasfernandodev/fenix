@@ -1,3 +1,4 @@
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/ui-core/client';
 import { AppProvider, useApp } from '@/ui-core/context';
@@ -66,6 +67,7 @@ function Shell() {
         <nav className="nav" aria-label="Navegação principal">
           {NAV.map((n) => <button key={n.to} type="button" className="nav-btn" aria-current={top === n.to ? 'page' : undefined} onClick={() => navigate(n.to)}><Icon name={n.icon} size={16} />{t(n.key)}{n.to === '/trash' && (trash.data ?? 0) > 0 && <span className="nav-count" data-testid="trash-count" aria-label={`${trash.data} ${trash.data === 1 ? 'item' : 'itens'} na lixeira`}>{trash.data}</span>}</button>)}
         </nav>
+        <ThemeToggle className="topbar-end" />
       </header>
       <main className="main">
         {!settings ? <div className="center" style={{ padding: 48 }}><Spinner /></div>

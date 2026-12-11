@@ -20,10 +20,27 @@ interface Ctx {
 const C = createContext<Ctx | null>(null);
 export const useApp = (): Ctx => { const c = useContext(C); if (!c) throw new Error('useApp fora do AppProvider'); return c; };
 
+const LIGHT_QUERY = '(prefers-color-scheme: light)';
+/** Tema efetivo ('system' segue o sistema operacional; sem matchMedia, escuro). */
+export function resolveTheme(theme: string): 'dark' | 'light' {
+  if (theme === 'light' || theme === 'dark') return theme;
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(LIGHT_QUERY).matches ? 'light' : 'dark';
+}
+
+/** Cor de texto (escura ou branca) com mais contraste sobre o destaque escolhido; aceita #rgb e #rrggbb. */
+export function contrastOn(accent: string): string {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(accent.trim());
+  if (!m) return '#0b1220';
+  const hex = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+  const ch = [0, 2, 4].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const L = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  return (1.05) / (L + 0.05) >= (L + 0.05) / (0.0045 + 0.05) ? '#ffffff' : '#0b1220';
+}
+
 export function applyTheme(theme: string, accent: string, density = 'comfortable'): void {
-  const dark = theme === 'dark' || (theme === 'system' && !window.matchMedia('(prefers-color-scheme: light)').matches);
-  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', resolveTheme(theme));
   document.documentElement.style.setProperty('--accent', accent);
+  document.documentElement.style.setProperty('--accent-contrast', contrastOn(accent));
   document.documentElement.setAttribute('data-density', density === 'compact' ? 'compact' : 'comfortable');
   try { window.localStorage.setItem('fenix-theme', theme); } catch { /* localStorage não é garantido */ }
 }
@@ -39,6 +56,15 @@ export function AppProvider({ children, onSettings }: { children: ReactNode; onS
   useEffect(() => {
     if (settings) applyTheme(settings.appearance.theme, settings.appearance.accent, settings.appearance.density);
   }, [settings]);
+  // Em "Sistema", acompanha a troca do sistema operacional sem recarregar a página.
+  const themeSetting = settings?.appearance.theme;
+  useEffect(() => {
+    if (themeSetting !== 'system' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(LIGHT_QUERY);
+    const on = () => document.documentElement.setAttribute('data-theme', resolveTheme('system'));
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [themeSetting]);
 
   // Agrupa eventos por ~150 ms e copia o conjunto ANTES de limpar (o atualizador do setState roda depois).
   useEffect(() => {
@@ -68,4 +94,19 @@ export function AppProvider({ children, onSettings }: { children: ReactNode; onS
 
   const value = useMemo<Ctx>(() => ({ settings, rev, toasts, toast, dismiss, updateSettings, attempt }), [settings, rev, toasts, toast, dismiss, updateSettings, attempt]);
   return <C.Provider value={value}>{children}</C.Provider>;
+}
+
+/** Tema efetivo atual (claro/escuro), reativo à configuração e ao sistema. */
+export function useResolvedTheme(): 'dark' | 'light' {
+  const { settings } = useApp();
+  const setting = settings?.appearance.theme ?? 'dark';
+  const [, bump] = useState(0);
+  useEffect(() => {
+    if (setting !== 'system' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(LIGHT_QUERY);
+    const on = () => bump((n) => n + 1);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [setting]);
+  return resolveTheme(setting);
 }

@@ -406,3 +406,16 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 - Arrastar e soltar (Ctrl para copiar) com conflito: só o fluxo comum de ops foi testado (menu), não o arrasto real.
 - Copiar/Mover a partir de Duplicatas, Links e Comparar (usam o mesmo código; o modal não foi aberto lá).
 - Tema claro do modal; lotes grandes.
+
+## 0.21.0 — Tema claro completo, botão de alternar e Sistema ao vivo
+
+- [ ] Botão de tema (lua/sol) na barra superior e no popup: alterna claro/escuro e o app aberto em outra aba acompanha.
+- [ ] Configurações › Aparência › Tema = Sistema: trocar o tema do sistema operacional (Debian/XFCE, Windows, macOS) muda a extensão na hora.
+- [ ] Tema claro com destaques de outras cores (amarelo, verde-claro, vermelho): texto do botão principal legível.
+- [ ] Olhar no claro: Duplicatas, Comparar, Links quebrados, janela de miniaturas, modal de conflitos e o dock de processos.
+
+**NÃO verificado nesta versão:**
+
+- Contraste medido só por script (texto vs. fundo); cores de ícones, bordas e miniaturas geradas não foram medidas.
+- Tema do sistema testado por emulação do navegador, não trocando o tema real do sistema operacional.
+- Páginas internas com estados raros (erros, vazios específicos) e o claro em janelas de miniaturas.
