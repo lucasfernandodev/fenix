@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.25.1', date: '2026-12-12',
+    added: [],
+    improved: [
+      'Menu lateral: grupo com um item só (ex.: “Recursos” em Verificações, “Sobre” em Configurações) vira o próprio item, sem submenu.',
+      'Grupos: as abas “Grupos” e “Sessões salvas” agora ocupam o lugar do título, na mesma linha do botão “Novo grupo”.',
+      'Grupos: a grade tem altura máxima (440 px); com muitos grupos ela recolhe só entre fileiras (nenhum card cortado) e ganha o botão “Mostrar todos” / “Mostrar menos”.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.25.0', date: '2026-12-12',
     added: [],
     improved: [

@@ -59,7 +59,7 @@
 .side-group-head { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 12px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-muted); font-size: var(--fs-sm); font-weight: 600; text-align: left; }
 .side-group-head:hover { background: var(--hover); color: var(--text); }
 .side-group-head.has-active { color: var(--accent-text); }
-.side-group-head.has-active[aria-expanded='false'] { background: var(--accent-soft); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+.side-group-head--link[aria-current='page'], .side-group-head.has-active[aria-expanded='false'] { background: var(--accent-soft); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
 .side-group-items { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 var(--sp-2) var(--sp-3); }
 .side-item { text-align: left; border: 0; background: transparent; padding: 6px 12px; border-radius: var(--radius-sm); color: var(--text-muted); font-size: var(--fs-sm); }
 .side-item:hover { background: var(--hover); color: var(--text); }
@@ -339,7 +339,9 @@ code, kbd { font-family: var(--font-mono, monospace); font-size: .9em; backgroun
 .ccard[data-layout='result'] .ccard-thumb { width: 96px; flex: none; }
 
 /* Grupos */
-.grp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-3); }
+.grp-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-3); }
+.grp-grid[data-clipped] { overflow: clip; overflow-clip-margin: 4px; }
+.grp-more { display: flex; justify-content: center; margin-top: var(--sp-3); }
 .grp-card { position: relative; border: 1px solid var(--border); border-top: 3px solid var(--grp, var(--accent)); border-radius: var(--radius); background: var(--surface); min-width: 0; }
 .grp-main { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: var(--sp-3); border: 0; background: transparent; color: var(--text); text-align: left; min-width: 0; }
 .grp-name { font-weight: 600; overflow-wrap: anywhere; }

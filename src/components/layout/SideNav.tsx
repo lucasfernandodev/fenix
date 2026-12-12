@@ -35,6 +35,15 @@ export function SideNav({ groups, current, onSelect, label }: { groups: NavGroup
       {groups.map((g) => {
         const isOpen = !!open[g.id];
         const hasActive = g.items.some((i) => i.id === current);
+        if (g.items.length === 1) { // grupo com um item só: vira o próprio item, sem submenu
+          const only = g.items[0];
+          return (
+            <div key={g.id} className="side-group">
+              <button type="button" className={`side-group-head side-group-head--link ${hasActive ? 'has-active' : ''}`} aria-current={hasActive ? 'page' : undefined}
+                onClick={() => { focusGroup(g.id); window.scrollTo({ top: 0 }); onSelect(only.id); }}><span>{g.label}</span></button>
+            </div>
+          );
+        }
         return (
           <div key={g.id} className="side-group">
             <button type="button" className={`side-group-head ${hasActive ? 'has-active' : ''}`} aria-expanded={isOpen} onClick={() => setOpen((o) => ({ ...o, [g.id]: !o[g.id] }))}>

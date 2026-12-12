@@ -12,7 +12,7 @@ run('nav-sessions-groups', async (h) => {
   must(items.includes('Verificar links quebrados') && items.includes('Classificador'), 'Classificador dentro de Links: ' + items);
   await nav.getByRole('button', { name: 'Classificador' }).click(); await wait(500);
   must(page.url().endsWith('#/checks/classifier') && await page.locator('h2.chk-h2', { hasText: 'Classificador' }).count() === 1, 'abre o classificador');
-  await nav.locator('.side-group-head', { hasText: 'Recursos' }).click(); await wait(200); h.out.after = await nav.innerText(); await nav.locator('.side-item', { hasText: 'Recursos' }).click(); await wait(500);
+  await nav.locator('.side-group-head', { hasText: 'Recursos' }).click(); await wait(500);
   must(page.url().endsWith('#/checks/resources'), 'Recursos abre');
   await h.shot(page, 'checks-nav');
   await page.goto(app + '#/checks/sessions'); await wait(900);
@@ -20,6 +20,6 @@ run('nav-sessions-groups', async (h) => {
   must(await page.getByRole('radio', { name: 'Sessões salvas', checked: true }).count() === 1, 'aba Sessões salvas ativa');
   await h.shot(page, 'groups-sessions');
   await page.getByRole('radio', { name: 'Grupos' }).click(); await wait(500);
-  must(page.url().endsWith('#/groups') && await page.getByRole('heading', { name: 'Grupos' }).count() >= 1, 'volta à lista de grupos');
+  must(page.url().endsWith('#/groups') && await page.getByRole('radio', { name: 'Grupos', checked: true }).count() === 1, 'volta à lista de grupos');
   await h.shot(page, 'groups-tabs');
 });

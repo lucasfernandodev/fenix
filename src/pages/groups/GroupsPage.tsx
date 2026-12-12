@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
@@ -127,6 +127,32 @@ function Detail({ id }: { id: string }) {
   );
 }
 
+const GRID_MAX = 440; // altura máxima (px) da grade de grupos antes de recolher
+
+/** Grade que recolhe numa altura máxima, cortando só entre fileiras (nenhum card aparece pela metade), com botão para expandir. */
+function ClampedGrid({ count, children }: { count: number; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false); const [clamp, setClamp] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const measure = () => {
+      const kids = Array.from(el.children) as HTMLElement[]; if (!kids.length) { setClamp(null); return; }
+      const bottoms = kids.map((k) => k.offsetTop + k.offsetHeight);
+      if (Math.max(...bottoms) <= GRID_MAX) { setClamp(null); return; }
+      const fits = bottoms.filter((b) => b <= GRID_MAX);
+      setClamp(fits.length ? Math.max(...fits) : Math.min(...bottoms)); // ao menos a primeira fileira
+    };
+    measure(); const ro = new ResizeObserver(measure); ro.observe(el); return () => ro.disconnect();
+  }, [count]);
+  const clipped = clamp !== null && !open;
+  return (
+    <div className="grp-clamp">
+      <div ref={ref} className="grp-grid" data-clipped={clipped || undefined} style={clipped ? { maxHeight: clamp as number } : undefined}>{children}</div>
+      {clamp !== null && <div className="grp-more"><Button size="sm" icon={open ? 'chevronUp' : 'chevronDown'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Mostrar menos' : `Mostrar todos (${count})`}</Button></div>}
+    </div>
+  );
+}
+
 function GroupsTabs({ value }: { value: 'groups' | 'sessions' }) {
   return <Segmented label="Seção" value={value} onChange={(v) => navigate(v === 'groups' ? '/groups' : '/groups/sessions')} options={[{ value: 'groups', label: 'Grupos' }, { value: 'sessions', label: 'Sessões salvas' }]} />;
 }
@@ -136,17 +162,16 @@ export function GroupsPage() {
   const id = route.path.split('/')[2];
   const groups = useAsync(() => api.groups.list(), [rev.group]);
   const [dlg, setDlg] = useState<{ t: 'new' } | { t: 'edit'; g: Group } | { t: 'del'; g: Group } | null>(null);
-  if (id === 'sessions') return <section className="stack"><div className="page-head page-head--row"><h1>Grupos</h1></div><GroupsTabs value="sessions" /><Sessions /></section>;
+  if (id === 'sessions') return <section className="stack"><div className="page-head page-head--row"><h1 className="sr-only">Grupos</h1><GroupsTabs value="sessions" /></div><Sessions /></section>;
   if (id) return <Detail id={id} />;
   const list = groups.data ?? [];
   return (
     <section className="stack">
-      <div className="page-head page-head--row"><h1>Grupos</h1><Button variant="primary" icon="plus" onClick={() => setDlg({ t: 'new' })}>Novo grupo</Button></div>
-      <GroupsTabs value="groups" />
+      <div className="page-head page-head--row"><h1 className="sr-only">Grupos</h1><GroupsTabs value="groups" /><Button variant="primary" icon="plus" onClick={() => setDlg({ t: 'new' })}>Novo grupo</Button></div>
       {groups.loading && !groups.data ? <div className="center" style={{ padding: 24 }}><Spinner /></div>
         : !list.length ? <EmptyState icon="grid" title="Nenhum grupo ainda">Grupos guardam conjuntos de sites para abrir juntos.</EmptyState>
         : (
-          <div className="grp-grid">
+          <ClampedGrid count={list.length}>
             {list.map((g) => (
               <div key={g.id} className="grp-card" style={{ ['--grp' as string]: g.color }}>
                 <button type="button" className="grp-main" onClick={() => navigate(`/groups/${g.id}`)} aria-label={`Abrir grupo ${g.name}`}>
@@ -159,7 +184,7 @@ export function GroupsPage() {
                 </div>
               </div>
             ))}
-          </div>
+          </ClampedGrid>
         )}
       {dlg?.t === 'new' && <GroupDialog onClose={() => setDlg(null)} onSave={async (n, c) => { const r = await attempt(() => api.groups.create(n, c)); if (r) navigate(`/groups/${r.id}`); return !!r; }} />}
       {dlg?.t === 'edit' && <GroupDialog initial={dlg.g} onClose={() => setDlg(null)} onSave={async (n, c) => !!(await attempt(() => api.groups.update(dlg.g.id, { name: n, color: c })))} />}

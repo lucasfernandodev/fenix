@@ -464,3 +464,13 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 **NÃO verificado nesta versão:**
 
 - Não validado: sessões salvas reais (só o carregamento da tela vazia/ligada no teste), layout em janelas muito estreitas, tema claro nas novas abas.
+
+## 0.25.1 — Ajustes de UI: menu, cabeçalho de Grupos e grade recolhível
+
+- [ ] Grupos com nomes longos/muitos sites nas colagens: a altura recolhida continua cortando só entre fileiras (inclusive ao redimensionar a janela e com zoom 125%/150%).
+- [ ] Excluir/duplicar grupos com a grade recolhida e expandida: o botão aparece/some corretamente.
+- [ ] Configurações › Sobre: agora é item direto (sem submenu) e abre Novidades.
+
+**NÃO verificado nesta versão:**
+
+- Não validado: tema claro nas telas alteradas; zoom do navegador; grupos com colagens de miniaturas reais (o teste usou grupos vazios).

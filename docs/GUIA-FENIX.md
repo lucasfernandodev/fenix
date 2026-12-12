@@ -639,3 +639,7 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 ## Decisões da 0.25.0
 - “Mover sessões da aba Verificações para Grupos” foi lido como: a seção “Sessões salvas” inteira (a tela não mudou, só o lugar). Em Grupos ela aparece como segunda aba (`#/groups/sessions`); o endereço antigo `#/checks/sessions` redireciona.
 - Classificador agora é item do grupo “Links”; o grupo “Arquivos” (só tinha Recursos) virou “Recursos”. Rotas `#/checks/classifier` e `#/checks/resources` não mudaram.
+
+## Decisões da 0.25.1
+- Regra do menu lateral: grupo com um único item não tem submenu (o grupo é o item). Vale também para Configurações › Sobre (que só tem Novidades); o rótulo mostrado é o do grupo.
+- Grupos: o título virou as abas (o `<h1>` fica só para leitores de tela). Altura máxima da grade: 440 px (`GRID_MAX`); corta na última fileira que cabe (no mínimo a primeira), com `overflow: clip` + margem de 4 px para não cortar sombras/foco.
