@@ -454,3 +454,13 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 
 - Selo no layout “resultado” (busca) e na Busca do Gerenciar não foi capturado em tela; só medi o modo Miniaturas e o carrossel comfortable.
 - Selo em miniaturas de colagem de pasta (os favoritos dentro da colagem não mostram selo, por desenho).
+
+## 0.25.0 — Sessões em Grupos e menu de Verificações reorganizado
+
+- [ ] Em Grupos, alternar entre “Grupos” e “Sessões salvas”; abrir/excluir uma sessão real e voltar (o botão Voltar do navegador também).
+- [ ] Abrir um favorito antigo/atalho para `#/checks/sessions` e ver que cai em Grupos › Sessões salvas.
+- [ ] Janela estreita: abas de Grupos/Sessões e menu de Verificações sem quebrar o layout.
+
+**NÃO verificado nesta versão:**
+
+- Não validado: sessões salvas reais (só o carregamento da tela vazia/ligada no teste), layout em janelas muito estreitas, tema claro nas novas abas.

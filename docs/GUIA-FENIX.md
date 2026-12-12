@@ -635,3 +635,7 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 
 ### Decisões da 0.24.0
 - Selo de link quebrado: `BrokenBadge` (`components/ThumbBox.tsx`) reaproveita o estilo `.tb-folder-badge` e o degradê (`.tb-flagged::after`). Critério: `bookmark.status === 'broken'` (resultado do verificador). Ícone `unlink` (corrente partida).
+
+## Decisões da 0.25.0
+- “Mover sessões da aba Verificações para Grupos” foi lido como: a seção “Sessões salvas” inteira (a tela não mudou, só o lugar). Em Grupos ela aparece como segunda aba (`#/groups/sessions`); o endereço antigo `#/checks/sessions` redireciona.
+- Classificador agora é item do grupo “Links”; o grupo “Arquivos” (só tinha Recursos) virou “Recursos”. Rotas `#/checks/classifier` e `#/checks/resources` não mudaram.

@@ -2,6 +2,15 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.25.0', date: '2026-12-12',
+    added: [],
+    improved: [
+      '“Sessões salvas” saiu de Verificações e foi para a página Grupos (abas “Grupos” e “Sessões salvas”). O endereço antigo (#/checks/sessions) leva para o novo.',
+      'Em Verificações, o Classificador passou para o grupo “Links” (junto de “Verificar links quebrados”) e o grupo “Arquivos” virou “Recursos”.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.24.0', date: '2026-12-12',
     added: [],
     improved: [

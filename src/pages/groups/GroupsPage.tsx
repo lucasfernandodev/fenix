@@ -7,7 +7,8 @@ import { Favicon } from '@/components/Favicon';
 import { hasTabsPermission, listOpenTabs, requestTabsPermission } from '@/ui-core/browser';
 import { useThumbs } from '@/ui-core/thumbs';
 import { ThumbsJobButton } from '@/components/ThumbsModal';
-import { Button, EmptyState, Field, Input, Modal, Spinner } from '@/components/ui';
+import { Button, EmptyState, Field, Input, Modal, Segmented, Spinner } from '@/components/ui';
+import { Sessions } from './Sessions';
 import { plural } from '@/core/i18n';
 import { DEFAULT_NORMALIZE, normalizeUrl } from '@/core/utils/url';
 import type { Group } from '@/core/types';
@@ -126,16 +127,22 @@ function Detail({ id }: { id: string }) {
   );
 }
 
+function GroupsTabs({ value }: { value: 'groups' | 'sessions' }) {
+  return <Segmented label="Seção" value={value} onChange={(v) => navigate(v === 'groups' ? '/groups' : '/groups/sessions')} options={[{ value: 'groups', label: 'Grupos' }, { value: 'sessions', label: 'Sessões salvas' }]} />;
+}
+
 export function GroupsPage() {
   const route = useRoute(); const { rev, toast, attempt } = useApp();
   const id = route.path.split('/')[2];
   const groups = useAsync(() => api.groups.list(), [rev.group]);
   const [dlg, setDlg] = useState<{ t: 'new' } | { t: 'edit'; g: Group } | { t: 'del'; g: Group } | null>(null);
+  if (id === 'sessions') return <section className="stack"><div className="page-head page-head--row"><h1>Grupos</h1></div><GroupsTabs value="sessions" /><Sessions /></section>;
   if (id) return <Detail id={id} />;
   const list = groups.data ?? [];
   return (
     <section className="stack">
       <div className="page-head page-head--row"><h1>Grupos</h1><Button variant="primary" icon="plus" onClick={() => setDlg({ t: 'new' })}>Novo grupo</Button></div>
+      <GroupsTabs value="groups" />
       {groups.loading && !groups.data ? <div className="center" style={{ padding: 24 }}><Spinner /></div>
         : !list.length ? <EmptyState icon="grid" title="Nenhum grupo ainda">Grupos guardam conjuntos de sites para abrir juntos.</EmptyState>
         : (
