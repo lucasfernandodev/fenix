@@ -643,3 +643,7 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 ## Decisões da 0.25.1
 - Regra do menu lateral: grupo com um único item não tem submenu (o grupo é o item). Vale também para Configurações › Sobre (que só tem Novidades); o rótulo mostrado é o do grupo.
 - Grupos: o título virou as abas (o `<h1>` fica só para leitores de tela). Altura máxima da grade: 440 px (`GRID_MAX`); corta na última fileira que cabe (no mínimo a primeira), com `overflow: clip` + margem de 4 px para não cortar sombras/foco.
+
+## Decisões da 0.25.2
+- O mockup enviado foi lido como referência de layout (duas seções empilhadas, cabeçalho com título + descrição + ação, botão de expandir dentro do card), não de funcionalidade nem de visual: cores, ícones, cards e botões seguem o estilo atual do Fenix. Nada de menu ⋮, barras laterais coloridas ou outros elementos do mockup.
+- “Ver todas” leva à tela completa de sessões (a mesma de antes), que ganhou botão de voltar. Sessões na prévia: 5 mais recentes.

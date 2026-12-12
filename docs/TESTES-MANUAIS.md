@@ -474,3 +474,13 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 **NÃO verificado nesta versão:**
 
 - Não validado: tema claro nas telas alteradas; zoom do navegador; grupos com colagens de miniaturas reais (o teste usou grupos vazios).
+
+## 0.25.2 — Página Grupos em duas seções empilhadas
+
+- [ ] Página Grupos com sessões reais (várias, incluindo manuais e do início do navegador): prévia mostra as 5 mais recentes e o card abre a sessão certa.
+- [ ] Sessões desligadas: a seção mostra o aviso e o botão “Abrir configurações”.
+- [ ] Tema claro e janela estreita na página Grupos (seções empilhadas).
+
+**NÃO verificado nesta versão:**
+
+- Não validado: tema claro e janela estreita na nova página; sessões reais com muitas abas; ordem das sessões no navegador real.

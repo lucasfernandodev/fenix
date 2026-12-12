@@ -8,10 +8,10 @@ import { plural } from '@/core/i18n';
 
 const when = (at: number): string => new Date(at).toLocaleString('pt-BR');
 
-export function Sessions() {
+export function Sessions({ initialId }: { initialId?: string }) {
   const { settings, rev, toast, attempt } = useApp();
   const list = useAsync(() => api.sessions.list(), [rev.meta, rev.settings]);
-  const [id, setId] = useState<string | null>(null);
+  const [id, setId] = useState<string | null>(initialId ?? null);
   const [sel, setSel] = useState<Set<number>>(new Set());
   const [lazy, setLazy] = useState<'now' | 'lazy'>('lazy');
   const [skipOpen, setSkipOpen] = useState(true);

@@ -437,3 +437,15 @@ code, kbd { font-family: var(--font-mono, monospace); font-size: .9em; backgroun
 .ccard[data-layout='result'] .ccard-thumb-wrap { width: 96px; flex: none; }
 .ccard[data-layout='result'] .tb-folder-badge { width: 24px; height: 24px; left: 4px; bottom: 4px; border-radius: 6px; }
 .ccard[data-layout='result'] .tb-folder-badge svg { width: 16px; height: 16px; }
+
+/* Página Grupos: seções empilhadas */
+.gsec { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4); }
+.gsec-head { display: flex; align-items: center; gap: var(--sp-3); }
+.gsec-head > svg { color: var(--accent-text); flex: none; }
+.gsec-titles { flex: 1; min-width: 0; }
+.gsec-title { margin: 0; font-size: var(--fs-lg); }
+.gsec-hint { margin: 0; }
+.ses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-3); }
+.ses-card { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); min-width: 0; }
+.ses-card:hover { background: var(--hover); }
+.ses-when { font-weight: 600; }

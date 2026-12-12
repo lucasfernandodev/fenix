@@ -2,6 +2,15 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.25.2', date: '2026-12-12',
+    added: [],
+    improved: [
+      'Grupos agora é uma página só, com duas seções empilhadas em cards: “Grupos” (com “Novo grupo” e a grade recolhível, botão “Mostrar todos” dentro do card) e “Sessões salvas” (as 5 mais recentes, com “Ver todas”). As abas foram removidas.',
+      'Sessões salvas: clicar numa sessão da prévia abre a tela completa já com ela selecionada (#/groups/sessions/<id>); “Ver todas” abre a lista; há botão para voltar aos grupos.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.25.1', date: '2026-12-12',
     added: [],
     improved: [

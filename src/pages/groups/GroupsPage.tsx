@@ -7,7 +7,7 @@ import { Favicon } from '@/components/Favicon';
 import { hasTabsPermission, listOpenTabs, requestTabsPermission } from '@/ui-core/browser';
 import { useThumbs } from '@/ui-core/thumbs';
 import { ThumbsJobButton } from '@/components/ThumbsModal';
-import { Button, EmptyState, Field, Input, Modal, Segmented, Spinner } from '@/components/ui';
+import { Button, EmptyState, Field, Input, Icon, Modal, Spinner } from '@/components/ui';
 import { Sessions } from './Sessions';
 import { plural } from '@/core/i18n';
 import { DEFAULT_NORMALIZE, normalizeUrl } from '@/core/utils/url';
@@ -153,8 +153,41 @@ function ClampedGrid({ count, children }: { count: number; children: ReactNode }
   );
 }
 
-function GroupsTabs({ value }: { value: 'groups' | 'sessions' }) {
-  return <Segmented label="Seção" value={value} onChange={(v) => navigate(v === 'groups' ? '/groups' : '/groups/sessions')} options={[{ value: 'groups', label: 'Grupos' }, { value: 'sessions', label: 'Sessões salvas' }]} />;
+const when = (at: number): string => new Date(at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+function SectionHead({ icon, title, hint, action }: { icon: 'grid' | 'layers'; title: string; hint: string; action?: ReactNode }) {
+  return (
+    <div className="gsec-head">
+      <Icon name={icon} size={22} />
+      <div className="gsec-titles"><h2 className="gsec-title">{title}</h2><p className="muted small gsec-hint">{hint}</p></div>
+      {action}
+    </div>
+  );
+}
+
+/** Resumo das sessões salvas na página Grupos: as mais recentes; o resto fica em “Ver todas”. */
+function SessionsPreview() {
+  const { settings, rev } = useApp();
+  const list = useAsync(() => api.sessions.list(), [rev.meta, rev.settings]);
+  const on = !!settings?.sessions.enabled; const shown = (list.data ?? []).slice(0, 5);
+  return (
+    <div className="card gsec" data-testid="sessions-section">
+      <SectionHead icon="layers" title="Sessões salvas" hint="Retome conjuntos de abas guardados antes." action={on ? <Button icon="list" onClick={() => navigate('/groups/sessions')}>Ver todas</Button> : undefined} />
+      {!on ? <p className="muted small">As sessões estão desligadas. <Button size="sm" onClick={() => navigate('/settings/sessions')}>Abrir configurações</Button></p>
+        : list.loading && !list.data ? <div className="center" style={{ padding: 12 }}><Spinner /></div>
+        : !shown.length ? <p className="muted small">Nenhuma sessão guardada ainda. A sessão anterior aparece aqui na próxima vez que o navegador abrir.</p>
+        : (
+          <div className="ses-grid">
+            {shown.map((s) => (
+              <button key={s.id} type="button" className="ses-card" onClick={() => navigate(`/groups/sessions/${s.id}`)} aria-label={`Abrir sessão de ${when(s.at)}`}>
+                <span className="ses-when">{when(s.at)}</span>
+                <span className="muted small">{plural(s.count, 'aba', 'abas')}{s.manual ? ' · manual' : ''}</span>
+              </button>
+            ))}
+          </div>
+        )}
+    </div>
+  );
 }
 
 export function GroupsPage() {
@@ -162,12 +195,19 @@ export function GroupsPage() {
   const id = route.path.split('/')[2];
   const groups = useAsync(() => api.groups.list(), [rev.group]);
   const [dlg, setDlg] = useState<{ t: 'new' } | { t: 'edit'; g: Group } | { t: 'del'; g: Group } | null>(null);
-  if (id === 'sessions') return <section className="stack"><div className="page-head page-head--row"><h1 className="sr-only">Grupos</h1><GroupsTabs value="sessions" /></div><Sessions /></section>;
+  if (id === 'sessions') return (
+    <section className="stack">
+      <div className="page-head page-head--row"><div className="row" style={{ gap: 8, alignItems: 'center' }}><Button variant="ghost" icon="back" aria-label="Voltar aos grupos" onClick={() => navigate('/groups')} /><h1 style={{ margin: 0 }}>Sessões salvas</h1></div></div>
+      <Sessions initialId={route.path.split('/')[3]} />
+    </section>
+  );
   if (id) return <Detail id={id} />;
   const list = groups.data ?? [];
   return (
     <section className="stack">
-      <div className="page-head page-head--row"><h1 className="sr-only">Grupos</h1><GroupsTabs value="groups" /><Button variant="primary" icon="plus" onClick={() => setDlg({ t: 'new' })}>Novo grupo</Button></div>
+      <h1 className="sr-only">Grupos</h1>
+      <div className="card gsec" data-testid="groups-section">
+        <SectionHead icon="grid" title="Grupos" hint="Guarde conjuntos de sites para abrir juntos." action={<Button variant="primary" icon="plus" onClick={() => setDlg({ t: 'new' })}>Novo grupo</Button>} />
       {groups.loading && !groups.data ? <div className="center" style={{ padding: 24 }}><Spinner /></div>
         : !list.length ? <EmptyState icon="grid" title="Nenhum grupo ainda">Grupos guardam conjuntos de sites para abrir juntos.</EmptyState>
         : (
@@ -186,6 +226,8 @@ export function GroupsPage() {
             ))}
           </ClampedGrid>
         )}
+      </div>
+      <SessionsPreview />
       {dlg?.t === 'new' && <GroupDialog onClose={() => setDlg(null)} onSave={async (n, c) => { const r = await attempt(() => api.groups.create(n, c)); if (r) navigate(`/groups/${r.id}`); return !!r; }} />}
       {dlg?.t === 'edit' && <GroupDialog initial={dlg.g} onClose={() => setDlg(null)} onSave={async (n, c) => !!(await attempt(() => api.groups.update(dlg.g.id, { name: n, color: c })))} />}
       {dlg?.t === 'del' && (

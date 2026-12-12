@@ -16,10 +16,8 @@ run('nav-sessions-groups', async (h) => {
   must(page.url().endsWith('#/checks/resources'), 'Recursos abre');
   await h.shot(page, 'checks-nav');
   await page.goto(app + '#/checks/sessions'); await wait(900);
-  must(page.url().endsWith('#/groups/sessions'), 'rota antiga leva para Grupos: ' + page.url());
-  must(await page.getByRole('radio', { name: 'Sessões salvas', checked: true }).count() === 1, 'aba Sessões salvas ativa');
+  must(page.url().endsWith('#/groups/sessions'), 'rota antiga leva para Sessões salvas: ' + page.url());
   await h.shot(page, 'groups-sessions');
-  await page.getByRole('radio', { name: 'Grupos' }).click(); await wait(500);
-  must(page.url().endsWith('#/groups') && await page.getByRole('radio', { name: 'Grupos', checked: true }).count() === 1, 'volta à lista de grupos');
-  await h.shot(page, 'groups-tabs');
+  await page.getByRole('button', { name: 'Voltar aos grupos' }).click(); await wait(500);
+  must(page.url().endsWith('#/groups'), 'volta à página Grupos');
 });
