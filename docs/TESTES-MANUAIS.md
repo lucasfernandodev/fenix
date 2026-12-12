@@ -431,3 +431,16 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 - Foco da janela de captura em gerenciadores de janela reais (só provei que a janela nasce sem foco e que nenhuma aba existente foi ativada).
 - Favicons claros/escuros reais: o Chromium de teste só tem o ícone padrão (globo), analisado como médio; a regra do quadro foi medida forçando o tom.
 - “Uma só nova aba” com Ctrl+T em Chrome real, outras janelas e páginas diferentes da Homepage.
+
+## 0.23.0 — Copiar na mesma pasta pergunta, Ctrl+C/X/V próprios e seletor do popup flutuante
+
+- [ ] Ctrl+C/Ctrl+V no Chrome real (teclado, Mac com Cmd): copiar no Gerenciar e colar em outra pasta; copiar em uma aba do Gerenciar e colar em outra aba do Gerenciar.
+- [ ] Copiar algo fora do Fenix (texto) depois de copiar no Fenix e dar Ctrl+V no Gerenciar: deve avisar e não colar nada.
+- [ ] Arrastar com Ctrl para a mesma pasta (cópia): abre o modal “Copiar para a mesma pasta”.
+- [ ] Popup com a página em janela pequena e seletor aberto perto do rodapé: painel visível, sem cortar.
+
+**NÃO verificado nesta versão:**
+
+- Ctrl+X/Ctrl+V entre abas do Chrome real e colar em outras janelas do navegador (o e2e usa uma só página).
+- Colar URLs/texto de fora do Fenix como novos favoritos (não implementado).
+- Seletor do popup em telas com escala de interface diferente (zoom) e com a janela do popup no limite de 600 px.

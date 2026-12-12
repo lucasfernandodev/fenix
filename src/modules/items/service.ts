@@ -15,12 +15,14 @@ export interface ItemConflict {
   existing: { kind: 'bookmark' | 'folder'; name: string } | null;
   /** substituir é possível (não dá para substituir uma pasta que contém o item que está sendo movido/copiado) */
   canReplace: boolean;
+  /** copiar para a própria pasta de origem: o "existente" é o próprio item (a cópia ganha “(2)”); não dá para substituir */
+  sameFolder?: boolean;
 }
 export interface ItemMoveResult { moved: Array<ItemRef & { from: { folderId: string; position: number } }>; /** entradas da lixeira dos itens substituídos */ trashed: string[]; skipped: number }
 export interface ItemCopyResult { created: ItemRef[]; trashed: string[]; skipped: number }
 
 interface Existing { chromeId: string; kind: 'bookmark' | 'folder'; title: string }
-interface Planned { idx: number; it: ItemRef; key: string | null; name: string; url?: string; conflict?: { withinBatch: boolean; earlier?: number; existing?: Existing; canReplace: boolean }; dropped?: boolean }
+interface Planned { idx: number; it: ItemRef; key: string | null; name: string; url?: string; conflict?: { withinBatch: boolean; earlier?: number; existing?: Existing; canReplace: boolean; sameFolder?: boolean }; dropped?: boolean }
 const folderKey = (name: string) => `f:${name}`;
 const bookmarkKey = (title: string, url: string) => `b:${url}\n${title}`;
 
@@ -58,7 +60,7 @@ export class ItemsService {
    * (mesma URL com títulos diferentes não é conflito). Itens que já estão no destino (soltar na própria pasta; copiar para
    * a mesma pasta, que numera a cópia) não entram. Repetidos entre os próprios itens também contam (`withinBatch`).
    */
-  private async plan(items: ItemRef[], dest: Folder, byId: Map<string, Folder>): Promise<Planned[]> {
+  private async plan(items: ItemRef[], dest: Folder, byId: Map<string, Folder>, op: 'move' | 'copy' = 'move'): Promise<Planned[]> {
     const kids = await this.c.chrome.children(dest.chromeFolderId as string);
     const existing = new Map<string, Existing>();
     for (const n of kids) { const k = n.url ? bookmarkKey(n.title, n.url) : folderKey(n.title); if (!existing.has(k)) existing.set(k, { chromeId: n.id, kind: n.url ? 'bookmark' : 'folder', title: n.title }); }
@@ -71,8 +73,10 @@ export class ItemsService {
       const isB = it.kind === 'bookmark'; const b = rec as Bookmark; const f = rec as Folder;
       const parentId = isB ? b.folderId : f.parentId;
       const name = isB ? b.title : f.name;
-      const key = parentId === dest.id ? null : isB ? bookmarkKey(b.title, b.url) : folderKey(f.name);
+      const here = parentId === dest.id;
+      const key = here ? null : isB ? bookmarkKey(b.title, b.url) : folderKey(f.name);
       const p: Planned = { idx, it, key, name, url: isB ? b.url : undefined };
+      if (here && op === 'copy') p.conflict = { withinBatch: false, canReplace: false, sameFolder: true }; // copiar para a mesma pasta: pergunta também (não dá para substituir)
       if (key) {
         const ex = existing.get(key); const earlier = batch.get(key);
         if (earlier !== undefined) p.conflict = { withinBatch: true, earlier, canReplace: true };
@@ -88,12 +92,32 @@ export class ItemsService {
     return out;
   }
 
+  /**
+   * Revalida itens guardados antes de colar (a área de transferência do Fenix pode ter ficado velha): descarta o que não existe mais
+   * (`gone`) e o que não pode ir para lá (`blocked`: pasta para dentro de si mesma/de uma descendente, pastas de topo do Chrome).
+   */
+  async precheck(itemsIn: ItemRef[], destFolderId: string): Promise<{ ok: ItemRef[]; gone: number; blocked: number }> {
+    const dest = await this.dest(destFolderId);
+    const byId = new Map((await foldersRepo.all()).map((f) => [f.id, f]));
+    const chain = this.ancestors(dest, byId);
+    const seen = new Set<string>(); const ok: ItemRef[] = []; let gone = 0; let blocked = 0;
+    for (const it of Array.isArray(itemsIn) ? itemsIn.slice(0, 5000) : []) {
+      if (!it || (it.kind !== 'bookmark' && it.kind !== 'folder') || typeof it.id !== 'string') continue;
+      const k = `${it.kind}:${it.id}`; if (seen.has(k)) continue; seen.add(k);
+      const rec = it.kind === 'bookmark' ? await bookmarksRepo.get(it.id) : byId.get(it.id);
+      if (!rec) { gone++; continue; }
+      if (it.kind === 'folder' && ((rec as Folder).parentId === null || chain.has(it.id))) { blocked++; continue; }
+      ok.push({ kind: it.kind, id: it.id });
+    }
+    return { ok, gone, blocked };
+  }
+
   /** Conflitos que apareceriam ao mover/copiar `itemsIn` para `destFolderId` (sem alterar nada). */
-  async conflicts(itemsIn: ItemRef[], destFolderId: string): Promise<ItemConflict[]> {
+  async conflicts(itemsIn: ItemRef[], destFolderId: string, op: 'move' | 'copy' = 'move'): Promise<ItemConflict[]> {
     const items = this.clean(itemsIn); const dest = await this.dest(destFolderId);
     const byId = new Map((await foldersRepo.all()).map((f) => [f.id, f]));
-    return (await this.plan(items, dest, byId)).filter((p) => p.conflict).map((p) => ({
-      item: p.it, name: p.name, url: p.url, withinBatch: p.conflict!.withinBatch, canReplace: p.conflict!.canReplace,
+    return (await this.plan(items, dest, byId, op)).filter((p) => p.conflict).map((p) => ({
+      item: p.it, name: p.name, url: p.url, withinBatch: p.conflict!.withinBatch, canReplace: p.conflict!.canReplace, ...(p.conflict!.sameFolder ? { sameFolder: true } : {}),
       existing: p.conflict!.existing ? { kind: p.conflict!.existing.kind, name: p.conflict!.existing.title } : null,
     }));
   }
@@ -228,7 +252,7 @@ export class ItemsService {
           else { const c = await this.c.chrome.create({ parentId: n.id, title: x.b.title, url: x.b.url }); this.c.engine.guard.expect('created', c.id); meta.push({ chromeId: c.id, src: x.b, kind: 'bookmark', top: false }); }
         }
       };
-      const planned = await this.plan(items, dest, byId); const skipped = this.resolve(planned, choice);
+      const planned = await this.plan(items, dest, byId, 'copy'); const skipped = this.resolve(planned, choice);
       const trashed: string[] = [];
       for (const p of planned) {
         if (p.dropped) continue;

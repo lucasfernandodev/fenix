@@ -2,6 +2,17 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.23.0', date: '2026-12-12',
+    added: [],
+    improved: [
+      'Copiar para a MESMA pasta agora abre o modal (Não copiar · Copiar numerando a cópia · Substituir desativado, pois substituir um item por cópia dele mesmo não faz sentido). Mover para a pasta onde o item já está continua sem perguntar (não há o que escolher).',
+      'Lotes com duplicados parciais: com vários itens e só alguns repetidos, o botão vira “Pular duplicados” (cola/move só os novos); o modal informa quantos dos escolhidos já existem.',
+      'Ctrl+C / Ctrl+X / Ctrl+V no Gerenciar (e Reorganizar) copiam, recortam e colam favoritos e pastas, com área de transferência própria e segura: só vale se o conteúdo colado for o que o Fenix copiou (senão descarta e avisa), expira em 1 hora, recortar só marca (item esmaecido) e só move ao colar, e antes de colar os itens são revalidados (sumiu? pasta para dentro dela mesma?). Cola na pasta aberta (ou na pasta selecionada) e passa pelo modal de conflitos. Campos de texto e janelas continuam com o navegador. Ao sistema vai só o texto (URLs e nomes).',
+      'Popup: o seletor de pasta agora é um painel flutuante sobre o formulário (não empurra mais os campos); a janela cresce o necessário para o painel caber.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.22.0', date: '2026-12-11',
     added: [],
     improved: [

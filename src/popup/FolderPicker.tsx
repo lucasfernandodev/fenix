@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Icon } from '@/components/ui';
 import type { FolderNode } from '@/core/types';
 
@@ -42,6 +42,21 @@ export function FolderPicker({ tree, value, onChange, id }: { tree: FolderNode[]
     document.addEventListener('pointerdown', down, true);
     return () => document.removeEventListener('pointerdown', down, true);
   }, [open]);
+  // O painel flutua sobre o formulário (não empurra os campos). Para caber no popup, a janela cresce o necessário (até o limite do CSS)
+  // enquanto o painel está aberto, e a rolagem leva o painel inteiro à vista.
+  const panelRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const body = box.current?.closest<HTMLElement>('.popup-body'); const panel = panelRef.current;
+    if (!open || !body || !panel) return;
+    const fit = () => {
+      const extra = panel.getBoundingClientRect().bottom + 8 - body.getBoundingClientRect().bottom;
+      if (extra > 0) body.style.minHeight = `${body.clientHeight + Math.ceil(extra)}px`;
+      const over = panel.getBoundingClientRect().bottom + 8 - body.getBoundingClientRect().bottom;
+      if (over > 0) body.scrollTop += over;
+    };
+    fit();
+    return () => { body.style.minHeight = ''; };
+  }, [open, at, tree]);
   const chosen = pathTo(tree, value);
   const cur = at ? findNode(tree, at) : null;
   const subs = cur ? cur.children : tree;
@@ -65,7 +80,7 @@ export function FolderPicker({ tree, value, onChange, id }: { tree: FolderNode[]
         <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />
       </button>
       {open && (
-        <div className="fpick-panel" role="dialog" aria-label="Escolher pasta" data-testid="folder-picker-panel">
+        <div className="fpick-panel" ref={panelRef} role="dialog" aria-label="Escolher pasta" data-testid="folder-picker-panel">
           <nav className="pop-crumbs" aria-label="Caminho">
             <button type="button" className="pop-crumb" aria-label="Início" onClick={() => go(null)}><Icon name="home" size={15} /></button>
             {trail.map((n, i) => <span key={n.id} className="pop-crumb-wrap"><Icon name="chevronRight" size={13} />{i === trail.length - 1 ? <strong className="pop-crumb-cur">{n.name}</strong> : <button type="button" className="pop-crumb" onClick={() => go(n.id)}>{n.name}</button>}</span>)}

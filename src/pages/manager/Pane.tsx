@@ -4,6 +4,7 @@ import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
 import { dragging, endDrag, startDrag, useDragging, wantsCopy, zoneOf } from '@/ui-core/dnd';
 import { useItemOps } from '@/ui-core/manager-ops';
+import { CLIP_MIME, clearClip, clipText, isOurs, loadClip, peekClip, setClip, useCutKeys, type ClipOp } from '@/ui-core/item-clipboard';
 import { Favicon } from '@/components/Favicon';
 import { InfoTip, Button, EmptyState, Icon, Input, MenuPopup, Spinner, type MenuGroup } from '@/components/ui';
 import { openIncognito, openSame, openUrl } from '@/ui-core/browser';
@@ -43,6 +44,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   const { rev, settings, toast, attempt } = useApp();
   const ops = useItemOps();
   const drag = useDragging();
+  const cutKeys = useCutKeys();
   const rootRef = useRef<HTMLDivElement>(null);
   const loc = resolveLoc(state.tabs[state.active] ?? { kind: 'folder', ref: null }, tree, tags);
   const node = loc.kind === 'folder' ? findNode(tree, loc.ref) : undefined;
@@ -178,6 +180,34 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
     else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'a') { ev.preventDefault(); setSel(new Set(keys)); }
   };
 
+  // ---- Ctrl+C / Ctrl+X / Ctrl+V: área de transferência própria (ver ui-core/item-clipboard.ts); campos de texto e janelas ficam com o navegador
+  const editing = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('input,textarea,select,[contenteditable=""],[contenteditable=true],[role=dialog]');
+  const clipFrom = (op: ClipOp) => (ev: React.ClipboardEvent) => {
+    if (editing(ev.target) || (window.getSelection()?.toString() ?? '') !== '' || !selected.length) return;
+    const clip = setClip(op, selected.map(refOf), clipText(selected.map((e) => (e.kind === 'folder' ? e.node.name : e.bm.url))));
+    if (!clip) return;
+    ev.preventDefault(); ev.clipboardData.setData('text/plain', clip.text); ev.clipboardData.setData(CLIP_MIME, clip.nonce);
+    const n = clip.items.length;
+    toast(`${plural(n, op === 'copy' ? 'item copiado' : 'item recortado', op === 'copy' ? 'itens copiados' : 'itens recortados')}. Abra a pasta de destino e use Ctrl+V.${op === 'cut' ? ' Nada sai do lugar até colar.' : ''}`, 'info');
+  };
+  const onPaste = async (ev: React.ClipboardEvent) => {
+    if (editing(ev.target)) return;
+    const pasted = { text: ev.clipboardData.getData('text/plain'), seal: ev.clipboardData.getData(CLIP_MIME) };
+    await loadClip();
+    const clip = peekClip(); if (!clip) return;
+    ev.preventDefault();
+    if (!isOurs(clip, pasted)) { clearClip(); toast('A área de transferência mudou depois do que você copiou no Fenix; nada foi colado.', 'info'); return; }
+    const one = selected.length === 1 && selected[0].kind === 'folder' ? selected[0].node : undefined;
+    const dest = one ?? (loc.kind === 'folder' ? node : undefined);
+    if (!dest) { toast('Abra uma pasta (ou selecione uma) para colar.', 'info'); return; }
+    const v = await attempt(() => api.items.precheck(clip.items, dest.id)); if (!v) return;
+    const lost = v.gone + v.blocked;
+    if (lost) toast(`${plural(lost, 'item ignorado', 'itens ignorados')}: ${[v.gone ? `${v.gone} não existe${v.gone > 1 ? 'm' : ''} mais` : '', v.blocked ? `${v.blocked} não pode${v.blocked > 1 ? 'm' : ''} ir para “${dest.name}”` : ''].filter(Boolean).join('; ')}.`, 'info');
+    if (!v.ok.length) { if (v.gone === clip.items.length) clearClip(); return; }
+    const done = clip.op === 'cut' ? await ops.move(v.ok, dest.id, dest.name) : await ops.copy(v.ok, dest.id, dest.name);
+    if (done && clip.op === 'cut') clearClip(); // recortar vale uma vez só
+  };
+
   // ---- abas de local
   const tabLabel = (l: Loc) => locLabel(resolveLoc(l, tree, tags), tree, tags);
   const addTab = () => onState({ tabs: [...state.tabs, loc].slice(0, 12), active: Math.min(state.tabs.length, 11) });
@@ -201,7 +231,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
         <Button size="sm" variant="ghost" icon="trash" aria-label={`Excluir ${titleOf(e)}`} title="Excluir" onClick={(ev) => { ev.stopPropagation(); requestDelete([refOf(e)]); }} />
       </div>
     );
-    const common = { 'onContextMenu': (ev: React.MouseEvent) => { ev.preventDefault(); ev.stopPropagation(); if (!sel.has(k)) { setSel(new Set([k])); anchor.current = k; } setCursor(k); setMenu({ x: ev.clientX, y: ev.clientY, e }); }, 'data-key': k, 'data-selected': on || undefined, 'data-cursor': cursor === k || undefined, 'data-drop': h?.zone, 'data-copy': h?.copy || undefined, 'aria-selected': on, onClick: (ev: React.MouseEvent) => pick(e, ev), onDoubleClick: () => openEntry(e), ...itemDnd(e) };
+    const common = { 'onContextMenu': (ev: React.MouseEvent) => { ev.preventDefault(); ev.stopPropagation(); if (!sel.has(k)) { setSel(new Set([k])); anchor.current = k; } setCursor(k); setMenu({ x: ev.clientX, y: ev.clientY, e }); }, 'data-key': k, 'data-selected': on || undefined, 'data-cut': cutKeys.has(k) || undefined, 'data-cursor': cursor === k || undefined, 'data-drop': h?.zone, 'data-copy': h?.copy || undefined, 'aria-selected': on, onClick: (ev: React.MouseEvent) => pick(e, ev), onDoubleClick: () => openEntry(e), ...itemDnd(e) };
     const check = <input type="checkbox" tabIndex={-1} aria-label={`Selecionar ${titleOf(e)}`} checked={on} onClick={(ev) => ev.stopPropagation()} onChange={() => pick(e, { ctrlKey: true, metaKey: false, shiftKey: false })} />;
     const tagsLine = bm && ui?.showTagsOnCards !== false && bm.tags.length > 0 && <div className="tagline">{bm.tags.map((t) => tagMap.get(t)).filter(Boolean).map((t) => <span key={t!.id} className="tagchip tagchip--static" style={{ ['--tag' as string]: t!.color }}>{t!.name}</span>)}</div>;
     if (view === 'thumbs') return <ThumbCard key={k} entry={e} common={common} check={check} actions={actions} src={e.kind === 'bookmark' ? thumbMap[e.bm.url] : undefined} collage={e.kind === 'folder' && wantPreviews ? previews.data?.[e.node.id] : undefined} showDomain={ui?.showDomainOnCards !== false} />;
@@ -222,7 +252,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
   };
   const modeText = hint ? (hint.copy ? 'Copiar' : 'Mover') : null;
   return (
-    <div ref={rootRef} className={`pane ${dual ? 'pane--dual' : ''}`} data-active={active || undefined} data-drop={hint?.zone === 'pane' ? 'pane' : undefined} data-pane={id} tabIndex={0} onFocus={onActivate} onMouseDown={onActivate} onKeyDown={onKeyDown} aria-label={dual ? `Painel ${id === 'left' ? 'esquerdo' : 'direito'}` : 'Itens'} {...paneDnd}>
+    <div ref={rootRef} className={`pane ${dual ? 'pane--dual' : ''}`} data-active={active || undefined} data-drop={hint?.zone === 'pane' ? 'pane' : undefined} data-pane={id} tabIndex={0} onFocus={onActivate} onMouseDown={onActivate} onKeyDown={onKeyDown} onCopy={clipFrom('copy')} onCut={clipFrom('cut')} onPaste={(e) => void onPaste(e)} aria-label={dual ? `Painel ${id === 'left' ? 'esquerdo' : 'direito'}` : 'Itens'} {...paneDnd}>
       {dual && (
         <div className="pane-tabs" role="tablist" aria-label="Locais abertos">
           {state.tabs.map((t, i) => {

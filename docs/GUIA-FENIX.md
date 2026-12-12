@@ -627,3 +627,8 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Captura: `browserCapturer` abre uma janela `focused:false` própria e fotografa a aba ativa dela (o Chrome só fotografa a aba visível de uma janela). Não toca nas abas da pessoa; deixou de reaproveitar aba já aberta.
 - Favicon: componente `Favicon` (`components/Favicon.tsx`) + `ui-core/favicon-tone.ts`. Tom (light/dark/mid) pela luminosidade média dos pixels visíveis; guardado por host em `chrome.storage.local` (`fenix:favicon-tones`, 30 dias, máx. 4000). É cache derivado: não entra no backup. O quadro é só CSS (`data-tone` + tema), então trocar o tema não reprocessa nada. Miniaturas (`ThumbBox`) já escolhem o próprio fundo e ficam de fora.
 - Uma só nova aba: já implementada (`background/new-tab.ts`); só ganhou teste e2e.
+
+### Decisões da 0.23.0
+- Copiar para a mesma pasta: `ItemsService.plan(..., 'copy')` marca esses itens como conflito `sameFolder` (substituir indisponível). Mover para a própria pasta segue sendo no-op silencioso.
+- Ctrl+C/X/V: `ui-core/item-clipboard.ts` (ids em `chrome.storage.session`, selo `application/x-fenix-clip` + texto de conferência, validade de 1 h, recortar só marca) + `items.precheck` no serviço (revalida ids, bloqueia pasta dentro de si mesma/pastas de topo) antes de passar por `useItemOps.move/copy`.
+- Seletor de pasta do popup: painel `position:absolute`; o corpo do popup ganha `min-height` enquanto aberto.

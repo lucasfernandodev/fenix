@@ -15,7 +15,7 @@ export function useItemOps() {
   const { toast, attempt } = useApp();
   /** Pergunta o que fazer com o que já existe no destino. null = cancelou (ou deu erro): nada é feito. */
   const resolveConflicts = async (op: 'move' | 'copy', items: ItemRef[], destId: string, destName: string): Promise<Choice | null | 'both'> => {
-    const found = await attempt(() => api.items.conflicts(items, destId));
+    const found = await attempt(() => api.items.conflicts(items, destId, op));
     if (found === undefined || found === null) return null;
     if (!found.length) return 'both';
     return askConflict({ op, destName, total: items.length, conflicts: found });

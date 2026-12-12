@@ -428,3 +428,4 @@ code, kbd { font-family: var(--font-mono, monospace); font-size: .9em; backgroun
 .topbar-end { margin-left: auto; }
 .pop-head .theme-toggle { flex: none; }
 :root[data-theme='light'] .fav-img[data-tone='light'], :root:not([data-theme='light']) .fav-img[data-tone='dark'] { background: var(--fav-frame); box-shadow: 0 0 0 2px var(--fav-frame); border-radius: 4px; }
+[data-cut] { opacity: .5; }
