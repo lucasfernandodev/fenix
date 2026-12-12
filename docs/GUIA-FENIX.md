@@ -632,3 +632,6 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Copiar para a mesma pasta: `ItemsService.plan(..., 'copy')` marca esses itens como conflito `sameFolder` (substituir indisponível). Mover para a própria pasta segue sendo no-op silencioso.
 - Ctrl+C/X/V: `ui-core/item-clipboard.ts` (ids em `chrome.storage.session`, selo `application/x-fenix-clip` + texto de conferência, validade de 1 h, recortar só marca) + `items.precheck` no serviço (revalida ids, bloqueia pasta dentro de si mesma/pastas de topo) antes de passar por `useItemOps.move/copy`.
 - Seletor de pasta do popup: painel `position:absolute`; o corpo do popup ganha `min-height` enquanto aberto.
+
+### Decisões da 0.24.0
+- Selo de link quebrado: `BrokenBadge` (`components/ThumbBox.tsx`) reaproveita o estilo `.tb-folder-badge` e o degradê (`.tb-flagged::after`). Critério: `bookmark.status === 'broken'` (resultado do verificador). Ícone `unlink` (corrente partida).

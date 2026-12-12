@@ -2,7 +2,7 @@ import { useThumbs } from '@/ui-core/thumbs';
 import { useMemo, useRef, useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useAsync } from '@/ui-core/hooks';
-import { FolderCollage, FolderThumb, type PreviewItem } from '@/components/ThumbBox';
+import { BrokenBadge, FolderCollage, FolderThumb, type PreviewItem } from '@/components/ThumbBox';
 import { useApp } from '@/ui-core/context';
 import { Button, Icon, MenuButton, MenuPopup, type MenuGroup, type MenuItem } from '@/components/ui';
 import { dragging, endDrag, startDrag, useDragging, wantsCopy } from '@/ui-core/dnd';
@@ -50,7 +50,9 @@ export function BookmarkCard({ thumb, b, layout, source, sourceFolderId, subtitl
       onContextMenu={(e) => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY }); }}
       onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openUrl(b.url, true); } }}>
       <button type="button" className="ccard-main" onClick={click} title={`${b.title}\n${b.url}`}>
-        {thumb && <img className="ccard-thumb" src={thumb} alt="" loading="lazy" />}
+        {thumb && (b.status === 'broken'
+          ? <span className="ccard-thumb-wrap tb-flagged"><img className="ccard-thumb" src={thumb} alt="" loading="lazy" /><BrokenBadge /></span>
+          : <img className="ccard-thumb" src={thumb} alt="" loading="lazy" />)}
         {ui?.showFavicons !== false && <Favicon className="fav ccard-fav" url={b.url} size={64} width={fav} height={fav} loading="lazy" />}
         <span className="ccard-text">
           <span className="ccard-title">{b.title || b.url}</span>

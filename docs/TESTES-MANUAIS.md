@@ -444,3 +444,13 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 - Ctrl+X/Ctrl+V entre abas do Chrome real e colar em outras janelas do navegador (o e2e usa uma só página).
 - Colar URLs/texto de fora do Fenix como novos favoritos (não implementado).
 - Seletor do popup em telas com escala de interface diferente (zoom) e com a janela do popup no limite de 600 px.
+
+## 0.24.0 — Selo de link quebrado nas miniaturas
+
+- [ ] Rodar o verificador de links no seu perfil real e conferir o selo nos favoritos quebrados (Gerenciar › Miniaturas e carrossel); depois de corrigir/atualizar a URL o selo some (o status volta a “não verificado”).
+- [ ] Olhar o selo no tema claro e em cartões pequenos (carrossel em colunas estreitas e layout “resultado”).
+
+**NÃO verificado nesta versão:**
+
+- Selo no layout “resultado” (busca) e na Busca do Gerenciar não foi capturado em tela; só medi o modo Miniaturas e o carrossel comfortable.
+- Selo em miniaturas de colagem de pasta (os favoritos dentro da colagem não mostram selo, por desenho).

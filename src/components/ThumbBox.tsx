@@ -46,11 +46,17 @@ export function Placeholder({ url, folder, seed, showIcon = true }: { url?: stri
   );
 }
 
+/** Selo “link quebrado” (corrente partida) no canto inferior esquerdo, com o mesmo estilo do selo de pasta; marca favoritos que o verificador classificou como quebrados. */
+export function BrokenBadge() {
+  return <div className="tb-folder-badge tb-broken-badge" role="img" aria-label="Link quebrado" title="Link quebrado (segundo o verificador)" data-testid="broken-badge"><Icon name="unlink" size={22} /></div>;
+}
+
 /** Miniatura de tamanho fixo (16:10): a imagem se adapta ao quadro (cover); sem imagem, usa o espaço reservado. */
-export function ThumbBox({ src, url, seed, className }: { src?: string; url: string; seed: string; className?: string }) {
+export function ThumbBox({ src, url, seed, className, broken }: { src?: string; url: string; seed: string; className?: string; broken?: boolean }) {
   return (
-    <div className={`tb ${className ?? ''}`} data-testid="tb">
+    <div className={`tb ${broken ? 'tb-flagged' : ''} ${className ?? ''}`} data-testid="tb">
       {src ? <img className="tb-img" src={src} alt="" loading="lazy" /> : <Placeholder url={url} seed={seed} />}
+      {broken && <BrokenBadge />}
     </div>
   );
 }

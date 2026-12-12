@@ -17,7 +17,7 @@ export function ThumbCard({ entry: e, common, check, actions, src, collage, show
     <div role="option" className="card-item" {...common}>
       <div className="card-item-top">{check}{actions}</div>
       {e.kind === 'bookmark'
-        ? <ThumbBox src={src} url={e.bm.url} seed={e.bm.domain || e.bm.url} />
+        ? <ThumbBox src={src} url={e.bm.url} seed={e.bm.domain || e.bm.url} broken={e.bm.status === 'broken'} />
         : collage?.length ? <FolderCollage items={collage} seed={e.node.name} /> : <FolderThumb seed={e.node.name} />}
       <div className="card-item-title truncate">{titleOf(e)}{(e.kind === 'folder' ? e.node.excluded : e.bm.excluded) && <span className="badge" style={{ marginLeft: 6 }}>ignorado</span>}</div>
       {(e.kind === 'folder' || showDomain) && <div className="bm-url truncate">{e.kind === 'folder' ? plural(e.node.totalCount, 'favorito', 'favoritos') : e.bm.domain}</div>}

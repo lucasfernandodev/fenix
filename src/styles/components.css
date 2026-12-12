@@ -328,7 +328,7 @@ code, kbd { font-family: var(--font-mono, monospace); font-size: .9em; backgroun
 .tb-collage[data-n='2'] { grid-template: 1fr / 1fr 1fr; }
 .tb-collage[data-n='3'] { grid-template: 1fr 1fr / 1.4fr 1fr; } .tb-collage[data-n='3'] .tb-tile:first-child { grid-row: span 2; }
 .tb-collage[data-n='4'] { grid-template: 1fr 1fr / 1fr 1fr; }
-.tb-collage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(35deg, rgba(0, 0, 0, .72) 0%, rgba(0, 0, 0, .35) 28%, transparent 55%); }
+.tb-collage::after, .tb-flagged::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(35deg, rgba(0, 0, 0, .72) 0%, rgba(0, 0, 0, .35) 28%, transparent 55%); }
 .tb-folder-badge { position: absolute; left: 6px; bottom: 6px; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #fff; background: linear-gradient(135deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .08)); backdrop-filter: blur(4px); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
 .card-item { container-type: inline-size; }
 @container (max-width: 130px) { .card-item-title { font-size: 11px; } .card-item .bm-url { display: none; } .card-item-top { min-height: 24px; } }
@@ -429,3 +429,9 @@ code, kbd { font-family: var(--font-mono, monospace); font-size: .9em; backgroun
 .pop-head .theme-toggle { flex: none; }
 :root[data-theme='light'] .fav-img[data-tone='light'], :root:not([data-theme='light']) .fav-img[data-tone='dark'] { background: var(--fav-frame); box-shadow: 0 0 0 2px var(--fav-frame); border-radius: 4px; }
 [data-cut] { opacity: .5; }
+
+.ccard-thumb-wrap { position: relative; display: block; overflow: hidden; border-radius: var(--radius-sm); }
+.ccard[data-layout='compact'] .ccard-thumb-wrap, .car[data-layout='compact'] .ccard-thumb-wrap { display: none; }
+.ccard[data-layout='result'] .ccard-thumb-wrap { width: 96px; flex: none; }
+.ccard[data-layout='result'] .tb-folder-badge { width: 24px; height: 24px; left: 4px; bottom: 4px; border-radius: 6px; }
+.ccard[data-layout='result'] .tb-folder-badge svg { width: 16px; height: 16px; }

@@ -2,6 +2,14 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.24.0', date: '2026-12-12',
+    added: [],
+    improved: [
+      'Miniaturas de favoritos que o verificador classificou como “quebrado” ganham o selo de corrente partida no canto inferior esquerdo, com o mesmo estilo (degradê e vidro) e posição do selo de pasta. Aparece no Gerenciar (modo Miniaturas, com imagem ou espaço reservado) e nos cartões do carrossel da Homepage que mostram miniatura. Redirecionado, “não verificado” e bloqueado não recebem o selo.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.23.0', date: '2026-12-12',
     added: [],
     improved: [
