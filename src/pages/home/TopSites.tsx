@@ -1,7 +1,7 @@
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
-import { faviconUrl } from '@/ui-core/favicon';
+import { Favicon } from '@/components/Favicon';
 import { requestPermission } from '@/ui-core/browser';
 import { Button, Icon } from '@/components/ui';
 
@@ -31,7 +31,7 @@ export function TopSites() {
       <div className="topsites">
         {d.items.map((s) => (
           <div key={s.url} className="topsite">
-            <a className="topsite-link" href={s.url} title={`${s.title}\n${s.url}`}><img className="fav" src={faviconUrl(s.url, 64)} alt="" width={28} height={28} /><span className="topsite-title">{s.title || new URL(s.url).hostname}</span></a>
+            <a className="topsite-link" href={s.url} title={`${s.title}\n${s.url}`}><Favicon className="fav" url={s.url} size={64} width={28} height={28} /><span className="topsite-title">{s.title || new URL(s.url).hostname}</span></a>
             <button type="button" className="icon-btn topsite-x" aria-label={`Ocultar ${s.title || s.url} de Mais visitados`} title="Ocultar" onClick={() => hide(s.url, s.title)}><Icon name="x" size={12} /></button>
           </div>
         ))}

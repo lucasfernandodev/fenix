@@ -622,3 +622,8 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - O tema claro e o seletor já existiam (`appearance.theme`: dark/light/system); a 0.21.0 completou: `ThemeToggle` (barra superior e popup), `resolveTheme`/`useResolvedTheme` em `ui-core/context.tsx` (reativos ao `matchMedia` quando o tema é “Sistema”) e `--accent-contrast` calculado a partir do destaque (`contrastOn`).
 - O botão alterna a partir do tema efetivo e grava `light`/`dark` (sai de “Sistema”); voltar para “Sistema” é pelo seletor em Configurações › Aparência.
 - Teste: `e2e/specs/14-theme.cjs` mede o contraste do texto em todas as telas, menu e modal no claro.
+
+### Decisões da 0.22.0
+- Captura: `browserCapturer` abre uma janela `focused:false` própria e fotografa a aba ativa dela (o Chrome só fotografa a aba visível de uma janela). Não toca nas abas da pessoa; deixou de reaproveitar aba já aberta.
+- Favicon: componente `Favicon` (`components/Favicon.tsx`) + `ui-core/favicon-tone.ts`. Tom (light/dark/mid) pela luminosidade média dos pixels visíveis; guardado por host em `chrome.storage.local` (`fenix:favicon-tones`, 30 dias, máx. 4000). É cache derivado: não entra no backup. O quadro é só CSS (`data-tone` + tema), então trocar o tema não reprocessa nada. Miniaturas (`ThumbBox`) já escolhem o próprio fundo e ficam de fora.
+- Uma só nova aba: já implementada (`background/new-tab.ts`); só ganhou teste e2e.

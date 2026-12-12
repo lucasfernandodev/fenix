@@ -6,7 +6,7 @@ import { FolderCollage, FolderThumb, type PreviewItem } from '@/components/Thumb
 import { useApp } from '@/ui-core/context';
 import { Button, Icon, MenuButton, MenuPopup, type MenuGroup, type MenuItem } from '@/components/ui';
 import { dragging, endDrag, startDrag, useDragging, wantsCopy } from '@/ui-core/dnd';
-import { faviconUrl } from '@/ui-core/favicon';
+import { Favicon } from '@/components/Favicon';
 import { openIncognito, openSame, openUrl } from '@/ui-core/browser';
 import { navigate } from '@/ui-core/router';
 import { plural } from '@/core/i18n';
@@ -51,7 +51,7 @@ export function BookmarkCard({ thumb, b, layout, source, sourceFolderId, subtitl
       onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openUrl(b.url, true); } }}>
       <button type="button" className="ccard-main" onClick={click} title={`${b.title}\n${b.url}`}>
         {thumb && <img className="ccard-thumb" src={thumb} alt="" loading="lazy" />}
-        {ui?.showFavicons !== false && <img className="fav ccard-fav" src={faviconUrl(b.url, 64)} alt="" width={fav} height={fav} loading="lazy" />}
+        {ui?.showFavicons !== false && <Favicon className="fav ccard-fav" url={b.url} size={64} width={fav} height={fav} loading="lazy" />}
         <span className="ccard-text">
           <span className="ccard-title">{b.title || b.url}</span>
           <span className="ccard-domain">{subtitle ?? (ui?.showDomainOnCards === false ? '' : b.domain)}{domainRank && <span className="badge ccard-flag" title={domainRank === 'high' ? 'Prioridade alta' : 'Prioridade média'}>{domainRank === 'high' ? '★★' : '★'}</span>}{b.excluded && <span className="badge ccard-flag" title="Não verificar automaticamente">ignorado</span>}</span>

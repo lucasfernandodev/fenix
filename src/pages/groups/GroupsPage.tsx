@@ -3,7 +3,7 @@ import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
 import { navigate, useRoute } from '@/ui-core/router';
-import { faviconUrl } from '@/ui-core/favicon';
+import { Favicon } from '@/components/Favicon';
 import { hasTabsPermission, listOpenTabs, requestTabsPermission } from '@/ui-core/browser';
 import { useThumbs } from '@/ui-core/thumbs';
 import { ThumbsJobButton } from '@/components/ThumbsModal';
@@ -20,7 +20,7 @@ function Collage({ group }: { group: Group }) {
   return (
     <div className="grp-collage" aria-hidden="true">
       {first.length === 0 && <span className="muted small">Vazio</span>}
-      {first.map((i) => th[i.url] ? <img key={i.id} src={th[i.url]} alt="" /> : <span key={i.id} className="grp-fav"><img src={faviconUrl(i.url, 64)} alt="" width={28} height={28} /></span>)}
+      {first.map((i) => th[i.url] ? <img key={i.id} src={th[i.url]} alt="" /> : <span key={i.id} className="grp-fav"><Favicon url={i.url} size={64} width={28} height={28} /></span>)}
     </div>
   );
 }
@@ -71,7 +71,7 @@ function AddSites({ group, onClose }: { group: Group; onClose: () => void }) {
               return (
                 <label key={k + it.title} className="grp-pick-row" data-present={present || undefined}>
                   <input type="checkbox" disabled={present} checked={present || sel.has(k)} onChange={() => toggle(it)} />
-                  <img src={faviconUrl(it.url, 32)} alt="" width={16} height={16} />
+                  <Favicon url={it.url} size={32} width={16} height={16} />
                   <span className="grow" style={{ minWidth: 0 }}><span className="truncate" style={{ display: 'block' }} title={it.title}>{clip(it.title || it.url)}</span><span className="muted small truncate" style={{ display: 'block' }} title={it.url}>{clip(it.url)}</span></span>
                   {present && <span className="badge">já no grupo</span>}
                 </label>
@@ -115,7 +115,7 @@ function Detail({ id }: { id: string }) {
           : g.items.map((i) => (
             <div key={i.id} className="list-row">
               <input type="checkbox" aria-label={`Selecionar ${i.title}`} checked={sel.has(i.id)} onChange={() => setSel((s) => { const n = new Set(s); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); return n; })} />
-              {th[i.url] ? <img className="grp-row-thumb" src={th[i.url]} alt="" /> : <img src={faviconUrl(i.url, 32)} alt="" width={20} height={20} />}
+              {th[i.url] ? <img className="grp-row-thumb" src={th[i.url]} alt="" /> : <Favicon url={i.url} size={32} width={20} height={20} />}
               <div className="grow" style={{ minWidth: 0 }}><div className="chk-title" title={i.title}>{clip(i.title)}</div><div className="muted small chk-url" title={i.url}>{clip(i.url)}</div></div>
             </div>
           ))}

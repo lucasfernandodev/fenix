@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/ui-core/client';
 import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
-import { faviconUrl } from '@/ui-core/favicon';
+import { Favicon } from '@/components/Favicon';
 import { Button, Field, Icon, Input, MenuPopup, Segmented } from '@/components/ui';
 import { openIncognito } from '@/ui-core/browser';
 import { reloadExtension, useReloadState } from '@/ui-core/extension';
@@ -193,7 +193,7 @@ function Browse() {
   const up = () => setFolder(cur?.parentId && findNode(root, cur.parentId) ? cur.parentId : null);
   const row = (b: Bookmark) => (
     <button key={b.id} type="button" className="pop-row pop-row--bm" title={`${b.title}\n${b.url}`} onClick={() => open(b.url)} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, b }); }}>
-      <img src={faviconUrl(b.url, 32)} alt="" className="pop-fav" />
+      <Favicon url={b.url} size={32} className="pop-fav" />
       <span className="pop-two"><span className="t">{b.title}</span><span className="pop-msg">{hostOf(b.url)}</span></span>
     </button>
   );

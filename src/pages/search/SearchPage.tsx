@@ -4,7 +4,7 @@ import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
 import { useRoute } from '@/ui-core/router';
 import { openUrl, requestPermission, searchEngineUrl } from '@/ui-core/browser';
-import { faviconUrl } from '@/ui-core/favicon';
+import { Favicon } from '@/components/Favicon';
 import { Button, EmptyState, Icon, Modal, Spinner } from '@/components/ui';
 import { FILTERS, parseQuery, type ParsedQuery } from '@/modules/search/query';
 import { plural } from '@/core/i18n';
@@ -117,7 +117,7 @@ export function SearchView({ hero = false, onActive, renderResults }: { hero?: b
             : hist ? <ul className="hist" role="listbox" aria-label="Resultados do histórico">{hist.items.map((h, i) => (
               <li key={h.url} role="option" aria-selected={cursor === i} data-cursor={cursor === i || undefined}>
                 <button type="button" className="hist-item" onClick={(e) => openUrl(h.url, e.ctrlKey || e.shiftKey || e.metaKey)}>
-                  <img className="fav" src={faviconUrl(h.url)} alt="" width={16} height={16} />
+                  <Favicon className="fav" url={h.url} width={16} height={16} />
                   <span className="grow"><span className="bm-title truncate">{h.title || h.url}</span><span className="bm-url truncate">{h.url}</span></span>
                   <span className="muted small nowrap">{h.visitCount > 1 ? `${plural(h.visitCount, 'visita', 'visitas')} · ` : ''}{new Date(h.lastVisitTime).toLocaleDateString('pt-BR')}</span>
                 </button>

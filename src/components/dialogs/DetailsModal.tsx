@@ -3,7 +3,7 @@ import { useOpenThumbs } from '@/components/ThumbsModal';
 import { api } from '@/ui-core/client';
 import { useAsync } from '@/ui-core/hooks';
 import { openUrl } from '@/ui-core/browser';
-import { faviconUrl } from '@/ui-core/favicon';
+import { Favicon } from '@/components/Favicon';
 import type { Bookmark, Tag } from '@/core/types';
 
 const fmt = (ts: number) => (ts ? new Date(ts).toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
@@ -31,7 +31,7 @@ export function DetailsModal({ bookmark: b, folderPath, tags, onEdit, onClose }:
           <h3 className="h3">Relacionados</h3>
           {related.loading && !related.data ? <Spinner /> : !related.data?.length ? <p className="muted small">Nenhum favorito relacionado (mesmo domínio ou tags em comum, conforme Configurações › Busca).</p>
             : <ul className="related">{related.data.map((r) => (
-              <li key={r.id}><button type="button" className="related-item" onClick={() => openUrl(r.url)}><img className="fav" src={faviconUrl(r.url)} alt="" width={16} height={16} /><span className="grow truncate">{r.title || r.url}</span><span className="muted small truncate">{r.domain}</span><Icon name="external" size={12} /></button></li>
+              <li key={r.id}><button type="button" className="related-item" onClick={() => openUrl(r.url)}><Favicon className="fav" url={r.url} width={16} height={16} /><span className="grow truncate">{r.title || r.url}</span><span className="muted small truncate">{r.domain}</span><Icon name="external" size={12} /></button></li>
             ))}</ul>}
         </div>
       </div>

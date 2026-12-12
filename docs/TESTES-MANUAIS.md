@@ -419,3 +419,15 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 - Contraste medido só por script (texto vs. fundo); cores de ícones, bordas e miniaturas geradas não foram medidas.
 - Tema do sistema testado por emulação do navegador, não trocando o tema real do sistema operacional.
 - Páginas internas com estados raros (erros, vazios específicos) e o claro em janelas de miniaturas.
+
+## 0.22.0 — Captura em segundo plano, Uma só nova aba coberta por teste e quadro no favicon
+
+- [ ] Gerar miniaturas por captura de tela com outra janela em uso: o foco e a aba ativa não mudam; conferir se a janela de captura não aparece por cima no seu gerenciador de janelas (XFCE/Windows/macOS).
+- [ ] Favicons reais: um ícone branco (ex.: sites com logo branco) no tema claro e um preto (ex.: GitHub) no tema escuro ganham o quadro; ícones coloridos não.
+- [ ] Uma só nova aba: Ctrl+T com outra aba do Fenix (Homepage vazia) na MESMA janela → a nova fecha e a antiga ganha foco. Anote qual cenário não funciona, se algum.
+
+**NÃO verificado nesta versão:**
+
+- Foco da janela de captura em gerenciadores de janela reais (só provei que a janela nasce sem foco e que nenhuma aba existente foi ativada).
+- Favicons claros/escuros reais: o Chromium de teste só tem o ícone padrão (globo), analisado como médio; a regra do quadro foi medida forçando o tom.
+- “Uma só nova aba” com Ctrl+T em Chrome real, outras janelas e páginas diferentes da Homepage.

@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.22.0', date: '2026-12-11',
+    added: [],
+    improved: [
+      'Captura de tela em segundo plano: a página abre numa janela própria, sem foco, que é fechada ao final. Nenhuma aba ou janela sua é ativada, trazida para a frente ou fechada (antes a aba era ativada para fotografar). Consequência: capturas não reaproveitam mais uma aba já aberta com a mesma página.',
+      'Favicons ganham um quadro quando o ícone se confunde com o tema: ícone claro no tema claro leva fundo escuro, ícone escuro no tema escuro leva fundo claro (cores do próprio Fenix). O claro/escuro de cada site é analisado uma só vez e guardado (por site, 30 dias de validade, no máximo 4000 sites) — não é reprocessado a cada abertura.',
+      'Uma só nova aba: a função já existia e agora tem teste de ponta a ponta no Chromium (nova aba fecha, a que já existia ganha foco; opção desligada não mexe em nada).',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.21.0', date: '2026-12-11',
     added: [],
     improved: [

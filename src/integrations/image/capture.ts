@@ -34,38 +34,22 @@ const sleep = (ms: number, signal?: AbortSignal): Promise<void> => new Promise<v
 });
 
 /**
- * Captura real. Antes de abrir qualquer coisa procura uma aba já aberta com o mesmo endereço:
- *  - achou: usa essa aba (traz para frente, fotografa e devolve o foco à aba anterior; a aba NÃO é fechada);
- *  - não achou: abre uma aba nova com o endereço, fotografa e fecha só essa aba.
+ * Captura real, SEM tirar o foco de ninguém: a página abre numa janela própria, sem foco (`focused: false`),
+ * onde a aba é a ativa (o Chrome só fotografa a aba visível de uma janela); a janela é fechada ao final.
+ * As abas e a janela que a pessoa está usando não são tocadas (nada é ativado nem fechado nelas).
  * Exige `<all_urls>` (a mesma permissão das miniaturas).
  */
 export const browserCapturer: Capturer = async (url, delayMs, signal, wait = 'load') => {
-  const tabs = await chrome.tabs.query({});
-  const existing = tabs.find((t) => t.id !== undefined && t.url && !t.incognito && sameTabUrl(t.url, url));
-  const target = existing?.id !== undefined ? existing : null;
-  const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null);
-  const winId = target ? (existing?.windowId as number) : win?.id;
-  const [before] = winId !== undefined ? await chrome.tabs.query({ active: true, windowId: winId }) : [];
-  let tabId: number | undefined = target?.id; let opened = false;
+  const win = await chrome.windows.create({ url, focused: false, type: 'normal', state: 'normal', width: 1280, height: 800 });
+  const winId = win.id; const tabId = win.tabs?.[0]?.id;
   try {
-    if (tabId === undefined) {
-      const tb = await chrome.tabs.create({ url, active: true, windowId: winId });
-      tabId = tb.id; opened = true;
-      if (tabId === undefined) throw new Error('A aba de captura não abriu.');
-      if (wait === 'load') await waitComplete(tabId, signal);
-      else await waitCommitted(tabId, signal);
-      await sleep(delayMs, signal);
-    } else {
-      await chrome.tabs.update(tabId, { active: true });
-      await waitComplete(tabId, signal); // aba descartada recarrega ao ficar ativa
-      await sleep(Math.min(delayMs, 700), signal); // a página já estava pronta: só dá tempo de redesenhar
-    }
+    if (winId === undefined || tabId === undefined) throw new Error('A janela de captura não abriu.');
+    if (wait === 'load') await waitComplete(tabId, signal); else await waitCommitted(tabId, signal);
+    await sleep(delayMs, signal);
     if (signal.aborted) throw new Error('Cancelado.');
-    const wid = (await chrome.tabs.get(tabId)).windowId;
-    const data = await chrome.tabs.captureVisibleTab(wid, { format: 'jpeg', quality: 85 });
+    const data = await chrome.tabs.captureVisibleTab(winId, { format: 'jpeg', quality: 85 });
     return await (await fetch(data)).blob();
   } finally {
-    if (opened && tabId !== undefined) await chrome.tabs.remove(tabId).catch(() => undefined);
-    if (before?.id !== undefined && before.id !== tabId) await chrome.tabs.update(before.id, { active: true }).catch(() => undefined);
+    if (winId !== undefined) await chrome.windows.remove(winId).catch(() => undefined);
   }
 };

@@ -25,3 +25,7 @@
   /* o destaque claro não tem contraste como TEXTO sobre fundo claro */
   --accent-text: color-mix(in srgb, var(--accent) 55%, black);
 }
+
+/* Quadro do favicon: ícone claro no tema claro ganha fundo escuro; ícone escuro no tema escuro ganha fundo claro (cores do próprio tema oposto). */
+:root, :root[data-theme='dark'] { --fav-frame: #e5e8ed; }
+:root[data-theme='light'] { --fav-frame: #262d38; }

@@ -4,7 +4,7 @@ import { useApp } from '@/ui-core/context';
 import { useAsync } from '@/ui-core/hooks';
 import { dragging, endDrag, startDrag, useDragging, wantsCopy, zoneOf } from '@/ui-core/dnd';
 import { useItemOps } from '@/ui-core/manager-ops';
-import { faviconUrl } from '@/ui-core/favicon';
+import { Favicon } from '@/components/Favicon';
 import { InfoTip, Button, EmptyState, Icon, Input, MenuPopup, Spinner, type MenuGroup } from '@/components/ui';
 import { openIncognito, openSame, openUrl } from '@/ui-core/browser';
 import { BatchTagsModal, BookmarkDialog, FolderDialog } from '@/components/dialogs/EditDialogs';
@@ -185,7 +185,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ id, state, onS
 
   const path = node ? pathTo(tree, node.id) : [];
   const ui = settings?.ui;
-  const fav = (e: Entry) => e.kind === 'folder' ? <Icon name="folder" size={thumbs() ? 28 : 16} /> : ui?.showFavicons === false ? null : <img className="fav" src={faviconUrl(e.bm.url, thumbs() ? 64 : 32)} alt="" width={thumbs() ? 32 : 16} height={thumbs() ? 32 : 16} loading="lazy" />;
+  const fav = (e: Entry) => e.kind === 'folder' ? <Icon name="folder" size={thumbs() ? 28 : 16} /> : ui?.showFavicons === false ? null : <Favicon url={e.bm.url} size={thumbs() ? 64 : 32} width={thumbs() ? 32 : 16} height={thumbs() ? 32 : 16} loading="lazy" />;
   function thumbs() { return view === 'thumbs'; }
   const tagMap = new Map(tags.map((t) => [t.id, t]));
   const { bodyRef, gridStyle, gridCols, thumbMap, previews, wantPreviews } = useThumbGrid({ entries, view });
