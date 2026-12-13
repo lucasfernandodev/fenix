@@ -3,7 +3,7 @@
 **O Fenix não tem servidor, conta, telemetria nem anúncios. Nada sai do seu navegador, a não ser quando você pede.**
 
 ## O que é guardado, e onde
-Tudo no próprio navegador (IndexedDB e armazenamento da extensão): tags, descrições, anotações, miniaturas, grupos, sessões salvas, lixeira, backups, resultados de verificação, pesquisas recentes e opções. Os favoritos em si continuam sendo os do Chrome. O Fenix **não sincroniza** esses dados entre dispositivos; quem sincroniza os favoritos é a sincronização do próprio Chrome. Desinstalar a extensão apaga os dados dela; use **Exportar** ou **Backups** antes.
+Tudo no próprio navegador (IndexedDB e armazenamento da extensão): tags, descrições, anotações, miniaturas, grupos, lixeira, backups, resultados de verificação, pesquisas recentes e opções. Os favoritos em si continuam sendo os do Chrome. O Fenix **não sincroniza** esses dados entre dispositivos; quem sincroniza os favoritos é a sincronização do próprio Chrome. Desinstalar a extensão apaga os dados dela; use **Exportar** ou **Backups** antes.
 
 A imagem de fundo da Homepage e o estado do “Reorganizar” ficam só neste dispositivo e não entram em backup nem exportação.
 
@@ -21,7 +21,7 @@ Nada disso roda sem a permissão “Acesso a todos os sites”, pedida só quand
 ## Permissões
 Estão explicadas, uma a uma, em **Configurações › Permissões**, onde as opcionais (`topSites`, `history`, `tabs` e acesso a todos os sites) podem ser removidas a qualquer momento.
 - **Histórico (`history`)**: só para a busca `:h`. Nada do histórico é guardado.
-- **Abas (`tabs`)**: endereço e título das abas, para sessões, “uma só nova aba” e “atualizar link no grupo”. Sessões guardam apenas endereço e título, nunca de janelas anônimas, e podem excluir domínios.
+- **Abas (`tabs`)**: endereço e título das abas, para “uma só nova aba”, “atualizar link no grupo” e comparar com as abas abertas. Nada disso é guardado.
 - **Aba atual (`activeTab` + `scripting`)**: só ao clicar no ícone, para ler título, descrição e texto selecionado da página que você vai salvar.
 
 ## Seus dados

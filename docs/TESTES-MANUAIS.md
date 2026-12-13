@@ -484,3 +484,14 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 **NÃO verificado nesta versão:**
 
 - Não validado: tema claro e janela estreita na nova página; sessões reais com muitas abas; ordem das sessões no navegador real.
+
+## 0.26.0 — Remove as sessões salvas
+
+- [ ] Atualizar uma instalação que tinha sessões ativadas: a extensão carrega sem erro, Configurações não mostra mais “Sessões” e Grupos mostra só a seção de grupos.
+- [ ] A Homepage não mostra mais o aviso “abas da sessão anterior não estão abertas” depois de fechar e reabrir o Chrome.
+- [ ] Importar um arquivo de configurações antigo (com opções `sessions.*`) não dá erro.
+- [ ] “Uma só nova aba” e “Atualizar link no grupo” continuam funcionando com a permissão `tabs`.
+
+**NÃO verificado nesta versão:**
+
+- Não validado: instalação real atualizada de uma versão com sessões guardadas (os dados antigos ficam no armazenamento, sem uso); importação de configurações antigas no Chrome real; “Uma só nova aba” no Chrome real (pendente desde antes).

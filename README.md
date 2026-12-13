@@ -1,6 +1,6 @@
 # Fenix
 
-Extensão do Chrome (Manifest V3) para organizar os favoritos: gerenciador em lista, miniaturas ou dois painéis, tags, busca com filtros, Homepage com carrosséis, verificações (duplicatas, links quebrados), miniaturas dos sites, grupos de links, sessões, backups e lixeira. Tudo fica **só neste navegador** — veja [a política de privacidade](docs/PRIVACIDADE.md).
+Extensão do Chrome (Manifest V3) para organizar os favoritos: gerenciador em lista, miniaturas ou dois painéis, tags, busca com filtros, Homepage com carrosséis, verificações (duplicatas, links quebrados), miniaturas dos sites, grupos de links, backups e lixeira. Tudo fica **só neste navegador** — veja [a política de privacidade](docs/PRIVACIDADE.md).
 
 ## Instalar
 1. Baixe `fenix-extension.zip` na [última release](https://github.com/lucasfernandodev/fenix/releases/latest) e extraia.

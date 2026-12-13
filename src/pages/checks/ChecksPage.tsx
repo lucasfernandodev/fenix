@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { navigate, useRoute } from '@/ui-core/router';
 import { SideNav, type NavGroup } from '@/components/layout/SideNav';
 import { Duplicates } from './Duplicates';
@@ -21,7 +20,6 @@ export function ChecksPage() {
   const route = useRoute();
   const seg = route.path.split('/')[2] ?? 'duplicates';
   const current = SECTIONS[seg] ? seg : 'duplicates';
-  useEffect(() => { if (seg === 'sessions') navigate('/groups/sessions'); }, [seg]); // as sessões salvas agora ficam em Grupos
   const { title, View } = SECTIONS[current];
   return (
     <section>

@@ -1,12 +1,12 @@
-// Essencial 18 (0.25.0): Sessões salvas em Grupos; Verificações: Classificador em Links; grupo “Recursos”.
+// Essencial 18 (0.25.0, ajustado na 0.26.0): Verificações: Classificador em Links; grupo “Recursos”.
 const { run } = require('../lib/harness.cjs');
-run('nav-sessions-groups', async (h) => {
+run('nav-checks', async (h) => {
   const { page, app, wait, must } = h;
   await page.goto(app + '#/checks'); await wait(800);
   const nav = page.getByRole('navigation', { name: 'Verificações' });
   const heads = await nav.locator('.side-group-head').allTextContents(); h.out.heads = heads;
   must(JSON.stringify(heads.map((t) => t.trim())) === JSON.stringify(['Duplicatas', 'Links', 'Recursos']), 'grupos do menu: ' + heads);
-  must(!(await page.content()).includes('Arquivos') && !(await page.content()).includes('Sessões salvas'), 'sem “Arquivos” nem “Sessões salvas” em Verificações');
+  must(!(await page.content()).includes('Arquivos') && !(await page.content()).includes('Sessões'), 'sem “Arquivos” nem “Sessões” em Verificações');
   await nav.locator('.side-group-head', { hasText: 'Links' }).click(); await wait(200);
   const items = await nav.locator('.side-group-items .side-item').allTextContents(); h.out.items = items;
   must(items.includes('Verificar links quebrados') && items.includes('Classificador'), 'Classificador dentro de Links: ' + items);
@@ -15,9 +15,6 @@ run('nav-sessions-groups', async (h) => {
   await nav.locator('.side-group-head', { hasText: 'Recursos' }).click(); await wait(500);
   must(page.url().endsWith('#/checks/resources'), 'Recursos abre');
   await h.shot(page, 'checks-nav');
-  await page.goto(app + '#/checks/sessions'); await wait(900);
-  must(page.url().endsWith('#/groups/sessions'), 'rota antiga leva para Sessões salvas: ' + page.url());
-  await h.shot(page, 'groups-sessions');
-  await page.getByRole('button', { name: 'Voltar aos grupos' }).click(); await wait(500);
-  must(page.url().endsWith('#/groups'), 'volta à página Grupos');
+  await page.goto(app + '#/groups'); await wait(700);
+  must(!(await page.content()).includes('Sessões salvas') && await page.getByTestId('groups-section').count() === 1, 'Grupos sem a seção de sessões');
 });

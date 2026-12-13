@@ -16,7 +16,7 @@ const REQUIRED: Array<{ name: string; why: string }> = [
 const OPTIONAL: Array<{ id: OptionalPermission; name: string; why: string; used: string; lost: string }> = [
   { id: 'topSites', name: 'topSites', why: 'Lista os sites mais visitados do Chrome.', used: 'Homepage › Mais visitados', lost: 'O bloco “Mais visitados” fica vazio.' },
   { id: 'history', name: 'history', why: 'Busca no histórico do Chrome com :h. Nada do histórico é guardado.', used: 'Busca › :h', lost: 'O filtro :h deixa de funcionar.' },
-  { id: 'tabs', name: 'tabs', why: 'Ler endereço e título das abas abertas.', used: 'Sessões, “Uma só nova aba”, “Atualizar link no grupo”, comparar com abas abertas', lost: 'As sessões param de ser guardadas; a nova aba única só vale na Homepage do Fenix.' },
+  { id: 'tabs', name: 'tabs', why: 'Ler endereço e título das abas abertas.', used: '“Uma só nova aba”, “Atualizar link no grupo”, comparar com abas abertas', lost: 'A nova aba única só vale na Homepage do Fenix.' },
   { id: 'hosts', name: 'Acesso a todos os sites', why: 'Baixar a imagem og: das páginas e verificar se os links respondem. Sem isso o navegador esconde as respostas.', used: 'Miniaturas e Verificações › Links quebrados', lost: 'Miniaturas e verificação de links não iniciam.' },
 ];
 

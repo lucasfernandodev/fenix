@@ -9,7 +9,6 @@ import { ensurePersistence, persistenceMessage, storageInfo } from '@/ui-core/pe
 import { Button, Field, Input, Segmented, Spinner, SwitchRow } from '@/components/ui';
 import { SideNav, type NavGroup } from '@/components/layout/SideNav';
 import { ImportExport } from './ImportExport';
-import { SessionSettings } from './SessionSettings';
 import { Backups } from './Backups';
 import { Permissions } from './Permissions';
 import { getDomain } from '@/core/utils/url';
@@ -18,7 +17,7 @@ import { CHANGELOG } from '@/core/changelog';
 import { APP_VERSION } from '@/core/constants';
 
 export const SETTINGS_NAV: NavGroup[] = [
-  { id: 'general', label: 'Geral', items: [{ id: 'general', label: 'Geral' }, { id: 'permissions', label: 'Permissões' }, { id: 'sessions', label: 'Sessões' }, { id: 'processes', label: 'Processos em segundo plano' }] },
+  { id: 'general', label: 'Geral', items: [{ id: 'general', label: 'Geral' }, { id: 'permissions', label: 'Permissões' }, { id: 'processes', label: 'Processos em segundo plano' }] },
   { id: 'look', label: 'Aparência e layout', items: [{ id: 'appearance', label: 'Aparência' }, { id: 'homepage', label: 'Homepage' }, { id: 'manager', label: 'Gerenciar' }, { id: 'thumbnails', label: 'Miniaturas' }] },
   { id: 'find', label: 'Busca e organização', items: [{ id: 'search', label: 'Busca' }, { id: 'checks', label: 'Verificações' }] },
   { id: 'data', label: 'Dados e proteção', items: [{ id: 'safety', label: 'Dados e segurança' }, { id: 'io', label: 'Importar e exportar' }, { id: 'backups', label: 'Backups' }, { id: 'sync', label: 'Sincronização' }, { id: 'trash', label: 'Lixeira' }] },
@@ -343,7 +342,7 @@ function News() {
   );
 }
 
-const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, permissions: Permissions, checks: ChecksSettings, appearance: Appearance, homepage: HomepageSettings, manager: ManagerSettings, search: SearchSettings, safety: Safety, io: ImportExport, backups: Backups, sync: Sync, trash: TrashSettings, news: News, thumbnails: ThumbnailSettings, sessions: SessionSettings, processes: ProcessSettings };
+const SECTIONS: Record<string, () => JSX.Element | null> = { general: General, permissions: Permissions, checks: ChecksSettings, appearance: Appearance, homepage: HomepageSettings, manager: ManagerSettings, search: SearchSettings, safety: Safety, io: ImportExport, backups: Backups, sync: Sync, trash: TrashSettings, news: News, thumbnails: ThumbnailSettings, processes: ProcessSettings };
 
 export function SettingsPage() {
   const route = useRoute();

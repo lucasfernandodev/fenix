@@ -26,7 +26,6 @@ import { browserCapturer, type Capturer } from '@/integrations/image/capture';
 import { ThumbService } from '@/modules/thumbs/service';
 import { GroupService } from '@/modules/groups/service';
 import { PopupService } from '@/modules/popup/service';
-import { SessionService, type SessionFlag } from '@/modules/sessions/service';
 import { chromeTabsPort, type TabsPort } from '@/integrations/chrome-tabs/port';
 import { GroupTabs, type KeyValue, type MenusPort } from './group-tabs';
 import { NewTabReuser } from './new-tab';
@@ -49,7 +48,6 @@ export interface RuntimeDeps {
   encoder?: Encoder;
   capturer?: Capturer;
   tabs?: TabsPort;
-  sessionFlag?: SessionFlag;
   store?: KeyValue;
   menus?: MenusPort;
 }
@@ -73,7 +71,6 @@ export class Runtime implements ApiHost {
   readonly thumbs: ThumbService;
   readonly groups: GroupService;
   readonly popup: PopupService;
-  readonly sessions: SessionService;
   readonly groupTabs: GroupTabs;
   readonly newTab: NewTabReuser;
   readonly processes: ProcessService;
@@ -106,9 +103,8 @@ export class Runtime implements ApiHost {
       classifier: { status: () => this.checks.classifyStatus(), cancel: () => this.checks.classifyCancel() },
     } });
     this.groups = new GroupService(ctx);
-    const tabs = deps.tabs ?? chromeTabsPort; const mem = new Map<string, unknown>(); let flagged = false;
+    const tabs = deps.tabs ?? chromeTabsPort; const mem = new Map<string, unknown>();
     this.popup = new PopupService(this.bookmarks);
-    this.sessions = new SessionService(ctx, tabs, deps.sessionFlag ?? { get: async () => flagged, set: async () => { flagged = true; } });
     this.groupTabs = new GroupTabs({ tabs, store: deps.store ?? { get: async <T>(k: string) => mem.get(k) as T | undefined, set: async (k, v) => { mem.set(k, v); } }, menus: deps.menus ?? { removeAll: async () => undefined, create: () => undefined, update: async () => undefined }, groups: this.groups });
     this.newTab = new NewTabReuser({ tabs, enabled: async () => { await this.ready(); return (await this.settings.get()).general.reuseNewTab; } });
     this.io = new IoService({ removeFolder: (id) => this.folders.delete(id), removeBookmarks: (ids) => this.bookmarks.delete(ids), ctx, settings: this.settings, noteExport: () => this.safety.noteExport() });

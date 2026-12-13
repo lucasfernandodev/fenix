@@ -4,7 +4,6 @@ export interface TabsPort {
   query(q?: { windowId?: number }): Promise<TabInfo[]>;
   get(id: number): Promise<TabInfo | null>;
   create(url: string, active: boolean): Promise<TabInfo>;
-  discard(id: number): Promise<void>;
   activate(id: number): Promise<void>;
   remove(id: number): Promise<void>;
   /** Mensagem para a página da extensão na aba; undefined se ninguém responder a tempo. */
@@ -17,7 +16,6 @@ export const chromeTabsPort: TabsPort = {
   query: async (q) => (await chrome.tabs.query(q ?? {})).map(info),
   get: async (id) => { try { return info(await chrome.tabs.get(id)); } catch { return null; } },
   create: async (url, active) => info(await chrome.tabs.create({ url, active })),
-  discard: async (id) => { try { await chrome.tabs.discard(id); } catch { /* aba ativa ou já carregando */ } },
   activate: async (id) => { await chrome.tabs.update(id, { active: true }); },
   remove: async (id) => { try { await chrome.tabs.remove(id); } catch { /* já fechada */ } },
   ping: (id, msg, timeoutMs) => new Promise((resolve) => {

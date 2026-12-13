@@ -14,7 +14,6 @@ import type { ChecksService } from '@/modules/checks/service';
 import type { ThumbService } from '@/modules/thumbs/service';
 import type { GroupService } from '@/modules/groups/service';
 import type { PopupService } from '@/modules/popup/service';
-import type { SessionService } from '@/modules/sessions/service';
 import type { HomeService } from '@/modules/home/service';
 import type { ProcessService } from '@/modules/processes/service';
 import type { GroupTabs } from '../group-tabs';
@@ -39,7 +38,6 @@ export interface ApiHost {
   readonly thumbs: ThumbService;
   readonly groups: GroupService;
   readonly popup: PopupService;
-  readonly sessions: SessionService;
   readonly groupTabs: GroupTabs;
   readonly home: HomeService;
   readonly processes: ProcessService;

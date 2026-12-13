@@ -8,7 +8,6 @@ import { hasTabsPermission, listOpenTabs, requestTabsPermission } from '@/ui-cor
 import { useThumbs } from '@/ui-core/thumbs';
 import { ThumbsJobButton } from '@/components/ThumbsModal';
 import { Button, EmptyState, Field, Input, Icon, Modal, Spinner } from '@/components/ui';
-import { Sessions } from './Sessions';
 import { plural } from '@/core/i18n';
 import { DEFAULT_NORMALIZE, normalizeUrl } from '@/core/utils/url';
 import type { Group } from '@/core/types';
@@ -153,9 +152,7 @@ function ClampedGrid({ count, children }: { count: number; children: ReactNode }
   );
 }
 
-const when = (at: number): string => new Date(at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-
-function SectionHead({ icon, title, hint, action }: { icon: 'grid' | 'layers'; title: string; hint: string; action?: ReactNode }) {
+function SectionHead({ icon, title, hint, action }: { icon: 'grid'; title: string; hint: string; action?: ReactNode }) {
   return (
     <div className="gsec-head">
       <Icon name={icon} size={22} />
@@ -165,42 +162,11 @@ function SectionHead({ icon, title, hint, action }: { icon: 'grid' | 'layers'; t
   );
 }
 
-/** Resumo das sessões salvas na página Grupos: as mais recentes; o resto fica em “Ver todas”. */
-function SessionsPreview() {
-  const { settings, rev } = useApp();
-  const list = useAsync(() => api.sessions.list(), [rev.meta, rev.settings]);
-  const on = !!settings?.sessions.enabled; const shown = (list.data ?? []).slice(0, 5);
-  return (
-    <div className="card gsec" data-testid="sessions-section">
-      <SectionHead icon="layers" title="Sessões salvas" hint="Retome conjuntos de abas guardados antes." action={on ? <Button icon="list" onClick={() => navigate('/groups/sessions')}>Ver todas</Button> : undefined} />
-      {!on ? <p className="muted small">As sessões estão desligadas. <Button size="sm" onClick={() => navigate('/settings/sessions')}>Abrir configurações</Button></p>
-        : list.loading && !list.data ? <div className="center" style={{ padding: 12 }}><Spinner /></div>
-        : !shown.length ? <p className="muted small">Nenhuma sessão guardada ainda. A sessão anterior aparece aqui na próxima vez que o navegador abrir.</p>
-        : (
-          <div className="ses-grid">
-            {shown.map((s) => (
-              <button key={s.id} type="button" className="ses-card" onClick={() => navigate(`/groups/sessions/${s.id}`)} aria-label={`Abrir sessão de ${when(s.at)}`}>
-                <span className="ses-when">{when(s.at)}</span>
-                <span className="muted small">{plural(s.count, 'aba', 'abas')}{s.manual ? ' · manual' : ''}</span>
-              </button>
-            ))}
-          </div>
-        )}
-    </div>
-  );
-}
-
 export function GroupsPage() {
   const route = useRoute(); const { rev, toast, attempt } = useApp();
   const id = route.path.split('/')[2];
   const groups = useAsync(() => api.groups.list(), [rev.group]);
   const [dlg, setDlg] = useState<{ t: 'new' } | { t: 'edit'; g: Group } | { t: 'del'; g: Group } | null>(null);
-  if (id === 'sessions') return (
-    <section className="stack">
-      <div className="page-head page-head--row"><div className="row" style={{ gap: 8, alignItems: 'center' }}><Button variant="ghost" icon="back" aria-label="Voltar aos grupos" onClick={() => navigate('/groups')} /><h1 style={{ margin: 0 }}>Sessões salvas</h1></div></div>
-      <Sessions initialId={route.path.split('/')[3]} />
-    </section>
-  );
   if (id) return <Detail id={id} />;
   const list = groups.data ?? [];
   return (
@@ -227,7 +193,6 @@ export function GroupsPage() {
           </ClampedGrid>
         )}
       </div>
-      <SessionsPreview />
       {dlg?.t === 'new' && <GroupDialog onClose={() => setDlg(null)} onSave={async (n, c) => { const r = await attempt(() => api.groups.create(n, c)); if (r) navigate(`/groups/${r.id}`); return !!r; }} />}
       {dlg?.t === 'edit' && <GroupDialog initial={dlg.g} onClose={() => setDlg(null)} onSave={async (n, c) => !!(await attempt(() => api.groups.update(dlg.g.id, { name: n, color: c })))} />}
       {dlg?.t === 'del' && (

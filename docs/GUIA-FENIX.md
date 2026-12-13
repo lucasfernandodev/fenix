@@ -204,7 +204,7 @@ Migrações versionadas, **atômicas** (transação `versionchange`); a versão 
   - Opções desconhecidas: destacadas, **nunca aplicadas**, preservadas em `meta.unknownSettings` e reexportadas.
   - Chaves `__proto__`/`constructor`/`prototype` ou fora do padrão `modulo.opcao` rejeitadas. **Usar `Map` (não objeto) para tabelas de renomeação** — `RENAMED[k]` já bateu na cadeia de protótipos.
   - Opção ausente: por padrão **mantém o valor atual** (o usuário pode escolher "usar o padrão").
-  - Dependências (`DEFAULT_RULES`): `sessions.enabled` exige a permissão `tabs`. Impactos que pedem confirmação: `backup.keepCount` ou `trash.retentionDays` menores, `trash.enabled=false`, `sync.onNativeDelete=remove`, substituição de carrosséis.
+  - Dependências (`DEFAULT_RULES`): opções com `needsPermission` exigem a permissão correspondente. Impactos que pedem confirmação: `backup.keepCount` ou `trash.retentionDays` menores, `trash.enabled=false`, `sync.onNativeDelete=remove`, substituição de carrosséis.
   - Aplicação: relatório no servidor, tudo preparado em memória, `sanitizeSettings` no resultado, **um único `put`**. Falha mantém o estado anterior. Importar configurações **não toca** em favoritos, pastas ou tags.
   - Locais ao dispositivo (reconhecidos, nunca aplicados): `homepage.background`, `homepage.backgroundVersion`.
 - **HTML Netscape:** preserva títulos, URLs, hierarquia, ordem e datas; metadados da extensão em bloco de comentários estruturado que navegadores ignoram; o importador reconstrói tags, descrições, anotações e ids. Esquema do HTML versionado **separado** do JSON.
@@ -254,7 +254,7 @@ Tela "Grupos": criar/editar (nome + cor), duplicar, excluir; cartão com colagem
 Navegador de pastas e favoritos, busca rápida, botão "Gerenciar". **Adicionar a aba atual** com formulário pré-preenchido: título, pasta e tags sugeridas pelo domínio, descrição da página, texto selecionado como anotação. Miniatura baixada automaticamente (ou capturar a aba / não gerar). Quando existe favorito do mesmo domínio: **"Mesclar favorito"** — **substitui** o favorito escolhido pela página atual (título, URL e descrição passam a ser os da página; tags e anotações somam; **pasta mantida**; nada novo é criado); com várias opções, seletor ordenado pela semelhança da URL (com %). *O popup não oferece atualizar/mesclar na criação comum.* (Erro histórico: "mesclar" foi entendido como "acrescentar"; confirmar a interpretação antes de mexer.)
 Atualizar favoritos existentes ao criar/editar: sugestões por domínio mostrando **título e URL completos**, botões embaixo; opções Criar novo / Atualizar existente / Manter ambos / Mesclar. **Nunca** substituir automaticamente só porque o domínio é o mesmo.
 
-### 6.8 Sessões
+### 6.8 Sessões (REMOVIDO na 0.26.0; código na branch `sessoes-arquivado`)
 Opcional (`sessions.enabled`, padrão desligado, exige `tabs`). Guarda só endereços e títulos (sem janelas anônimas); `sessions.keep` 1–50, `retentionDays` 1–90, domínios excluídos. Após fechamento inesperado a homepage oferece restaurar as abas que faltam; na área Verificações › Sessões salvas: escolher abas, pular as já abertas, carregar sob demanda (abas descarregadas).
 
 ### 6.9 Nova aba única
@@ -647,3 +647,10 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 ## Decisões da 0.25.2
 - O mockup enviado foi lido como referência de layout (duas seções empilhadas, cabeçalho com título + descrição + ação, botão de expandir dentro do card), não de funcionalidade nem de visual: cores, ícones, cards e botões seguem o estilo atual do Fenix. Nada de menu ⋮, barras laterais coloridas ou outros elementos do mockup.
 - “Ver todas” leva à tela completa de sessões (a mesma de antes), que ganhou botão de voltar. Sessões na prévia: 5 mais recentes.
+
+## Decisões da 0.26.0
+- Pedido: criar uma branch com o estado atual e, na `main`, remover toda a função de sessões salvas. Branch criada: `sessoes-arquivado` (no GitHub, a partir do commit `a801a20`, 0.25.2 + ajuste de CSS).
+- Removido: módulo `modules/sessions`, API `sessions.*`, retrato automático das abas no service worker, aviso “Restaurar” da Homepage, seção/rota de Sessões em Grupos, página Configurações › Sessões, opções `sessions.*` (enabled, keep, retentionDays, excludedDomains), `discard` da porta de abas (só as sessões usavam).
+- Dados: as sessões já guardadas (chave `sessions` no armazenamento de metadados) **não são apagadas** (evita perda de dados e permite voltar atrás pela branch). Ficam sem uso.
+- Mantido: permissão opcional `tabs` (usada por “Uma só nova aba”, “Atualizar link no grupo” e comparação com abas abertas). Opções antigas `sessions.*` em arquivos de configuração importados são ignoradas.
+- E2E: spec 18 renomeada para `18-nav-checks.cjs`; specs 5 e 19 sem os passos de sessão.

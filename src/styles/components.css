@@ -447,7 +447,3 @@ code, kbd { font-family: var(--font-mono, monospace); font-size: .9em; backgroun
 .gsec-titles { flex: 1; min-width: 0; }
 .gsec-title { margin: 0; font-size: var(--fs-lg); }
 .gsec-hint { margin: 0; }
-.ses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-3); }
-.ses-card { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); min-width: 0; }
-.ses-card:hover { background: var(--hover); }
-.ses-when { font-weight: 600; }

@@ -118,8 +118,6 @@ const DEFS = [
   en('processes.dockPosition', 'bottom-right', ['bottom-right', 'bottom-left', 'top-right', 'top-left'], '0.15.0'),
   bool('automation.skipAssets', true), bool('links.allowPrivateHosts', false),
   bool('classifier.skipBroken', true, '0.11.0'), bool('classifier.skipBlocked', true, '0.11.0'), bool('classifier.skipRedirected', false, '0.11.0'),
-  { ...bool('sessions.enabled', false), needsPermission: 'tabs' as const },
-  int('sessions.keep', 10, 1, 50), int('sessions.retentionDays', 7, 1, 90), list('sessions.excludedDomains', 300),
 ] as const;
 export const OPTIONS: readonly OptionDef[] = DEFS;
 

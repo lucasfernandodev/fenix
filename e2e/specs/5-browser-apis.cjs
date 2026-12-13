@@ -25,11 +25,6 @@ run('apis', async (h) => {
   must(await page.getByRole('button', { name: 'Importar', exact: true }).isDisabled(), 'arquivo de versão desconhecida não importa');
   await page.getByRole('button', { name: 'Cancelar' }).click();
 
-  // sessões: salvar, fechar uma aba, restaurar tudo
-  await h.rpc('settings.update', { sessions: { enabled: true } });
-  const tabs = []; for (const p of ['/s1', '/s2']) { const t = await h.ctx.newPage(); await t.goto(base + p); tabs.push(t); }
-  await h.rpc('sessions.snapshot'); await wait(300);
-  const saved = await h.rpc('sessions.saveNow'); must(saved.tabs.filter((t) => t.url.startsWith(base + '/s')).length === 2, 'sessão guarda as abas abertas');
   // nova aba única: abrir nova aba reaproveita a página do Fenix já aberta
   await page.goto(app + '#/'); await wait(1000);
   const homes = () => h.ctx.pages().filter((p) => p.url().startsWith(app)).length; const b = homes();

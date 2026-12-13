@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.26.0', date: '2026-12-13',
+    added: [],
+    improved: [
+      'Removida a função de sessões salvas: a seção “Sessões salvas” em Grupos, a tela de restauração, a opção em Configurações › Sessões, o aviso “Restaurar” na Homepage e o retrato automático das abas. A página Grupos agora mostra só os grupos.',
+      'As sessões já guardadas não são apagadas do armazenamento, mas ficam sem acesso na interface. O código da função continua na branch `sessoes-arquivado` do repositório.',
+      'A permissão opcional `tabs` continua usada por “Uma só nova aba”, “Atualizar link no grupo” e pela comparação com abas abertas.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.25.2', date: '2026-12-12',
     added: [],
     improved: [

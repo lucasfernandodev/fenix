@@ -12,7 +12,6 @@ const runtime = new Runtime({
   grantedPermissions: async () => (await chrome.permissions.getAll()).permissions ?? [],
   // Estado que vale só enquanto o navegador está aberto (abas monitoradas, "já fiz o retrato desta abertura").
   store: { get: async <T>(k: string) => (await chrome.storage.session.get(k))[k] as T | undefined, set: async (k: string, v: unknown) => { await chrome.storage.session.set({ [k]: v }); } },
-  sessionFlag: { get: async () => !!(await chrome.storage.session.get('fenix:booted'))['fenix:booted'], set: async () => { await chrome.storage.session.set({ 'fenix:booted': true }); } },
   menus: {
     removeAll: () => chrome.contextMenus.removeAll(),
     create: (o) => { chrome.contextMenus.create(o as chrome.contextMenus.CreateProperties, () => void chrome.runtime.lastError); },
@@ -92,17 +91,10 @@ chrome.commands.onCommand.addListener((cmd) => { if (cmd === 'open-dashboard') o
 chrome.contextMenus.onClicked.addListener((info, tab) => { if (String(info.menuItemId).startsWith(PAGE_MENU)) void pageMenu.onClick(String(info.menuItemId), tab).catch(quiet); else void runtime.groupTabs.onClick(info, tab).catch(quiet); });
 chrome.tabs.onActivated.addListener((a) => { void runtime.groupTabs.refresh(a.tabId).catch(quiet); });
 
-// Sessões: retrato das abas, com espera para não gravar a cada clique; fechar a janela não conta.
-let snapTimer: ReturnType<typeof setTimeout> | null = null;
-const snapshotSoon = () => { if (snapTimer) clearTimeout(snapTimer); snapTimer = setTimeout(() => { snapTimer = null; void runtime.api.sessions.snapshot().catch(quiet); }, 3000); };
 chrome.tabs.onCreated.addListener((tab) => {
-  snapshotSoon();
   void runtime.newTab.onCreated({ id: tab.id ?? -1, windowId: tab.windowId, index: tab.index, url: tab.url, pendingUrl: tab.pendingUrl, title: tab.title, pinned: tab.pinned, active: tab.active, incognito: tab.incognito, discarded: !!tab.discarded }).catch(quiet);
 });
-chrome.tabs.onUpdated.addListener((_id, info) => { if (info.status === 'complete' || info.url) snapshotSoon(); });
-chrome.tabs.onMoved.addListener(snapshotSoon);
-chrome.tabs.onAttached.addListener(snapshotSoon);
-chrome.tabs.onRemoved.addListener((id, info) => { void runtime.groupTabs.forget(id).catch(quiet); if (!info.isWindowClosing) snapshotSoon(); });
+chrome.tabs.onRemoved.addListener((id) => { void runtime.groupTabs.forget(id).catch(quiet); });
 
 // Rotina periódica sobrevive ao encerramento do worker (chrome.alarms). O período vem de sync.reconcileMinutes.
 const ALARM = 'fenix-maintenance';

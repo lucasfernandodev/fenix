@@ -14,7 +14,6 @@ import { trashApi } from './trash';
 import { ioApi } from './io';
 import { thumbsApi } from './thumbs';
 import { popupApi } from './popup';
-import { sessionsApi } from './sessions';
 import { groupsApi } from './groups';
 import { checksApi } from './checks';
 import { dataApi } from './data';
@@ -37,7 +36,6 @@ export const buildApi = (h: ApiHost) => ({
   io: ioApi(h),
   thumbs: thumbsApi(h),
   popup: popupApi(h),
-  sessions: sessionsApi(h),
   groups: groupsApi(h),
   checks: checksApi(h),
   data: dataApi(h),

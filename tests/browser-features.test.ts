@@ -5,12 +5,11 @@ import type { MenusPort } from '@/background/group-tabs';
 import { bm, call, folder, makeRuntime } from './helpers/env';
 
 class FakeTabs implements TabsPort {
-  tabs: TabInfo[] = []; perm = true; next = 1; replies = new Map<number, unknown>(); removed: number[] = []; activated: number[] = []; discarded: number[] = []; pinged: number[] = [];
+  tabs: TabInfo[] = []; perm = true; next = 1; replies = new Map<number, unknown>(); removed: number[] = []; activated: number[] = []; pinged: number[] = [];
   add(url: string | undefined, o: Partial<TabInfo> = {}): TabInfo { const t: TabInfo = { id: this.next++, windowId: 1, index: this.tabs.length, url, title: url, pinned: false, active: false, incognito: false, discarded: false, ...o }; this.tabs.push(t); return t; }
   async query(q?: { windowId?: number }) { return this.tabs.filter((t) => !q?.windowId || t.windowId === q.windowId).map((t) => ({ ...t, url: this.perm ? t.url : undefined })); }
   async get(id: number) { return this.tabs.find((t) => t.id === id) ?? null; }
   async create(url: string, active: boolean) { return this.add(url, { active }); }
-  async discard(id: number) { this.discarded.push(id); }
   async activate(id: number) { this.activated.push(id); }
   async remove(id: number) { this.removed.push(id); this.tabs = this.tabs.filter((t) => t.id !== id); }
   async ping(id: number) { this.pinged.push(id); return this.replies.get(id); }
@@ -41,41 +40,6 @@ describe('popup', () => {
     expect([...m.tags].sort()).toEqual([t1.id, t2.id].sort()); expect(m.notes).toBe('nota antiga\n\nnota da seleção');
     expect(await call<unknown[]>(rt, 'bookmarks.find', { query: 'Blog' })).toHaveLength(2); // Blog A virou a página; Blog B segue; nada novo
     const keep = await call<Bookmark>(rt, 'popup.merge', a.id, { url: 'https://blog.com/post/novo', title: '', tags: [] }); expect(keep.description).toBe('desc nova');
-  });
-});
-
-describe('sessões', () => {
-  const setup = async () => {
-    const tabs = new FakeTabs(); let booted = false;
-    const { rt } = await makeRuntime({ tree: TREE, deps: { tabs, sessionFlag: { get: async () => booted, set: async () => { booted = true; } } } });
-    return { rt, tabs, reboot: () => { booted = false; (rt.sessions as unknown as { rotated: unknown }).rotated = null; } };
-  };
-  it('desligada não grava; ligada guarda só http(s), sem anônimas e sem domínios excluídos', async () => {
-    const { rt, tabs } = await setup();
-    tabs.add('https://a.com/1'); tabs.add('chrome://settings'); tabs.add('https://b.com/x', { incognito: true }); tabs.add('https://skip.com/y');
-    await call(rt, 'sessions.snapshot'); await expect(call(rt, 'sessions.saveNow')).rejects.toMatchObject({ code: 'PERMISSION' });
-    await call(rt, 'settings.update', { sessions: { enabled: true, excludedDomains: ['skip.com'] } });
-    const s = await call<{ id: string; tabs: unknown[] }>(rt, 'sessions.saveNow'); expect(s.tabs).toHaveLength(1);
-    tabs.perm = false; expect(await call<unknown[]>(rt, 'sessions.snapshot')).toBeUndefined(); // sem `tabs` nada acontece
-  });
-  it('a cada abertura do navegador o último retrato vira sessão; oferece só o que falta; abre pulando as abertas; descarrega sob demanda', async () => {
-    const { rt, tabs, reboot } = await setup();
-    await call(rt, 'settings.update', { sessions: { enabled: true } });
-    ['https://a.com/1', 'https://b.com/2', 'https://c.com/3'].forEach((u) => tabs.add(u));
-    await call(rt, 'sessions.snapshot'); expect(await call(rt, 'sessions.list')).toHaveLength(0);
-    reboot(); tabs.tabs = []; tabs.add('https://b.com/2#frag');
-    const list = await call<Array<{ id: string; count: number }>>(rt, 'sessions.list'); expect(list).toHaveLength(1); expect(list[0].count).toBe(3);
-    const offer = await call<{ id: string; missing: number } | null>(rt, 'sessions.offer'); expect(offer?.missing).toBe(2);
-    const g = await call<{ tabs: Array<{ open: boolean }> }>(rt, 'sessions.get', list[0].id); expect(g.tabs.map((t) => t.open)).toEqual([false, true, false]);
-    const r = await call<{ opened: number; skipped: number }>(rt, 'sessions.open', list[0].id, { skipOpen: true, lazy: true }); expect(r).toEqual({ opened: 2, skipped: 1 }); expect(tabs.discarded).toHaveLength(2);
-    expect(await call(rt, 'sessions.offer')).toBeNull(); // nada mais falta
-    reboot(); tabs.tabs = []; await call(rt, 'sessions.snapshot'); // sem abas: não sobrescreve nem cria
-    await call(rt, 'sessions.dismiss', list[0].id); expect(await call(rt, 'sessions.offer')).toBeNull();
-  });
-  it('mantém só `keep` sessões e descarta as mais velhas que `retentionDays`', async () => {
-    const { rt, tabs } = await setup(); await call(rt, 'settings.update', { sessions: { enabled: true, keep: 2 } });
-    tabs.add('https://a.com/1'); for (let i = 0; i < 4; i++) await call(rt, 'sessions.saveNow');
-    expect(await call<unknown[]>(rt, 'sessions.list')).toHaveLength(2);
   });
 });
 
@@ -132,5 +96,15 @@ describe('grupos nas abas e menu de contexto', () => {
     g = (await call<Group[]>(rt, 'groups.list'))[0]; expect(g.items[0]).toMatchObject({ url: 'https://a.com/novo-endereco', title: 'A1 novo' });
     await expect(rt.groupTabs.onClick({ menuItemId: 'grp-update', pageUrl: 'https://b.com/2' }, { id: tab.id })).rejects.toMatchObject({ code: 'CONFLICT' }); // já existe em outro item: não troca
     expect((await call<Group[]>(rt, 'groups.list'))[0].items[0].url).toBe('https://a.com/novo-endereco');
+  });
+});
+
+describe('sessões removidas (0.26.0)', () => {
+  it('opções antigas `sessions.*` são ignoradas e não aparecem nas configurações', async () => {
+    const { rt } = await makeRuntime({ tree: TREE });
+    await call(rt, 'settings.update', { sessions: { enabled: true, keep: 3 } }).catch(() => undefined);
+    const s = await call<Record<string, unknown>>(rt, 'settings.get');
+    expect(s.sessions).toBeUndefined();
+    expect(s.general).toBeDefined(); // o resto segue intacto
   });
 });
