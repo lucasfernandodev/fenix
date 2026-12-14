@@ -506,3 +506,11 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 **NÃO verificado nesta versão:**
 
 - Não validado: foco real da aba no Chrome (o e2e só confere o texto e o fluxo); tema claro e janela estreita em Grupos; “Nova pasta aqui…” em pasta somente leitura do Chrome; “Uma só nova aba” no Chrome real (pendente).
+
+## 0.27.1 — Menu de contexto dos grupos respeita a opção de menu
+
+- [ ] Configurações › Geral: desligar “Menu do Fenix no botão direito das páginas” e clicar com o botão direito numa página e num link no Chrome real: nenhum item do Fenix aparece (nem “Adicionar a um grupo”); religar e os itens voltam.
+
+**NÃO verificado nesta versão:**
+
+- Não validado: o menu de contexto real do Chrome (o e2e espia as chamadas a `contextMenus.create`, não a tela do menu); “Uma só nova aba” no Chrome real (pendente).

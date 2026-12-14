@@ -35,7 +35,7 @@ function General() {
         <SwitchRow title="Confirmar exclusão de um favorito" checked={g.confirmSingleDelete} onChange={(v) => void updateSettings({ general: { confirmSingleDelete: v } })} />
         <SwitchRow title="Novas abas sem tirar o foco" help="Ligado: o favorito aberto em uma nova aba não recebe foco e você continua na aba atual. Desligado: a nova aba recebe o foco. “Abrir em segundo plano” e Shift+clique nunca dão foco, com a opção ligada ou não." checked={g.openInBackground} onChange={(v) => void updateSettings({ general: { openInBackground: v } })} />
         <SwitchRow title="Uma só nova aba" help="Se já existe uma aba vazia na janela, o Fenix foca nela em vez de abrir outra. Sem a permissão de abas, só vale para a nova aba aberta na Homepage do Fenix." checked={g.reuseNewTab} onChange={(v) => void updateSettings({ general: { reuseNewTab: v } })} />
-        <SwitchRow title="Menu do Fenix no botão direito das páginas" help="Adicionar aos favoritos, favoritos do site e Gerenciar favoritos. Desligado, o Fenix não coloca nada no menu de contexto das páginas (o menu dos grupos de abas não muda)." checked={settings.menus.page} onChange={(v) => void updateSettings({ menus: { page: v } })} />
+        <SwitchRow title="Menu do Fenix no botão direito das páginas" help="Adicionar aos favoritos, favoritos do site, Gerenciar favoritos, “Adicionar a um grupo do Fenix” e “Atualizar link no grupo”. Desligado, o Fenix não coloca nada no menu de contexto das páginas." checked={settings.menus.page} onChange={(v) => void updateSettings({ menus: { page: v } })} />
       </div>
     </div>
   );

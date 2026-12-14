@@ -85,6 +85,13 @@ describe('grupos nas abas e menu de contexto', () => {
     const free = tabs.add('https://z.com'); await rt.groupTabs.refresh(free.id); expect(updates.at(-1)).toEqual(['grp-update', { visible: false }]);
     await rt.groupTabs.forget(tabs.tabs[0].id); expect(await rt.groupTabs.monitored(tabs.tabs[0].id)).toBeNull();
   });
+  it('com “Menu do Fenix no botão direito” desligado, o menu dos grupos não cria nenhum item (e volta ao religar)', async () => {
+    const { rt, created } = await mk();
+    await call(rt, 'settings.update', { menus: { page: false } });
+    await rt.groupTabs.rebuild(); expect(created).toEqual([]);
+    await call(rt, 'settings.update', { menus: { page: true } });
+    await rt.groupTabs.rebuild(); expect(created.map((c) => c.id)[0]).toBe('grp-root');
+  });
   it('clique: adicionar página/link ao grupo (sem repetir) e atualizar link do item monitorado', async () => {
     const { rt, tabs, gid } = await mk();
     await rt.groupTabs.onClick({ menuItemId: `grp-add:${gid}`, pageUrl: 'https://novo.com/p' }, { id: 5, title: 'Novo' });

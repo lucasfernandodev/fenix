@@ -105,7 +105,7 @@ export class Runtime implements ApiHost {
     this.groups = new GroupService(ctx);
     const tabs = deps.tabs ?? chromeTabsPort; const mem = new Map<string, unknown>();
     this.popup = new PopupService(this.bookmarks);
-    this.groupTabs = new GroupTabs({ tabs, store: deps.store ?? { get: async <T>(k: string) => mem.get(k) as T | undefined, set: async (k, v) => { mem.set(k, v); } }, menus: deps.menus ?? { removeAll: async () => undefined, create: () => undefined, update: async () => undefined }, groups: this.groups });
+    this.groupTabs = new GroupTabs({ tabs, store: deps.store ?? { get: async <T>(k: string) => mem.get(k) as T | undefined, set: async (k, v) => { mem.set(k, v); } }, menus: deps.menus ?? { removeAll: async () => undefined, create: () => undefined, update: async () => undefined }, groups: this.groups, enabled: async () => { await this.ready(); return (await this.settings.get()).menus.page; } });
     this.newTab = new NewTabReuser({ tabs, enabled: async () => { await this.ready(); return (await this.settings.get()).general.reuseNewTab; } });
     this.io = new IoService({ removeFolder: (id) => this.folders.delete(id), removeBookmarks: (ids) => this.bookmarks.delete(ids), ctx, settings: this.settings, noteExport: () => this.safety.noteExport() });
   }

@@ -9,13 +9,13 @@ run('menus-lock', async (h) => {
   }, base); await wait(1200);
 
   // ---- menu de contexto: espiona os itens criados pelo Fenix (prefixo fenix-pg-)
-  await h.inSw(() => { self.__pg = []; const c = chrome.contextMenus.create.bind(chrome.contextMenus); chrome.contextMenus.create = (o, cb) => { if (String(o.id).startsWith('fenix-pg-')) self.__pg.push(o.id); return c(o, cb); }; });
+  await h.inSw(() => { self.__pg = []; const c = chrome.contextMenus.create.bind(chrome.contextMenus); chrome.contextMenus.create = (o, cb) => { if ((String(o.id).startsWith('fenix-pg-') || String(o.id).startsWith('grp-'))) self.__pg.push(o.id); return c(o, cb); }; });
   await h.setTab({ url: base + '/ok', title: 'ok' });
   await h.inSw(() => { self.__pg.length = 0; });
   await h.rpc('settings.update', { menus: { page: false } }); await h.setTab({ url: base + '/ok?2', title: 'ok2' }); await wait(1500);
-  const off = await h.inSw(() => self.__pg.slice()); must(off.length === 0, 'desligado: nenhum item do Fenix no menu das páginas: ' + JSON.stringify(off));
+  const off = await h.inSw(() => self.__pg.slice()); must(off.length === 0, 'desligado: nenhum item do Fenix (páginas nem grupos) no menu de contexto: ' + JSON.stringify(off));
   await h.rpc('settings.update', { menus: { page: true } }); await wait(1500);
-  const on = await h.inSw(() => self.__pg.slice()); must(on.some((i) => i.endsWith('add')) && on.some((i) => i.endsWith('manage')), 'ligado de novo: itens voltam sem recarregar: ' + JSON.stringify(on));
+  const on = await h.inSw(() => self.__pg.slice()); must(on.some((i) => i.endsWith('add')) && on.some((i) => i.endsWith('manage')) && on.some((i) => i === 'grp-root'), 'ligado de novo: itens voltam sem recarregar: ' + JSON.stringify(on));
   await page.goto(app + '#/settings/general'); await wait(800);
   const sw = page.getByRole('switch', { name: 'Menu do Fenix no botão direito das páginas' });
   must(await sw.getAttribute('aria-checked') === 'true', 'interruptor na tela de configurações (ligado)');

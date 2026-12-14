@@ -662,3 +662,8 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Cards de grupo: `--radius` não existe nos tokens (os cantos eram retos); agora `--radius-lg`. A faixa de cor virou `::before` de 3px dentro do card (com `overflow: hidden`). Miniatura vazia: `.grp-collage[data-empty]`.
 - `.side-group`: padding 4px (pedido).
 - E2E: nova spec `20-tree-new-folder.cjs`; spec 12 espera “Nova pasta aqui…” no menu da árvore; spec 19 verifica o padrão da página Grupos.
+
+## Decisões da 0.27.1
+- Bug: o menu “Adicionar a um grupo do Fenix” / “Atualizar link no grupo” (módulo `group-tabs`) era criado mesmo com `menus.page` desligado; a ajuda da opção dizia que o menu dos grupos “não muda”. Pedido: a opção desligada deve desativar também esses itens.
+- Correção: `GroupTabs` recebe `enabled()` (lê `settings.menus.page`); `rebuild()` apaga os menus e não cria nada quando desligado. O menu já é refeito a cada mudança de configuração (evento `settings`). Texto da opção atualizado.
+- Interpretação: “menu de contexto desses sites” = todos os itens que o Fenix põe no menu das páginas (os 3 da página + os 2 dos grupos). Chave e padrão da opção inalterados.

@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.27.1', date: '2026-12-14',
+    added: [],
+    improved: [
+      'Configurações: a ajuda de “Menu do Fenix no botão direito das páginas” agora lista também “Adicionar a um grupo do Fenix” e “Atualizar link no grupo”.',
+    ],
+    fixed: [
+      'Com “Menu do Fenix no botão direito das páginas” desligado, “Adicionar a um grupo do Fenix” e “Atualizar link no grupo” ainda apareciam no menu de contexto. Agora o Fenix não coloca nenhum item no menu das páginas; ao religar a opção, os itens voltam sem recarregar a extensão.',
+    ],
+  },
+  {
     version: '0.27.0', date: '2026-12-13',
     added: [
       'Gerenciar: o menu de contexto de uma pasta na árvore lateral ganhou “Nova pasta aqui…”, que cria uma subpasta dentro dela (e expande a pasta para mostrá-la).',

@@ -10,7 +10,7 @@ const ADD = 'grp-add:', UPD = 'grp-update', ROOT = 'grp-root';
 
 /** Abas abertas a partir de um grupo ficam “monitoradas” (só na sessão do navegador) para permitir “Atualizar link no grupo”. */
 export class GroupTabs {
-  constructor(private d: { tabs: TabsPort; store: KeyValue; menus: MenusPort; groups: GroupsApi; notify?: (text: string) => void }) {}
+  constructor(private d: { tabs: TabsPort; store: KeyValue; menus: MenusPort; groups: GroupsApi; notify?: (text: string) => void; /** Falso = nenhum item do Fenix no menu de contexto das páginas. */ enabled?: () => Promise<boolean> }) {}
   private async map(): Promise<Record<string, Mon>> { return (await this.d.store.get<Record<string, Mon>>(MON)) ?? {}; }
 
   async open(groupId: string, itemIds?: string[]): Promise<{ opened: number }> {
@@ -26,7 +26,9 @@ export class GroupTabs {
 
   /** Recria o menu de contexto do navegador (um item por grupo + “Atualizar link”). */
   async rebuild(): Promise<void> {
-    await this.d.menus.removeAll(); const groups = await this.d.groups.list();
+    await this.d.menus.removeAll();
+    if (this.d.enabled && !(await this.d.enabled().catch(() => true))) return; // “Menu do Fenix no botão direito” desligado: nada no menu
+    const groups = await this.d.groups.list();
     this.d.menus.create({ id: ROOT, title: 'Adicionar a um grupo do Fenix', contexts: ['page', 'link'], visible: groups.length > 0 });
     for (const g of groups) this.d.menus.create({ id: ADD + g.id, parentId: ROOT, title: g.name.slice(0, 60), contexts: ['page', 'link'] });
     this.d.menus.create({ id: UPD, title: 'Atualizar link no grupo', contexts: ['page'], visible: false });
