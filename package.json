@@ -1,6 +1,6 @@
 {
   "name": "fenix",
-  "version": "0.27.1",
+  "version": "0.28.0",
   "private": true,
   "type": "module",
   "description": "Fenix — gerenciador avançado de favoritos (Chrome MV3).",
@@ -26,6 +26,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "crx3": "^2.0.0",
     "fake-indexeddb": "^6.0.0",
     "jsdom": "^25.0.1",
     "typescript": "^5.6.3",

@@ -2,7 +2,8 @@ name: Release
 
 # Uma versão nova = `version` em package.json ainda sem tag vX.Y.Z.
 # As notas vêm do changelog que já existe (src/core/changelog.ts), só a entrada da versão publicada.
-# O único asset da release é fenix-extension.zip (a build da extensão).
+# Assets da release: fenix-extension.zip (a build da extensão) e fenix-<versão>.crx (assinado com o secret FENIX_CRX_KEY).
+# O .crx e o updates.xml também vão para `updates/` na main (GitHub Pages) — é de lá que o Chrome busca a atualização automática.
 on:
   push:
     branches: [main]
@@ -64,14 +65,37 @@ jobs:
         run: |
           npm run package
           ls -la fenix-extension.zip
+      - name: Assinar o .crx e gerar o updates.xml
+        if: needs.check.outputs.exists == 'false' || github.event_name == 'workflow_dispatch'
+        env:
+          FENIX_CRX_KEY: ${{ secrets.FENIX_CRX_KEY }}
+        run: node scripts/make-crx.mjs crx-out
       - name: Publicar release
         if: needs.check.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=${{ needs.check.outputs.version }}
-          gh release create "v$V" fenix-extension.zip \
+          gh release create "v$V" fenix-extension.zip "crx-out/fenix-$V.crx" \
             --target "$GITHUB_SHA" --title "Fenix $V" --notes-file release-notes.md
+      - name: Publicar updates.xml e .crx no GitHub Pages (main)
+        if: needs.check.outputs.exists == 'false' || github.event_name == 'workflow_dispatch'
+        run: |
+          V=${{ needs.check.outputs.version }}
+          mkdir -p "$RUNNER_TEMP/crx" && cp crx-out/* "$RUNNER_TEMP/crx/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -f -B main origin/main
+          mkdir -p updates
+          cp "$RUNNER_TEMP"/crx/* updates/
+          # mantém só os 3 .crx mais novos (o Pages guarda cache por alguns minutos: o updates.xml aponta para um arquivo com a versão no nome)
+          ls updates/fenix-*.crx | sort -V | head -n -3 | xargs -r git rm -q -f --ignore-unmatch
+          ls updates/fenix-*.crx | sort -V | head -n -3 | xargs -r rm -f
+          git add updates
+          if git diff --cached --quiet; then echo "updates/ já está atualizado"; exit 0; fi
+          git commit -m "updates: Fenix $V [skip ci]"
+          for i in 1 2 3; do git push origin main && break; git pull --rebase origin main; done
       - name: Artefato (execução manual)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4

@@ -3,3 +3,5 @@ dist
 *.zip
 e2e/out
 .DS_Store
+*.pem
+crx-out/

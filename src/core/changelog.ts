@@ -2,6 +2,17 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.28.0', date: '2026-12-14',
+    added: [
+      'Atualização automática no Linux: a release passa a trazer também `fenix-<versão>.crx`, assinado pela Action com a chave do repositório, e o GitHub Pages serve o `updates.xml` (`https://lucasfernandodev.github.io/fenix/updates/updates.xml`) que o Chrome consulta.',
+    ],
+    improved: [
+      'O manifest agora fixa o ID da extensão (`key`): `cahffchccjepnajcaainejcdfiopigbn`. Esse ID é diferente do de quem carregou a pasta descompactada antes, então os dados (grupos, tags, configurações) não passam sozinhos: exporte um backup antes de trocar e importe depois.',
+      'O manifest ganhou `update_url`. Em extensão carregada sem compactação ele é ignorado.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.27.1', date: '2026-12-14',
     added: [],
     improved: [

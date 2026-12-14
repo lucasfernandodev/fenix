@@ -7,6 +7,15 @@ Extensão do Chrome (Manifest V3) para organizar os favoritos: gerenciador em li
 2. Abra `chrome://extensions`, ligue o **Modo do desenvolvedor** e clique em **Carregar sem compactação**; escolha a pasta `fenix`.
 3. Clique no ícone do Fenix (popup) ou abra uma nova aba (Homepage). Atalhos: `Alt+Shift+A` popup, `Alt+Shift+B` painel, `Alt+Shift+M` Gerenciar (mudam em `chrome://extensions/shortcuts`).
 
+### Atualização automática (Linux, opcional)
+A release traz também `fenix-<versão>.crx`, e o GitHub Pages serve o `updates.xml`. No Linux, o Chrome só instala e atualiza extensões de fora da loja por política: crie o arquivo `/etc/opt/chrome/policies/managed/fenix.json` (Chromium: `/etc/chromium/policies/managed/`) com
+
+```json
+{ "ExtensionInstallForcelist": ["cahffchccjepnajcaainejcdfiopigbn;https://lucasfernandodev.github.io/fenix/updates/updates.xml"] }
+```
+
+reinicie o navegador e confira em `chrome://policy` e `chrome://extensions`. O Chrome busca versões novas sozinho a cada poucas horas (ou em “Atualizar extensões agora”). Essa instalação tem outro ID do que a pasta descompactada: **exporte um backup antes e importe depois**.
+
 Chrome 116 ou mais novo. Os favoritos continuam sendo os do Chrome: o Fenix guarda por cima deles só o que o Chrome não tem (tags, descrição, anotações, miniaturas, grupos…).
 
 ## Desenvolver

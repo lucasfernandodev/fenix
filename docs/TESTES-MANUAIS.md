@@ -514,3 +514,14 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 **NÃO verificado nesta versão:**
 
 - Não validado: o menu de contexto real do Chrome (o e2e espia as chamadas a `contextMenus.create`, não a tela do menu); “Uma só nova aba” no Chrome real (pendente).
+
+## 0.28.0 — Atualização automática pelo GitHub Pages
+
+- [ ] Action: o release `v0.28.0` tem `fenix-extension.zip` e `fenix-0.28.0.crx`; a main ganhou o commit “updates: Fenix 0.28.0 [skip ci]” com `updates/updates.xml` e o `.crx`; a execução da Action não falhou em “Assinar o .crx”.
+- [ ] Pages: `curl -sI https://lucasfernandodev.github.io/fenix/updates/updates.xml` responde 200 com `content-type` de XML, e `curl -sI .../updates/fenix-0.28.0.crx` responde 200 **sem** `X-Content-Type-Options: nosniff` (o Chrome rejeita o .crx com esse cabeçalho).
+- [ ] Linux: instalar pela política (README › “Atualização automática”), conferir em `chrome://extensions` que o ID é `cahffchccjepnajcaainejcdfiopigbn` e a versão 0.28.0; com a próxima versão publicada, “Atualizar extensões agora” traz a nova sem reinstalar.
+- [ ] Backup: exportar antes de trocar da pasta descompactada para a instalação pelo .crx e importar depois (o ID muda).
+
+**NÃO verificado nesta versão:**
+
+- Não validado: instalação e atualização reais do .crx no Chrome do Linux (neste ambiente a política não foi aplicada pelo Chrome); cabeçalhos servidos pelo GitHub Pages; assinatura com o secret real (só roda na Action); a Action publicar no Pages com o GITHUB_TOKEN (proteção de branch na main pode bloquear).

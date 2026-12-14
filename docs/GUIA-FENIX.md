@@ -667,3 +667,11 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Bug: o menu “Adicionar a um grupo do Fenix” / “Atualizar link no grupo” (módulo `group-tabs`) era criado mesmo com `menus.page` desligado; a ajuda da opção dizia que o menu dos grupos “não muda”. Pedido: a opção desligada deve desativar também esses itens.
 - Correção: `GroupTabs` recebe `enabled()` (lê `settings.menus.page`); `rebuild()` apaga os menus e não cria nada quando desligado. O menu já é refeito a cada mudança de configuração (evento `settings`). Texto da opção atualizado.
 - Interpretação: “menu de contexto desses sites” = todos os itens que o Fenix põe no menu das páginas (os 3 da página + os 2 dos grupos). Chave e padrão da opção inalterados.
+
+## Decisões da 0.28.0 (atualização automática pelo GitHub)
+- Fluxo: a Action `Release`, numa versão nova, gera `fenix-<versão>.crx` (`scripts/make-crx.mjs`, pacote `crx3` 2.0.0, CRX3) assinado com o secret `FENIX_CRX_KEY`, anexa ao release e publica `updates/updates.xml` + o .crx na `main` (Pages serve a raiz da main; commit `[skip ci]`).
+- Documentação seguida: Chrome for Developers “Self-host for Linux” e “Auto update” (gupdate protocolo 2.0, `app appid`, `updatecheck codebase/version`, `.crx` servido como `application/x-chrome-extension` ou `.crx` sem `nosniff`; o novo .crx assinado com a mesma chave). Páginas de 2017; não citam hash/size, então não os usei.
+- Segurança do ID: `make-crx.mjs` aborta se a chave do secret não gerar o mesmo ID do `key` do manifest (`cahffchccjepnajcaainejcdfiopigbn`), evitando publicar um .crx com outro ID. A chave privada nunca entra no repositório (`*.pem` no .gitignore) e é gravada só num diretório temporário com modo 600.
+- `codebase` com a versão no nome (`fenix-0.28.0.crx`) para o cache do Pages não servir um .crx velho com o `updates.xml` novo; ficam os 3 mais recentes em `updates/`.
+- Reexecução manual (workflow_dispatch) refaz o .crx e o commit em `updates/` para a versão atual, útil se o Pages falhar.
+- Instalação no Linux: política `ExtensionInstallForcelist` (não testada aqui). O ID novo difere do da extensão descompactada: backup antes.
