@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "Fenix",
   "short_name": "Fenix",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArlXuLwH/Nl1ErW+ZUvnPi5kLuqrJIT7zAe5eCDOnnp7fIJR8o1l+EDk5wjH+tpgePLBJfY3NlRVgeHOvcsspBjy+MWdxmOK+s9HEFZzMh58tr3YXR7qgsUzraJ932c1dDjsV3NJwZ9vYLpLBHuc3CQm0uabGAj3LBtH1sxUNSTaaO2cVcUnFKUJGfocia3gI9JOOgLIeH+TfAnVubrMZatRV7CWr7VYd1RW2N3sZGJfwDbs5iM56UwZoQLmuXrbCR6X6xQ0Of3SLCX/WjzZJ5OcAUVh+ryjVCEIlzfg6Y6WMueDKyoVwjJUiCHj+fH85FzWa3SnmDoSFNARLwMLcZQIDAQAB",
   "version": "0.27.1",
   "description": "Fenix: gerenciador avançado de favoritos com tags, busca, verificações e sincronização bidirecional com o Chrome.",
   "minimum_chrome_version": "116",
