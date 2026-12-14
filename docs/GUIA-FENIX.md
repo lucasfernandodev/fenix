@@ -654,3 +654,11 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - Dados: as sessões já guardadas (chave `sessions` no armazenamento de metadados) **não são apagadas** (evita perda de dados e permite voltar atrás pela branch). Ficam sem uso.
 - Mantido: permissão opcional `tabs` (usada por “Uma só nova aba”, “Atualizar link no grupo” e comparação com abas abertas). Opções antigas `sessions.*` em arquivos de configuração importados são ignoradas.
 - E2E: spec 18 renomeada para `18-nav-checks.cjs`; specs 5 e 19 sem os passos de sessão.
+
+## Decisões da 0.27.0
+- “Adicionar pasta ao menu da árvore” foi lido como: item **Nova pasta aqui…** que cria uma **subpasta** da pasta clicada (diálogo “Nova pasta” já existente, com “Não verificar automaticamente”). A pasta pai é expandida depois de criar. Só na árvore do Gerenciar de painel único (a árvore lateral).
+- Opção `general.openInBackground` (chave e padrão inalterados) só mudou de nome/ajuda: “Novas abas sem tirar o foco”. Controla o foco de “Abrir em nova aba”, do clique simples/Ctrl+clique nos cartões e do menu do Gerenciar. “Abrir em segundo plano” (item de menu) e Shift+clique nunca dão foco.
+- “Restaurar o design de Grupos” foi lido como: voltar ao padrão das outras páginas (como Tags: `.page-head` com h1, card sem padding com `.toolbar` e conteúdo abaixo), em vez do cabeçalho interno com ícone e título grande da 0.25.2.
+- Cards de grupo: `--radius` não existe nos tokens (os cantos eram retos); agora `--radius-lg`. A faixa de cor virou `::before` de 3px dentro do card (com `overflow: hidden`). Miniatura vazia: `.grp-collage[data-empty]`.
+- `.side-group`: padding 4px (pedido).
+- E2E: nova spec `20-tree-new-folder.cjs`; spec 12 espera “Nova pasta aqui…” no menu da árvore; spec 19 verifica o padrão da página Grupos.

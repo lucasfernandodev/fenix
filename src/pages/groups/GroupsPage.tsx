@@ -18,8 +18,8 @@ const key = (u: string): string => normalizeUrl(u, DEFAULT_NORMALIZE);
 function Collage({ group }: { group: Group }) {
   const first = group.items.slice(0, 4); const th = useThumbs(first.map((i) => i.url));
   return (
-    <div className="grp-collage" aria-hidden="true">
-      {first.length === 0 && <span className="muted small">Vazio</span>}
+    <div className="grp-collage" data-empty={first.length === 0 || undefined} aria-hidden="true">
+      {first.length === 0 && <span className="grp-empty"><Icon name="grid" size={26} /><span>Sem sites</span></span>}
       {first.map((i) => th[i.url] ? <img key={i.id} src={th[i.url]} alt="" /> : <span key={i.id} className="grp-fav"><Favicon url={i.url} size={64} width={28} height={28} /></span>)}
     </div>
   );
@@ -152,16 +152,6 @@ function ClampedGrid({ count, children }: { count: number; children: ReactNode }
   );
 }
 
-function SectionHead({ icon, title, hint, action }: { icon: 'grid'; title: string; hint: string; action?: ReactNode }) {
-  return (
-    <div className="gsec-head">
-      <Icon name={icon} size={22} />
-      <div className="gsec-titles"><h2 className="gsec-title">{title}</h2><p className="muted small gsec-hint">{hint}</p></div>
-      {action}
-    </div>
-  );
-}
-
 export function GroupsPage() {
   const route = useRoute(); const { rev, toast, attempt } = useApp();
   const id = route.path.split('/')[2];
@@ -170,14 +160,14 @@ export function GroupsPage() {
   if (id) return <Detail id={id} />;
   const list = groups.data ?? [];
   return (
-    <section className="stack">
-      <h1 className="sr-only">Grupos</h1>
-      <div className="card gsec" data-testid="groups-section">
-        <SectionHead icon="grid" title="Grupos" hint="Guarde conjuntos de sites para abrir juntos." action={<Button variant="primary" icon="plus" onClick={() => setDlg({ t: 'new' })}>Novo grupo</Button>} />
+    <section>
+      <div className="page-head"><h1>Grupos</h1></div>
+      <div className="card" style={{ padding: 0 }} data-testid="groups-section">
+        <div className="toolbar"><span className="grow muted small">{groups.data ? plural(list.length, 'grupo', 'grupos') : ''}</span><Button size="sm" variant="primary" icon="plus" onClick={() => setDlg({ t: 'new' })}>Novo grupo</Button></div>
       {groups.loading && !groups.data ? <div className="center" style={{ padding: 24 }}><Spinner /></div>
         : !list.length ? <EmptyState icon="grid" title="Nenhum grupo ainda">Grupos guardam conjuntos de sites para abrir juntos.</EmptyState>
         : (
-          <ClampedGrid count={list.length}>
+          <div className="grp-body"><ClampedGrid count={list.length}>
             {list.map((g) => (
               <div key={g.id} className="grp-card" style={{ ['--grp' as string]: g.color }}>
                 <button type="button" className="grp-main" onClick={() => navigate(`/groups/${g.id}`)} aria-label={`Abrir grupo ${g.name}`}>
@@ -190,7 +180,7 @@ export function GroupsPage() {
                 </div>
               </div>
             ))}
-          </ClampedGrid>
+          </ClampedGrid></div>
         )}
       </div>
       {dlg?.t === 'new' && <GroupDialog onClose={() => setDlg(null)} onSave={async (n, c) => { const r = await attempt(() => api.groups.create(n, c)); if (r) navigate(`/groups/${r.id}`); return !!r; }} />}

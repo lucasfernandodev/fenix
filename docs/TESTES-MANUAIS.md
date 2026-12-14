@@ -495,3 +495,14 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 **NÃO verificado nesta versão:**
 
 - Não validado: instalação real atualizada de uma versão com sessões guardadas (os dados antigos ficam no armazenamento, sem uso); importação de configurações antigas no Chrome real; “Uma só nova aba” no Chrome real (pendente desde antes).
+
+## 0.27.0 — Nova pasta na árvore e Grupos redesenhado
+
+- [ ] Gerenciar › árvore › botão direito numa pasta › “Nova pasta aqui…”: cria dentro dela, também no Chrome (chrome://bookmarks), com a pasta pai de vários níveis e em pastas só leitura.
+- [ ] Configurações › Geral: “Novas abas sem tirar o foco” ligada/desligada com clique em cartão da Homepage e no menu do Gerenciar — o Chrome real mantém ou muda o foco da aba.
+- [ ] Grupos nos temas claro e escuro, janela estreita e zoom: cantos, faixa de cor, miniatura vazia e botão “Mostrar todos”.
+- [ ] Menu lateral (Verificações/Configurações) com o padding novo em tema claro.
+
+**NÃO verificado nesta versão:**
+
+- Não validado: foco real da aba no Chrome (o e2e só confere o texto e o fluxo); tema claro e janela estreita em Grupos; “Nova pasta aqui…” em pasta somente leitura do Chrome; “Uma só nova aba” no Chrome real (pendente).

@@ -15,7 +15,7 @@ run('context-menus', async (h) => {
   // ---- árvore do Gerenciar
   await page.goto(app + '#/manager'); await wait(1200); await h.expandAll(page);
   await page.locator('.tree-row', { hasText: 'Alfa' }).first().click({ button: 'right' });
-  must((await items()).join('|') === FOLDER, 'menu da pasta na árvore: ' + (await items()).join('|')); await h.shot(page, 'tree-menu');
+  must((await items()).join('|') === FOLDER.replace('Abrir pasta|', 'Abrir pasta|Nova pasta aqui…|'), 'menu da pasta na árvore (com “Nova pasta aqui…”): ' + (await items()).join('|')); await h.shot(page, 'tree-menu');
   await page.getByRole('menuitem', { name: 'Detalhes' }).click();
   const det = page.locator('.modal'); must((await det.innerText()).includes('Favoritos nesta pasta') && (await det.innerText()).includes('Subpastas'), 'detalhes da pasta'); await h.shot(page, 'folder-details');
   await det.getByRole('button', { name: 'Fechar', exact: true }).last().click();

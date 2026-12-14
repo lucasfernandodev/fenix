@@ -2,6 +2,19 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.27.0', date: '2026-12-13',
+    added: [
+      'Gerenciar: o menu de contexto de uma pasta na árvore lateral ganhou “Nova pasta aqui…”, que cria uma subpasta dentro dela (e expande a pasta para mostrá-la).',
+    ],
+    improved: [
+      'Configurações: a opção “Abrir em segundo plano” passou a se chamar “Novas abas sem tirar o foco” e a explicar que controla se o favorito aberto em nova aba recebe foco. Os itens “Abrir em segundo plano” e Shift+clique continuam sem dar foco.',
+      'Grupos voltou ao padrão das outras páginas: título da página, barra de ferramentas no card (contagem + “Novo grupo”) e a grade dentro do card.',
+      'Grupos: cards com cantos arredondados (o raio usava uma variável inexistente) e faixa de cor do grupo dentro do card; miniatura de grupo vazio nova, com degradê na cor do grupo, borda tracejada, ícone e “Sem sites”.',
+      'Menu lateral: `.side-group` ganhou padding de 4px.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.26.0', date: '2026-12-13',
     added: [],
     improved: [

@@ -9,6 +9,7 @@ import { useRoute } from '@/ui-core/router';
 import { Button, EmptyState, Icon, MenuPopup, Segmented, Spinner } from '@/components/ui';
 import type { FolderNode } from '@/core/types';
 import { descendantIdsOf, findNode, pathTo, sortTree, type PaneState } from './location';
+import { FolderDialog } from '@/components/dialogs/EditDialogs';
 import { Pane, type PaneHandle } from './Pane';
 import { useItemMenu } from './useItemMenu';
 
@@ -36,7 +37,7 @@ function TreeRows({ onCtx, nodes, depth, sel, onSelect, hint, setHint, onDropOn,
 }
 
 export function ManagerPage() {
-  const { rev, settings, updateSettings, toast } = useApp();
+  const { rev, settings, updateSettings, toast, attempt } = useApp();
   const ops = useItemOps();
   const route = useRoute();
   const wanted = route.path.startsWith('/manager') ? route.query.get('folder') : null;
@@ -48,6 +49,7 @@ export function ManagerPage() {
   const [reorg, setReorg] = useState<Reorg | null>(null);
   const [treeHint, setTreeHint] = useState<string | null>(null);
   const [ctx, setCtx] = useState<{ node: FolderNode; x: number; y: number } | null>(null);
+  const [newIn, setNewIn] = useState<FolderNode | null>(null); // “Nova pasta aqui”, pelo menu da árvore
   const itemMenu = useItemMenu({ tree: tree.data ?? [], tags: tags.data ?? [] });
   const left = useRef<PaneHandle>(null), right = useRef<PaneHandle>(null);
   const saved = useRef<string>('');
@@ -131,7 +133,8 @@ export function ManagerPage() {
               onSelect={(id) => setSingle({ tabs: [{ kind: 'folder', ref: id }], active: 0 })}
               onDropOn={(ev, n) => { const p = dragging(); if (!p) return; void (wantsCopy(ev) ? ops.copy : ops.move)(p.items, n.id, n.name); }} />
           </div>
-          {ctx && <MenuPopup label={`Ações da pasta ${ctx.node.name}`} point={{ x: ctx.x, y: ctx.y }} onClose={() => setCtx(null)} groups={itemMenu.build([{ kind: 'folder', node: ctx.node }], [{ label: 'Abrir pasta', onSelect: () => setSingle({ tabs: [{ kind: 'folder', ref: ctx.node.id }], active: 0 }) }])} />}
+          {ctx && <MenuPopup label={`Ações da pasta ${ctx.node.name}`} point={{ x: ctx.x, y: ctx.y }} onClose={() => setCtx(null)} groups={itemMenu.build([{ kind: 'folder', node: ctx.node }], [{ label: 'Abrir pasta', onSelect: () => setSingle({ tabs: [{ kind: 'folder', ref: ctx.node.id }], active: 0 }) }, { label: 'Nova pasta aqui…', onSelect: () => setNewIn(ctx.node) }])} />}
+          {newIn && <FolderDialog onClose={() => setNewIn(null)} onSave={async (name, excluded) => !!(await attempt(async () => { const f = await api.folders.create(name, newIn.id, excluded); setOpen((o) => new Set([...o, newIn.id])); toast(`Pasta criada em “${newIn.name}”.`, 'success'); return f; }))} />}
           {itemMenu.dialogs}
           <div className="card pane-card">
             <Pane id="main" state={{ tabs: [{ kind: 'folder', ref: selId }], active: 0 }} onState={setSingle} tree={nodes} tags={tagList} view={mode === 'thumbs' ? 'thumbs' : 'list'} dual={false} active onActivate={() => undefined} />
