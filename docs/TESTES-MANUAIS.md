@@ -525,3 +525,15 @@ Sem mudança visível. Faça só uma passada rápida de sanidade:
 **NÃO verificado nesta versão:**
 
 - Não validado: instalação e atualização reais do .crx no Chrome do Linux (neste ambiente a política não foi aplicada pelo Chrome); cabeçalhos servidos pelo GitHub Pages; assinatura com o secret real (só roda na Action); a Action publicar no Pages com o GITHUB_TOKEN (proteção de branch na main pode bloquear).
+
+## 0.29.0 — Página de atualizações
+
+- [ ] Com o Fenix instalado pelo .crx da 0.28.0: Configurações › Sobre › Atualizações mostra “Instalada por política” (ou “pelo navegador”), o ID `cahffchccjepnajcaainejcdfiopigbn` e o endereço do Pages.
+- [ ] “Verificar atualizações” na 0.28.0 com a 0.29.0 publicada: o resultado é “versão 0.29.0 disponível”; depois aparece “Instalar 0.29.0 e recarregar”, que atualiza para a 0.29.0. Em “Última atualização aplicada” aparece 0.28.0 → 0.29.0.
+- [ ] Clicar em “Verificar” duas vezes seguidas: aparece “O Chrome limita verificações muito seguidas”.
+- [ ] Com “Baixar miniaturas” ou “Verificar links” rodando, “Instalar e recarregar” pede confirmação antes de recarregar.
+- [ ] Se `requestUpdateCheck` responder “sem atualização” mesmo com versão nova publicada na instalação pelo .crx, anotar: seria o caso de checar o `updates.xml` pelo Fenix (alternativa discutida, com requisição de rede opcional).
+
+**NÃO verificado nesta versão:**
+
+- Não validado: o comportamento real de `requestUpdateCheck` com extensão instalada pelo .crx (o e2e só cobre a pasta descompactada e respostas simuladas); o registro gravado pelo evento `onInstalled` numa atualização de verdade (só a regra pura foi testada); a confirmação com processo em andamento; tema claro e janela estreita na tela nova.

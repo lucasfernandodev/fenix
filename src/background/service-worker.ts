@@ -3,6 +3,7 @@ import { chromeMarkers } from '@/modules/data-safety/markers';
 import { registerBookmarkListeners } from '@/integrations/chrome-bookmarks/listeners';
 import { Runtime } from './runtime';
 import { PAGE_MENU, PageMenu } from './page-menu';
+import { APPLIED_KEY, appliedRecord } from '@/core/updates';
 
 const runtime = new Runtime({
   bookmarks: chrome.bookmarks as never,
@@ -76,7 +77,11 @@ const reopen = async (): Promise<void> => {
   if (typeof url !== 'string' || !url.startsWith(chrome.runtime.getURL(''))) return;
   await chrome.storage.local.remove(REOPEN_KEY); await chrome.tabs.create({ url });
 };
-chrome.runtime.onInstalled.addListener((d) => { void reopen().catch(quiet); void runtime.boot().then(() => (d.reason === 'install' ? runtime.applyFirstInstallDefaults() : undefined)).then(rebuildMenus).catch(quiet); });
+chrome.runtime.onInstalled.addListener((d) => {
+  // Atualização aplicada pelo navegador: guarda de/para/quando (tela Configurações › Atualizações).
+  const applied = appliedRecord(d, chrome.runtime.getManifest().version, Date.now());
+  if (applied) void chrome.storage.local.set({ [APPLIED_KEY]: applied }).catch(quiet);
+  void reopen().catch(quiet); void runtime.boot().then(() => (d.reason === 'install' ? runtime.applyFirstInstallDefaults() : undefined)).then(rebuildMenus).catch(quiet); });
 chrome.runtime.onStartup.addListener(() => { void runtime.boot().then(rebuildMenus).catch(quiet); });
 runtime.bus.subscribe((entities) => { if (entities.includes('group') || entities.includes('bookmark') || entities.includes('settings')) rebuildMenus(); });
 chrome.tabs.onActivated.addListener(() => rebuildMenus());

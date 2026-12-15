@@ -675,3 +675,11 @@ Herdadas da ABM (tipo, padrão, permitido). As novas estão marcadas ★.
 - `codebase` com a versão no nome (`fenix-0.28.0.crx`) para o cache do Pages não servir um .crx velho com o `updates.xml` novo; ficam os 3 mais recentes em `updates/`.
 - Reexecução manual (workflow_dispatch) refaz o .crx e o commit em `updates/` para a versão atual, útil se o Pages falhar.
 - Instalação no Linux: política `ExtensionInstallForcelist` (não testada aqui). O ID novo difere do da extensão descompactada: backup antes.
+
+## Decisões da 0.29.0
+- Pedido: nova página em Configurações para checar atualizações, com o máximo de métodos nativos do Chrome. Instalação atual do Lucas: pelo .crx do release.
+- Métodos usados: `management.getSelf()` (installType, updateUrl — sem permissão), `runtime.getManifest()`/`runtime.id`, `runtime.requestUpdateCheck()` (resultado: no_update / update_available / throttled), `runtime.onUpdateAvailable`, `runtime.reload()` (via `reloadExtension`, que reabre a página depois), `runtime.onInstalled` (reason `update` + `previousVersion`) e `storage.local` (`fenix:update-check`, `fenix:last-update`).
+- Sem requisição de rede do Fenix e sem permissão nova: PRIVACIDADE.md continua verdadeira. Alternativa não implementada: o Fenix baixar o `updates.xml` do Pages.
+- A página fica em Sobre › Atualizações (antes de Novidades). Regras puras em `src/core/updates.ts` (testadas em `tests/updates.test.ts`).
+- E2E 21: Chromium real com pasta descompactada; `requestUpdateCheck`, `onUpdateAvailable` e `reload` são simulados na página (não dá para fazer o Chrome baixar uma atualização no teste).
+- Runner e2e: passou a limitar a concorrência (`E2E_JOBS`, padrão 6). Com 20 specs todas juntas numa máquina de 2 CPUs havia falhas por tempo de espera (passavam isoladas).

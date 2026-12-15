@@ -2,6 +2,16 @@ export interface ChangelogEntry { version: string; date: string; added?: string[
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.29.0', date: '2026-12-14',
+    added: [
+      'Configurações › Sobre › Atualizações: mostra versão, ID, origem da instalação e endereço de atualização (APIs do Chrome `runtime.getManifest` e `management.getSelf`, sem permissão extra); botão “Verificar atualizações” (`runtime.requestUpdateCheck`, a verificação do próprio Chrome, sem requisição de rede do Fenix); aviso e botão “Instalar X e recarregar” quando o Chrome termina de baixar (`runtime.onUpdateAvailable` + `runtime.reload`, com confirmação se houver processo em andamento); e a última atualização aplicada (de/para/quando, gravada no `runtime.onInstalled`).',
+    ],
+    improved: [
+      'Instalação pela pasta descompactada passa a ser identificada na tela, com a explicação de que o Chrome não a atualiza sozinho.',
+    ],
+    fixed: [],
+  },
+  {
     version: '0.28.0', date: '2026-12-14',
     added: [
       'Atualização automática no Linux: a release passa a trazer também `fenix-<versão>.crx`, assinado pela Action com a chave do repositório, e o GitHub Pages serve o `updates.xml` (`https://lucasfernandodev.github.io/fenix/updates/updates.xml`) que o Chrome consulta.',
